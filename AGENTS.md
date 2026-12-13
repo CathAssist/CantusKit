@@ -42,6 +42,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 ### 第一阶段接口与输入边界
 
 - `readMusicXml` 返回 `Score`，`readMusicXmlDocument` 额外返回补齐音符 ID、修正重复歌词行号的 XML 供排版器使用。保留源谱原有音符 ID。缺失 ID 时按文档中的 part、小节和音符顺序生成并避开冲突。跨版本保存位置应使用源谱提供的稳定 ID。
+- `Measure.harmonies` 保存可打印的和弦标记，包含 part、可选 staff、小节内 tick 和文字。按当前游标加上 `offset` 乘当前 divisions 对应的刻度换算，允许小节内正负偏移。标记不推进游标，不生成发声音符。支持根音、常用和弦类型、自定义后缀和斜线低音。无法表达的功能和声、复合根音或显式级数修改记录 `harmony` 诊断。
 - `Score.parts` 保存名称和乐器，MIDI 通道、音色等保留 MusicXML 原有编号。`Score.voices` 与 `Score.lyricLines` 枚举声部和歌词行。`Score.notation` 按音符 ID 查找记谱信息。`Measure.staffFor` 查询继承后的谱表属性，`Measure.soundingMidi` 从书写音高及移调计算实际音高。
 - 按小节起始的调号、拍号、谱号和移调更新谱表。支持整数 divisions 及顺序变化、单一分母的组合拍子、简单节拍器标记、含小节内偏移的 sound 速度。偏移不跨小节。发声时间按速度分段积分，保留跨变速点的长音。
 - 支持整曲、非嵌套分段反复和成对的一房、二房。谱内每段最多 16 轮，时间轴最多 10 万次小节访问、100 万个事件。装饰小音符、提示音符、嵌套反复、复杂结尾、D.C./D.S. 跳转以及暂不支持的小节内谱表变更须明确报错。可忽略的已知标记记录到 `Score.diagnostics`，带 part 和小节索引。完整边界见 README。
@@ -53,6 +54,8 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - 同一组谱行共享每小节的横坐标。汇总各声部起音、休止、拍点、延音横线和小节末端。即使某一拍没有新音，也要能定位延音。共同决定换行，避免每个声部独立换行。
 - 排版层以实际字形和歌词宽度求最小间距，为升降号、上下八度点、减时线、附点、连线和歌词预留空间。保留音符与歌词命中矩形，便于点按定位。支持会众单旋律和诗班多声部显示，允许各声部有不同歌词。
 - 两种谱式都按屏幕可用宽度和字号排版。先用 `TextPainter` 测量，通过 `JianpuLayout` 或 `StaffLayout` 决定整组换行。优先保留完整小节。单小节过宽先按各声部共同的拍组边界拆行，仍放不下才按共享列拆行，跨行连线须续画。不要按 A4 纸面尺寸缩放或固定每行小节数。
+- 简谱和五线谱共用 `shared/harmony.dart`，在换行前为和弦预留宽度，长音中途换和弦也要按 tick 定位。只取可见 part 和谱表的标记，同一拍点相同文字合并，不同文字分行。窄屏放大时，超宽和弦只缩小自身，缺失的升降号用 Bravura 补齐。`ScoreSystem.harmonies` 提供实绘矩形，两种样式均可用 `showHarmonies: false` 关闭。
+- `JianpuStyle.octaveShift` 只改变有音高数字的八度点，默认 0，范围 −9 至 9。具体曲目由调用方选择，禁止改写源音高或联动音频移调及五线谱。
 - 简谱的单个音符按书写时值最多展开 4096 个四分音符单位。超过上限或延音标记间距小于一个刻度时抛出 `UnsupportedError`，避免异常连音比例导致过度展开或重叠。
 - `JianpuLyricMode.automatic` 默认比较可见人声的歌词行、文字、起音、延唱和适用轮次。完全一致才共用一套，否则各自对齐。显式传入可见的 `lyricVoice` 时按它跟唱。`shared` 固定共用一套，未指定时选第一个有词的可见声部。`perVoice` 固定各声部单独排词。共享模式保留所选声部的全部段落及源音符 ID。
 - `StaffLayout` 为每个可见声部分配一行谱表，歌词跟随各自的音符。同声部和弦共用符干。按书写音名、八度、谱号和调号排音，播放移调不改变谱面。支持 G、F、C 谱号和最多七个升降号，谱号、拍号或调号改变时整组另起一行。未指定谱号时用第二线 G 谱号。临时变音按声部、八度和小节管理，提示前一小节的变音恢复。优先尊重源谱的符干与符杠，缺失时按拍组推断。延音线、圆滑线和歌词延唱线分别处理。
@@ -64,6 +67,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - `Timeline.visitAt` 覆盖没有音符的空档，`activeAt` 包含休止符。高亮歌词要同时使用 `lyricSourceId` 和 `lyricLineOf`。`CantusController.at` 提供可见事件、混音选中的有音高事件、跟唱歌词三组结果。允许多个声部独奏，静音优先，音量范围为 0 至 1。切换这些状态不重建时间轴。
 - 一个源音符可有多个 Occurrence，每次演唱有独立轮次、时间区间和歌词。默认遵循谱内反复，上层显式传入的演唱路线替代自动反复。限制路线展开规模，拒绝无法正确展开的结构。
 - lyric number 是行标识。默认以轮次选择行，单行复用，也可指定固定行。time-only 限定实际轮次。选唱第 1、3、5 段和每次都唱相同副歌时，歌词行与实际轮次分别计算。后续为自由吟唱提供手动推进。
+- 固定选段时按声部判断共用尾句。用最后一个多行歌词音符确定可复用尾句的段落，按 `Score.lyricLines` 的实际排版顺序识别首行。其他行的歌词和延唱结束后，才复用剩余的首行歌词。保留实际歌词行、源音符 ID 和 `time-only` 约束，主歌中间缺字不套用此规则。严格按指定行选词时给 `Timeline` 或 `CantusController` 传 `reuseSharedEndings: false`。
 - 同一音符的歌词行号重复时，保留首行编号，按出现顺序给重复行分配该音符未使用的正整数，并记录 `duplicate-lyric-number`。不要根据歌词文本去重。
 - `Timeline.events` 保留每个书面音符。`Timeline.soundingNotes` 仅合并同声部、同发声音高、时间相接且当前轮次 `tie` 配对的音符。未配对的结束标记仍需起音。没有新歌词的延音续音沿用原歌词。
 - 一字多音用 extend，音符变化时保留歌词源 ID。发声延音 tie、乐句 slur 与歌词延唱分别建模。不要按字符串下标逐音分字。跟唱声部应可选择，只听伴奏时仍能查询人声歌词。
@@ -102,6 +106,8 @@ flutter test --no-pub
 flutter test --no-pub tool/render_advent.dart
 flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_advent.dart
+flutter test --no-pub tool/render_father.dart
+flutter test --no-pub --dart-define=STAFF=true tool/render_father.dart
 ```
 
 从仓库根目录验证本地伴奏。播放包的测试不需要音频设备。`--check` 另行打开实际设备，以零主音量验证预加载、时钟、定位和暂停。去掉该参数可播放四声部，用 `--solo` 播放主旋律。
@@ -117,3 +123,5 @@ dart run tool/play_advent.dart --check
 ```
 
 [将临期进堂咏](testdata/advent-entrance/) 是项目方提供的真实回归样谱。单声部和四声部共用同一份 MusicXML。核心包与播放包共用 `testdata/support/reference_midi.dart` 核对两份 MIDI。播放测试将音频帧反算到参考 MIDI 的 tick，核对起音、松键、音高、力度和音色编号。展示包的简谱和五线谱回归测试使用从三份参考 PDF 人工核对的逐小节记谱及歌词。修改排版后查看 `packages/cantus_flutter/build/previews/` 内的真实 Flutter 渲染，检查窄屏、宽屏、跨行连线和错拍歌词。参考 PDF 的分页与换行不作为屏幕排版约束。保留原始文件，MIDI、PDF 只用于验证。
+
+[父亲啊父亲](testdata/father/) 覆盖半拍弱起、26 个和弦标记、简谱显示八度和从小节中途开始的共用尾句。三个包都用 `test/father_test.dart` 回归。预览用 `octaveShift: 1` 对照简谱 PDF。单遍 MIDI 有 62 个音，两遍演唱由显式路线指定。第 60 秒处两个相邻的“你”对应不同源音符和不同歌词行。

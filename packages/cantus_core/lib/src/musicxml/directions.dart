@@ -27,6 +27,18 @@ double _metronome(XmlElement mark) {
   return bpm * scale;
 }
 
+int _offsetTick(int cursor, int? unit, XmlElement? offset) {
+  if (offset == null) return cursor;
+  if (unit == null) {
+    throw const FormatException('Missing divisions for offset');
+  }
+  final value = _integer(offset.innerText);
+  if (value < -0x7fffffff || value > 0x7fffffff) {
+    throw const FormatException('Excessive offset');
+  }
+  return cursor + value * unit;
+}
+
 void _direction(
   XmlElement e,
   _Bar bar,
@@ -92,17 +104,7 @@ void _direction(
   final offset =
       sound?.getElement('offset') ??
       (outer?.getAttribute('sound') == 'yes' ? outer : null);
-  var tick = cursor;
-  if (offset != null) {
-    if (unit == null) {
-      throw const FormatException('Missing divisions for offset');
-    }
-    final value = _integer(offset.innerText);
-    if (value.abs() > 0x7fffffff) {
-      throw const FormatException('Excessive offset');
-    }
-    tick += value * unit;
-  }
+  final tick = _offsetTick(cursor, unit, offset);
   if (tempo != null || metronome != null) {
     final bpm = tempo != null ? _decimal(tempo) : _metronome(metronome!);
     final existing = bar.tempos[tick];

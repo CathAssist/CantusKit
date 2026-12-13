@@ -21,8 +21,17 @@ final class CantusController {
   final _volumes = <Voice, double>{};
   Voice? _follow;
 
-  CantusController(this.score, {PerformancePlan? plan, String? verse})
-    : timeline = Timeline(score, plan: plan, verse: verse);
+  CantusController(
+    this.score, {
+    PerformancePlan? plan,
+    String? verse,
+    bool reuseSharedEndings = true,
+  }) : timeline = Timeline(
+         score,
+         plan: plan,
+         verse: verse,
+         reuseSharedEndings: reuseSharedEndings,
+       );
 
   Set<Voice> get visibleVoices =>
       Set.unmodifiable(score.voices.where((v) => !_hidden.contains(v)));

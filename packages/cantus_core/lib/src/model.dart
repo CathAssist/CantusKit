@@ -35,6 +35,7 @@ final class Measure {
   /// Changes strictly inside the measure. [tempo] applies at tick zero.
   final List<TempoChange> tempoChanges;
   final List<DynamicMark> dynamics;
+  final List<HarmonyMark> harmonies;
   final Map<Staff, StaffAttributes> staves;
   final List<ScoreNote> notes;
 
@@ -47,10 +48,12 @@ final class Measure {
     Map<Staff, StaffAttributes> staves = const {},
     Iterable<TempoChange> tempoChanges = const [],
     Iterable<DynamicMark> dynamics = const [],
+    Iterable<HarmonyMark> harmonies = const [],
   }) : notes = _ordered(notes, (note) => note.start),
        staves = Map.unmodifiable(staves),
        tempoChanges = List.unmodifiable(tempoChanges),
-       dynamics = _ordered(dynamics, (mark) => mark.tick) {
+       dynamics = _ordered(dynamics, (mark) => mark.tick),
+       harmonies = _ordered(harmonies, (mark) => mark.tick) {
     if (length <= 0 ||
         !tempo.isFinite ||
         tempo <= 0 ||
@@ -58,6 +61,11 @@ final class Measure {
           (n) => n.start < 0 || n.length <= 0 || n.length > length - n.start,
         )) {
       throw ArgumentError('Invalid measure');
+    }
+    if (this.harmonies.any(
+      (h) => h.tick < 0 || h.tick >= length || h.text.trim().isEmpty,
+    )) {
+      throw ArgumentError('Invalid harmony mark');
     }
     var previous = 0;
     for (final change in this.tempoChanges) {
@@ -81,6 +89,16 @@ final class Measure {
       });
     return List.unmodifiable(indexed.map((entry) => entry.$2));
   }
+
+  /// Filter by the source part and, when specified, the source staff.
+  Iterable<HarmonyMark> harmoniesFor(Set<Voice>? voices) =>
+      voices == null || harmonies.isEmpty
+      ? harmonies
+      : harmonies.where(
+          (h) => voices.any(
+            (v) => v.part == h.part && (h.staff == null || v.staff == h.staff),
+          ),
+        );
 
   StaffAttributes staffFor(Voice voice) =>
       staves[(part: voice.part, staff: voice.staff)] ?? const StaffAttributes();
@@ -180,5 +198,13 @@ final class Score {
     double width, {
     double minGap = 20,
     Set<Voice>? voices,
-  }) => _columns(measures[measure], ticksPerQuarter, width, minGap, voices);
+    bool includeHarmonies = true,
+  }) => _columns(
+    measures[measure],
+    ticksPerQuarter,
+    width,
+    minGap,
+    voices,
+    includeHarmonies,
+  );
 }

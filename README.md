@@ -10,7 +10,7 @@ score and timeline to display responsive numbered and staff notation with lyrics
 and exposes the playback position for highlighting.
 
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
-当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、双指缩放、点击定位和歌词高亮。
+当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、和弦标记、双指缩放、点击定位和歌词高亮。
 本地伴奏支持播放、暂停、定位、倍速、移调、声部混音和 WAV 导出。
 
 ## Package structure
@@ -18,7 +18,7 @@ and exposes the playback position for highlighting.
 - `cantus_core` owns MusicXML parsing, score data, voice selection and
   performance timing. It runs independently of Flutter.
 - `cantus_flutter` exports [numbered notation](packages/cantus_flutter/lib/src/jianpu/),
-  [staff notation](packages/cantus_flutter/lib/src/staff/) and `ScoreHit` from
+  [staff notation](packages/cantus_flutter/lib/src/staff/), `ScoreSystem`, `HarmonyLabel` and `ScoreHit` from
   [one library](packages/cantus_flutter/lib/cantus_flutter.dart). The
   [shared code](packages/cantus_flutter/lib/src/shared/) handles titles,
   text measurement and painting, aligned columns, line breaks, lyrics,
@@ -56,6 +56,11 @@ Run `dart test test/advent_entrance_test.dart` in the package to check the
 melody and all four voices against the reference MIDI exports. Two numbered
 PDFs and a four-part staff PDF provide the reference notes and lyrics for
 Flutter tests. The app only needs the MusicXML score.
+
+[父亲啊父亲](testdata/father/) exercises a half-beat pickup, 26 chord symbols
+and two verses with a common ending that starts mid-measure. Each package has
+a `test/father_test.dart`. The reference MIDI plays one pass. The two-verse
+tests explicitly request `PerformancePlan.verses(score, ['1', '2'])`.
 
 ## Flutter score views
 
@@ -109,6 +114,19 @@ Both views place the credits at the right with the lines left-aligned.
 Chinese headers put 作词 (作詞) before 作曲 and label the names using the
 MusicXML creator types. Other locales keep the original creator text and order.
 
+### Chord symbols
+
+Both views show chord symbols from visible parts and staves by default.
+Use `JianpuStyle(showHarmonies: false)` or `StaffStyle(showHarmonies: false)`
+to omit them and reclaim their layout space. `ScoreSystem.harmonies` lists
+each printed label with measure index, tick, text and system-local rectangle.
+The layout reserves space before wrapping, even for changes during held notes.
+Matching symbols at the same tick share one label. Distinct symbols stack
+above the group. A symbol that cannot fit even on its own scales down without
+changing the note or lyric size. The bundled Bravura font supplies missing
+accidentals. Chord diagrams and automatic accompaniment are outside the
+renderer’s scope.
+
 ### Numbered notation
 
 - `JianpuLyricMode.automatic` shares lyrics only when all singing parts
@@ -120,8 +138,11 @@ MusicXML creator types. Other locales keep the original creator text and order.
 - `JianpuLayout` exposes system sizes, local hit rectangles and source
   IDs. `JianpuHit.positionIn` seeks to the source note's attack, including
   for a continuation dash. A verse missing from the plan returns null.
-- Movable do uses the written key's relative major and octave 4 for degree
-  one. The renderer supports traditional signatures up to seven sharps or
+- Movable do defaults to the written key's relative major and octave 4 for degree
+  one. `JianpuStyle(octaveShift: 1)` raises the printed octave by one for
+  父亲啊父亲. The shift defaults to zero and accepts −9 through 9. It leaves
+  rests, continuation dashes, staff notation and sounding pitches untouched.
+- The renderer supports traditional signatures up to seven sharps or
   flats, whole-semitone alterations, chords, rests, dots, duration lines,
   grouped beams and cross-system ties and slurs. Layout raises
   `UnsupportedError` for a note exceeding 4096 written quarter units or
@@ -180,9 +201,9 @@ StaffView(
   flags. The shipped view uses Flutter drawing so both notations can share
   the same layout and interactions without a native engraving dependency.
 
-### Render the sample
+### Render the samples
 
-Run from the repository root to test and render the sample at 390, 820 and
+Run from the repository root to test and render the samples at 390, 820 and
 1024 logical pixels. PNGs go to `packages/cantus_flutter/build/previews/`.
 The export tool uses macOS fonts by default. Pass font paths with
 `--dart-define=DIGITS=...` and `--dart-define=CJK=...` on other systems.
@@ -196,6 +217,8 @@ flutter test --no-pub
 flutter test --no-pub tool/render_advent.dart
 flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_advent.dart
+flutter test --no-pub tool/render_father.dart
+flutter test --no-pub --dart-define=STAFF=true tool/render_father.dart
 ```
 
 ## Local accompaniment
@@ -307,7 +330,8 @@ void inspect(String musicXml) {
   `measure.soundingMidi(note)` returns sounding pitch in semitones, including
   fractional alterations. MIDI channel, bank and program keep MusicXML numbering.
 - `score.columns(index, width, voices: control.visibleVoices)` returns shared
-  horizontal anchors at onsets, beat groups and the bar end. It uses quarter
+  horizontal anchors at onsets, chord symbols, beat groups and the bar end.
+  Pass `includeHarmonies: false` to skip chord-only anchors. It uses quarter
   boundaries when no meter is known. Insufficient width raises `ArgumentError`.
 - `Timeline.visits` records each performed measure, including silent gaps.
   `visitAt` and `activeAt` use half-open intervals. Active notes include rests.
@@ -361,10 +385,19 @@ final plan = PerformancePlan([
 final control = CantusController(score, plan: plan);
 ```
 
-A section's line takes precedence over the global verse. A missing fixed
-line yields empty lyrics. `time-only` on a note or lyric still filters by
-actual pass. Explicit routes count visits to each written measure. A jump or
-change of selected verse clears open lyric extensions.
+A section's line takes precedence over the global verse. Explicit routes
+count visits to each written measure. A jump or change of selected verse
+clears open lyric extensions. `time-only` still filters by actual pass.
+
+For a fixed verse, a missing line normally yields empty lyrics. For each
+voice, the last multi-line note identifies the verses that can share an
+ending. Once the other lines have finished, including their extension stops,
+the remaining lyrics on the first printed line serve all of those verses.
+Row order follows `score.lyricLines`. This works within a bar and on
+partial routes. The visit keeps the requested verse,
+while `lyricLineOf` returns the actual printed line for highlighting and taps.
+Set `reuseSharedEndings: false` on `Timeline` or `CantusController` for strict
+fixed-line selection.
 
 ## MusicXML scope
 
@@ -380,6 +413,13 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
   ties, slurs, dynamics, lyric syllables, elisions and extensions. A bare
   tied continuation inherits the active syllable. A slur alone does not
   imply a lyric extension.
+- `Measure.harmonies` stores [MusicXML chord symbols](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/harmony/)
+  by part, optional staff and measure-local tick. Integer offsets use the
+  current divisions and must fall inside the bar. Common root-based chord
+  kinds, custom suffixes, whole-semitone accidentals up to double flats or
+  sharps, slash bass and no-chord labels are supported. Hidden symbols are
+  skipped. Functional analysis, stacked roots in one element and printed
+  degree edits produce a `harmony` diagnostic. These marks never add attacks.
 - If lyric numbers repeat on a note, the first occurrence keeps its label.
   Duplicate rows get unused positive numbers in source order, skipping labels
   already present on the note. This emits a `duplicate-lyric-number` diagnostic.

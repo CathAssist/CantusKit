@@ -17,6 +17,7 @@ class StaffSystem extends ScoreSystem<StaffHit> {
     this._lyrics,
     this._rows,
     this.hits,
+    super.harmonies,
   );
   @override
   final Size size;
@@ -79,7 +80,9 @@ class _SystemBuilder {
     final rows = <_Drawing>[];
     final first = group.first, last = group.last;
     final unit = book.unit;
-    var y = first.startBar && first.measure != 0 ? 1.75 : .55;
+    final topInset = first.startBar && first.measure != 0 ? 1.75 : .55;
+    final (harmonies, start) = book.harmony.place(columns, grid, topInset);
+    var y = start;
     for (final voice in book.voices) {
       final row = _Row(
         this,
@@ -123,6 +126,7 @@ class _SystemBuilder {
       book.lyric,
       rows,
       List.unmodifiable(hits),
+      harmonies,
     );
   }
 }

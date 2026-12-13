@@ -50,13 +50,21 @@ final class Timeline {
 
   /// A section's line overrides [verse]. Otherwise use the pass number or
   /// reuse the only lyric line. MusicXML time-only always filters real passes.
-  factory Timeline(Score score, {String? verse, PerformancePlan? plan}) {
+  /// With [reuseSharedEndings], fixed verses can share the first printed
+  /// line once the other lines have ended. Set false for strict
+  /// line selection. The visit retains the requested verse either way.
+  factory Timeline(
+    Score score, {
+    String? verse,
+    PerformancePlan? plan,
+    bool reuseSharedEndings = true,
+  }) {
     if (verse?.trim().isEmpty == true) throw ArgumentError.value(verse);
     final events = <Occurrence>[];
     final visits = <MeasureVisit>[];
     final latest = <Duration>[];
     final lines = <Occurrence, String>{};
-    final lyrics = _LyricCursor();
+    final lyrics = _LyricCursor(score, reuseSharedEndings);
     final ties = _TieCursor();
     var elapsed = 0.0;
     var longest = Duration.zero;
@@ -93,7 +101,13 @@ final class Timeline {
         final start = clock.at(note.start);
         final midi = bar.soundingMidi(note);
         final continuation = ties.match(note.voice, midi, start, details, pass);
-        var lyric = lyrics.read(note, line, pass, details?.chordRootId != null);
+        var lyric = lyrics.read(
+          note,
+          index,
+          line,
+          pass,
+          details?.chordRootId != null,
+        );
         if (note.lyrics.isEmpty) lyric ??= continuation?.lyric;
         final end = clock.at(note.start + note.length);
         final event = (
@@ -210,14 +224,86 @@ final class _TieCursor {
 
 typedef _Syllable = ({String text, String source, String line});
 
+typedef _VerseBoundary = ({
+  int measure,
+  int tick,
+  String firstLine,
+  Map<String, Lyric> verses,
+});
+
 final class _LyricCursor {
+  _LyricCursor(this.score, this.reuseSharedEndings);
+  final Score score;
+  final bool reuseSharedEndings;
+
+  // Compute only when a fixed verse encounters a single printed line.
+  // Use written positions, so a seek, reordered verse or partial route
+  // starting in the ending gives the same result as a full performance.
+  late final _boundaries = _verseBoundaries();
+
+  Map<Voice, _VerseBoundary> _verseBoundaries() {
+    final result = <Voice, _VerseBoundary>{};
+    for (final (index, bar) in score.measures.indexed) {
+      for (final note in bar.notes) {
+        if (note.pitch == null || note.lyrics.isEmpty) continue;
+        final voice = note.voice;
+        final last = result[voice];
+        if (note.lyrics.length > 1) {
+          // Match the renderer's row order even if XML children are reordered.
+          final line = score.lyricLines[voice]!.firstWhere(
+            note.lyrics.containsKey,
+          );
+          result[voice] = (
+            measure: index,
+            tick: note.start,
+            firstLine: line,
+            verses: note.lyrics,
+          );
+        } else if (last != null && !note.lyrics.containsKey(last.firstLine)) {
+          // A later verse-specific syllable or extend stop means the preceding
+          // first-line-only notes were still part of the verse.
+          result[voice] = (
+            measure: index,
+            tick: note.start,
+            firstLine: last.firstLine,
+            verses: last.verses,
+          );
+        }
+      }
+    }
+    return result;
+  }
+
+  String _line(ScoreNote note, int measure, String? verse, int pass) {
+    final lines = note.lyrics;
+    if (verse == null) return lines.length == 1 ? lines.keys.single : '$pass';
+    if (!reuseSharedEndings || lines.length != 1 || lines.containsKey(verse)) {
+      return verse;
+    }
+    final last = _boundaries[note.voice];
+    if (last != null &&
+        (measure > last.measure ||
+            measure == last.measure && note.start > last.tick) &&
+        last.verses.containsKey(verse) &&
+        lines.containsKey(last.firstLine)) {
+      return last.firstLine;
+    }
+    return verse;
+  }
+
   // Only one selected line per voice is active. A bare intervening note
   // has no line number and must follow the extension's original line.
   final _open = <Voice, _Syllable>{};
 
   void reset() => _open.clear();
 
-  _Syllable? read(ScoreNote note, String? verse, int pass, bool chordTone) {
+  _Syllable? read(
+    ScoreNote note,
+    int measure,
+    String? verse,
+    int pass,
+    bool chordTone,
+  ) {
     if (note.pitch == null) {
       _open.remove(note.voice);
       return null;
@@ -225,7 +311,7 @@ final class _LyricCursor {
     final lines = note.lyrics;
     final open = _open[note.voice];
     if (lines.isEmpty) return chordTone ? null : open;
-    final line = verse ?? (lines.length == 1 ? lines.keys.single : '$pass');
+    final line = _line(note, measure, verse, pass);
     final lyric = lines[line];
     if (lyric == null) {
       return !chordTone && open?.line == line ? open : null;

@@ -9,7 +9,7 @@ typedef ReferenceNote = ({
   int program,
 });
 
-/// Read the two fixed reference exports only. They have one tempo track,
+/// Read only the fixed reference exports in testdata. They have one tempo track,
 /// explicit status bytes and one monophonic channel per following track.
 /// Fail on other encodings instead of silently dropping reference events.
 final class ReferenceMidi {

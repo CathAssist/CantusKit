@@ -75,6 +75,11 @@ final class StaffAttributes {
 }
 
 typedef TempoChange = ({int tick, double bpm});
+
+/// A printed chord symbol. It does not add notes to the performance.
+/// An omitted staff applies to the part as a whole.
+typedef HarmonyMark = ({int tick, String part, String? staff, String text});
+
 typedef DynamicMark = ({
   int tick,
   String part,

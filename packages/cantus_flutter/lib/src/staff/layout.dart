@@ -108,6 +108,7 @@ class _Book {
     fontWeight: FontWeight.w500,
   );
   late final measure = ScoreTextMetrics(unit);
+  late final harmony = HarmonyLayout(measure, name);
   Size word(String text) => measure(text, lyric, lyricLimit);
 
   double prefixWidth(_Piece piece) {
@@ -159,8 +160,20 @@ class _Book {
     };
     _previous = states;
     final starts = <(Voice, Pitch)>{};
-    final anchors = score.columns(i, 1, minGap: 0, voices: selected);
+    final anchors = score.columns(
+      i,
+      1,
+      minGap: 0,
+      voices: selected,
+      includeHarmonies: style.showHarmonies,
+    );
+    final marks = style.showHarmonies
+        ? bar.harmoniesFor(selected)
+        : const <HarmonyMark>[];
     final columns = <int, _Column>{0: _Column(i, 0)};
+    for (final mark in marks) {
+      columns.putIfAbsent(mark.tick, () => _Column(i, mark.tick));
+    }
     for (final note in bar.notes) {
       final state = states[note.voice];
       if (state == null) continue;
@@ -262,6 +275,12 @@ class _Book {
     final available = total - gutter - widths[i].first;
     final continuation = total - gutter - widths[i].continuation;
     final pad = _pad(i);
+    harmony.reserve(
+      marks,
+      columns,
+      firstWidth: available - 2 * pad,
+      continuationWidth: continuation - 2 * pad,
+    );
     if (cols.first.minimum + 2 * pad > available + .001 ||
         cols.any((c) => c.minimum + 2 * pad > continuation + .001)) {
       throw UnsupportedError(

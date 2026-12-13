@@ -7,6 +7,7 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../shared/harmony.dart';
 import '../shared/header.dart';
 import '../shared/layout.dart';
 import '../shared/links.dart';
@@ -25,8 +26,10 @@ part 'view.dart';
 class JianpuStyle implements ScoreTypography {
   const JianpuStyle({
     this.size = 20,
+    this.octaveShift = 0,
     this.noteFamily,
     this.lyricFamily,
+    this.showHarmonies = true,
     this.ink = const Color(0xff17202a),
     this.lyricInk = const Color(0xff283039),
     this.secondary = const Color(0xff52616c),
@@ -34,6 +37,10 @@ class JianpuStyle implements ScoreTypography {
   }) : assert(size > 0);
 
   final double size;
+
+  /// Octaves added to printed pitches only. Playback and staff notation
+  /// always use the original score. The supported range is −9 to 9.
+  final int octaveShift;
   @override
   final String? noteFamily;
   @override
@@ -44,6 +51,9 @@ class JianpuStyle implements ScoreTypography {
   @override
   final Color secondary;
   final Color highlight;
+
+  /// Show chord symbols from the visible source parts above each system.
+  final bool showHarmonies;
 }
 
 /// Each tone in a chord has a separate target. Continuations carry the

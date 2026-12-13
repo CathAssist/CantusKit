@@ -7,6 +7,7 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../shared/harmony.dart';
 import '../shared/header.dart';
 import '../shared/layout.dart';
 import '../shared/links.dart';
@@ -25,6 +26,7 @@ class StaffStyle implements ScoreTypography {
   const StaffStyle({
     this.space = 8.25,
     this.lyricFamily,
+    this.showHarmonies = true,
     this.noteFamily,
     this.ink = const Color(0xff17202a),
     this.lyricInk = const Color(0xff283039),
@@ -43,6 +45,9 @@ class StaffStyle implements ScoreTypography {
   @override
   final Color secondary;
   final Color highlight;
+
+  /// Show chord symbols from the visible source parts above each system.
+  final bool showHarmonies;
 }
 
 /// Written position in half-spaces from the bottom line (0), or null for

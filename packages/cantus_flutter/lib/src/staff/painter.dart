@@ -7,6 +7,7 @@ class StaffSystemPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    paintHarmonies(canvas, system.harmonies);
     final unit = system._unit;
     final ink = Paint()..color = system._style.ink;
     final music = _Music(canvas, unit, ink.color);

@@ -86,6 +86,7 @@ class JianpuLayout {
         style.size <= 0) {
       throw ArgumentError('Expected a positive, finite width and type size');
     }
+    RangeError.checkValueInInterval(style.octaveShift, -9, 9, 'octaveShift');
     final visible = visibleVoices(score, voices);
     if (visible.isEmpty || score.measures.isEmpty) {
       return JianpuLayout._(const [], visible, null);
@@ -116,6 +117,7 @@ class _Book {
   late final _selected = voices.toSet();
   final spans = WrittenLinks();
   final measure = ScoreTextMetrics();
+  late final harmony = HarmonyLayout(measure, fonts.name);
   final labels = <Voice, String>{};
   final changes = <(Voice, int), String>{};
   double gutter = 0;
@@ -140,7 +142,7 @@ class _Book {
     final keys = <Voice, _Key>{};
     double prefix = 0;
     for (final v in voices) {
-      keys[v] = _Key(bar.staffFor(v).key?.fifths ?? 0);
+      keys[v] = _Key(bar.staffFor(v).key?.fifths ?? 0, fonts.style.octaveShift);
       final signature = _signature(bar, v);
       if (index == 0
           ? signature != _signature(bar, voices.first)
@@ -156,7 +158,13 @@ class _Book {
 
     // The core contributes actual beat groups and onsets, including rests.
     // Long notes add their own extension marks, even between beat groups.
-    final anchors = score.columns(index, 1, minGap: 0, voices: _selected);
+    final anchors = score.columns(
+      index,
+      1,
+      minGap: 0,
+      voices: _selected,
+      includeHarmonies: fonts.style.showHarmonies,
+    );
     final byTick = {
       for (final tick in anchors.keys)
         if (tick < bar.length) tick: _Column(index, tick),
@@ -208,6 +216,15 @@ class _Book {
       col.left = left + margin;
       col.right = right + margin;
     }
+    final pad = em * .36;
+    if (fonts.style.showHarmonies && bar.harmonies.isNotEmpty) {
+      harmony.reserve(
+        bar.harmoniesFor(_selected),
+        byTick,
+        firstWidth: space - prefix - 2 * pad,
+        continuationWidth: space - 2 * pad,
+      );
+    }
     // Oversize measures break at a beat where possible, then a shared
     // onset. A wrap inside a measure must never introduce a fake barline.
     final meters = {for (final v in voices) bar.staffFor(v).time};
@@ -218,7 +235,7 @@ class _Book {
       splitBar(
         cols,
         width: space,
-        pad: em * .36,
+        pad: pad,
         naturalUnit: em * 2.35,
         isBeat: isBeat,
         prefix: prefix,

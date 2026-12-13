@@ -6,7 +6,13 @@ typedef _Boundary = ({double x, bool repeatStart, bool repeatEnd});
 typedef _Label = ({String text, Offset center, double width, TextStyle style});
 
 class JianpuSystem extends ScoreSystem<JianpuHit> {
-  JianpuSystem._(this.size, this.firstMeasure, this.lastMeasure, this._fonts);
+  JianpuSystem._(
+    this.size,
+    this.firstMeasure,
+    this.lastMeasure,
+    this._fonts,
+    super.harmonies,
+  );
   @override
   final Size size;
   @override
@@ -47,7 +53,8 @@ class _SystemBuilder {
   final _rows = <_Row>[];
 
   JianpuSystem place(List<_Span> links) {
-    double y = em * .55;
+    final (harmonies, start) = book.harmony.place(columns, grid, em * .55);
+    var y = start;
     for (final voice in book.voices) {
       final row = _Row(
         this,
@@ -62,6 +69,7 @@ class _SystemBuilder {
       group.first.measure,
       group.last.measure,
       fonts,
+      harmonies,
     );
     system.firstTick = columns.first.tick;
     system.lastTick = columns.last.tick;

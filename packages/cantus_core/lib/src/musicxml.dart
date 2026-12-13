@@ -7,6 +7,7 @@ import 'notation.dart';
 
 part 'musicxml/attributes.dart';
 part 'musicxml/directions.dart';
+part 'musicxml/harmony.dart';
 part 'musicxml/note.dart';
 part 'musicxml/repeats.dart';
 
@@ -77,6 +78,7 @@ final class _Bar {
   final staves = <Staff, StaffAttributes>{};
   final tempos = SplayTreeMap<int, double>();
   final dynamics = <DynamicMark>[];
+  final harmonies = <HarmonyMark>[];
   final navigation = _Barlines();
 
   _Bar(XmlElement m)
@@ -89,6 +91,9 @@ final class _Bar {
         dynamics.any((d) => d.tick < 0 || d.tick > size)) {
       throw FormatException('Direction outside measure $number');
     }
+    if (harmonies.any((h) => h.tick < 0 || h.tick >= size)) {
+      throw FormatException('Harmony outside measure $number');
+    }
     return Measure(
       size,
       tempos[0] ?? inherited,
@@ -97,6 +102,7 @@ final class _Bar {
       implicit: implicit,
       staves: staves,
       dynamics: dynamics,
+      harmonies: harmonies,
       tempoChanges: [
         for (final t in tempos.entries)
           if (t.key != 0 && t.key != size) (tick: t.key, bpm: t.value),
@@ -201,7 +207,9 @@ Score _read(XmlElement root, double defaultTempo) {
                 }
               }
               if (cursor > end) end = cursor;
-            case 'harmony' || 'figured-bass' || 'listening':
+            case 'harmony':
+              _harmony(e, bar, name, cursor, attributes.unit, report);
+            case 'figured-bass' || 'listening':
               report(tag);
           }
         }

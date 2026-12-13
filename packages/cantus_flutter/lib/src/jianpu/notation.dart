@@ -13,13 +13,14 @@ typedef JianpuSymbol = ({
 /// Use the relative major for minor keys. The written pitch (including its
 /// letter name) determines the degree, independently of MIDI transposition.
 class _Key {
-  _Key(this.fifths) {
+  _Key(this.fifths, [this.octaveShift = 0]) {
     if (fifths.abs() > 7) {
       throw UnsupportedError('Jianpu key with $fifths fifths');
     }
   }
 
   final int fifths;
+  final int octaveShift;
   static const _letters = 'CDEFGAB';
   static const _names = [
     'C♭',
@@ -62,7 +63,7 @@ class _Key {
     const signs = ['♭♭', '♭', '♮', '♯', '♯♯'];
     return (
       digit: '${distance % 7 + 1}',
-      octave: (distance / 7).floor(),
+      octave: (distance / 7).floor() + octaveShift,
       sign: change == previous ? '' : signs[change.toInt() + 2],
     );
   }

@@ -1,0 +1,168 @@
+// System font files are read locally, never packaged with CantusKit.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:cantus_core/cantus_core.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _out = String.fromEnvironment('OUT', defaultValue: 'build/previews');
+const _digits = String.fromEnvironment(
+  'DIGITS',
+  defaultValue: '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+);
+const _chinese = String.fromEnvironment(
+  'CJK',
+  defaultValue: '/System/Library/Fonts/Hiragino Sans GB.ttc',
+);
+
+Future<void> _load(String family, String path) async {
+  final data = ByteData.sublistView(File(path).readAsBytesSync());
+  await (FontLoader(family)..addFont(Future.value(data))).load();
+}
+
+/// Run from a sample's flutter test entrypoint. A null selection shows all voices.
+void renderPreviews(
+  Score score, {
+  required Map<String, Set<Voice>?> arrangements,
+  required bool staff,
+  int octaveShift = 0,
+  JianpuLyricMode lyricMode = JianpuLyricMode.automatic,
+  PerformancePlan? plan,
+  Duration highlightAt = const Duration(milliseconds: 3500),
+}) {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final timeline = Timeline(score, plan: plan);
+  setUpAll(() async {
+    Directory(_out).createSync(recursive: true);
+    await _load('Numbers', _digits);
+    await _load('Lyrics', _chinese);
+    // Both notations use the music font for missing chord accidentals.
+    await _load(
+      'packages/cantus_flutter/Bravura',
+      'assets/bravura/Bravura.otf',
+    );
+  });
+
+  for (final width in [390.0, 820.0, 1024.0]) {
+    for (final entry in arrangements.entries) {
+      final arrangement = entry.key;
+      final voices = entry.value;
+      final name = '${staff ? 'staff-' : ''}$arrangement-${width.toInt()}';
+      testWidgets(name, (tester) async {
+        final style = JianpuStyle(
+          octaveShift: octaveShift,
+          noteFamily: 'Numbers',
+          lyricFamily: 'Lyrics',
+        );
+        final padding = EdgeInsets.symmetric(
+          horizontal: width > 600 ? 40 : 16,
+          vertical: width > 600 ? 32 : 20,
+        );
+        final key = GlobalKey();
+        final position = ValueNotifier(timeline.duration);
+        addTearDown(position.dispose);
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.binding.setSurfaceSize(Size(width, 6000));
+        await tester.pumpWidget(
+          Localizations(
+            locale: const Locale('zh'),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: RepaintBoundary(
+              key: key,
+              child: ColoredBox(
+                color: const Color(0xffffffff),
+                child: staff
+                    ? StaffView(
+                        score: score,
+                        voices: voices,
+                        timeline: timeline,
+                        position: position,
+                        padding: padding,
+                        style: const StaffStyle(
+                          noteFamily: 'Numbers',
+                          lyricFamily: 'Lyrics',
+                        ),
+                        scrollController: scroll,
+                      )
+                    : JianpuView(
+                        score: score,
+                        voices: voices,
+                        lyricMode: lyricMode,
+                        timeline: timeline,
+                        position: position,
+                        style: style,
+                        padding: padding,
+                        scrollController: scroll,
+                      ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final rows = find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              (w.painter is JianpuSystemPainter ||
+                  w.painter is StaffSystemPainter),
+        );
+        final height = (tester.getBottomRight(rows.last).dy + padding.bottom)
+            .ceilToDouble();
+        final ranges = tester
+            .widgetList<CustomPaint>(rows)
+            .map((w) {
+              final (first, last) = switch (w.painter!) {
+                StaffSystemPainter(:final system) => (
+                  system.firstMeasure,
+                  system.lastMeasure,
+                ),
+                JianpuSystemPainter(:final system) => (
+                  system.firstMeasure,
+                  system.lastMeasure,
+                ),
+                _ => throw StateError('Unexpected painter'),
+              };
+              return '${first + 1}-${last + 1}';
+            })
+            .join(', ');
+        await tester.binding.setSurfaceSize(Size(width, height));
+        await tester.pumpAndSettle();
+        expect(scroll.position.maxScrollExtent, closeTo(0, 1));
+        expect(tester.takeException(), isNull);
+        debugPrint('$name ${width}x$height    $ranges');
+        Future<void> save(String file) async {
+          final boundary =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          await tester.runAsync(() async {
+            final image = await boundary.toImage(
+              pixelRatio: width > 600 ? 1.5 : 2,
+            );
+            final bytes = (await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            ))!;
+            File(
+              '$_out/$file.png',
+            ).writeAsBytesSync(bytes.buffer.asUint8List());
+            image.dispose();
+          });
+          expect(File('$_out/$file.png').lengthSync(), greaterThan(10000));
+        }
+
+        await save(name);
+        if (width == 390 && (voices == null || staff)) {
+          await tester.binding.setSurfaceSize(const Size(390, 844));
+          await tester.pumpAndSettle();
+          await save('$name-screen');
+          position.value = highlightAt;
+          await tester.pump();
+          await save('$name-active');
+        }
+      });
+    }
+  }
+}

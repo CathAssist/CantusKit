@@ -6,8 +6,14 @@ Map<int, double> _columns(
   double width,
   double minGap,
   Set<Voice>? voices,
+  bool includeHarmonies,
 ) {
   final ticks = <int>{0, bar.length};
+  if (includeHarmonies) {
+    for (final h in bar.harmoniesFor(voices)) {
+      ticks.add(h.tick);
+    }
+  }
   final meters = <TimeSignature?>{};
   for (final note in bar.notes) {
     if (voices != null && !voices.contains(note.voice)) continue;

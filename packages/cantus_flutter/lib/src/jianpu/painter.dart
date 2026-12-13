@@ -8,6 +8,7 @@ class JianpuSystemPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    paintHarmonies(canvas, system.harmonies);
     final fonts = system._fonts;
     final em = fonts.em;
     final ink = Paint()..color = fonts.style.ink;

@@ -10,6 +10,8 @@ const start =
 const end =
     '<barline location="right"><repeat direction="backward"/></barline>';
 
+String _word(String lyrics) => note.replaceFirst('</note>', '$lyrics</note>');
+
 Score scoreOf(List<String> measures) {
   final xml = [
     for (final (i, body) in measures.indexed)
@@ -255,6 +257,74 @@ void main() {
     expect(t.lyricLineOf(t.events.last), 'R');
     expect(t.events.last.lyricSourceId, 'a');
     expect(t.events.last.pass, 2);
+  });
+
+  test('shared endings respect sparse lyrics, time-only and extensions', () {
+    final both = _word(
+      '<lyric number="A"><text>a</text></lyric>'
+      '<lyric number="B"><text>b</text></lyric>',
+    );
+    final first = _word('<lyric number="A"><text>a</text></lyric>');
+    final limited = _word(
+      '<lyric number="A" time-only="2"><text>c</text></lyric>',
+    );
+    final shared = _word(
+      '<lyric number="A"><text>d</text><extend type="start"/></lyric>',
+    );
+    final stop = _word('<lyric number="A"><extend type="stop"/></lyric>');
+    final score = scoreOf(['$both$first$both', '$limited$shared$note$stop']);
+    final t = Timeline(score, plan: PerformancePlan.verses(score, ['B', 'B']));
+    expect(t.events.map((e) => e.lyric), [
+      'b',
+      '',
+      'b',
+      '',
+      'd',
+      'd',
+      'd',
+      'b',
+      '',
+      'b',
+      'c',
+      'd',
+      'd',
+      'd',
+    ]);
+    expect(t.lyricLineOf(t.events.last), 'A');
+    expect(t.events.last.lyricSourceId, t.events[11].note.id);
+    expect(Timeline(scoreOf([first]), verse: 'B').events.single.lyric, isEmpty);
+  });
+
+  test('a later verse entry keeps sparse lyrics out of the shared ending', () {
+    const a = '<lyric number="1"><text>A</text></lyric>';
+    const b = '<lyric number="2"><text>B</text></lyric>';
+    final s = scoreOf([_word(a + b), _word(a), _word(b), _word(a)]);
+    final second = Timeline(s, verse: '2');
+    expect(second.events.map((e) => e.lyric), ['B', '', 'B', 'A']);
+    expect(second.lyricLineOf(second.events.last), '1');
+  });
+
+  test('a single-line gap does not interrupt an explicit verse extension', () {
+    const a = '<lyric number="1"><text>A</text></lyric>';
+    final s = scoreOf([
+      _word('$a<lyric number="2"><text>B</text><extend type="start"/></lyric>'),
+      _word(a),
+      _word('<lyric number="2"><extend type="stop"/></lyric>'),
+      _word(a),
+    ]);
+    final t = Timeline(s, verse: '2');
+    expect(t.events.map((e) => e.lyric), ['B', 'B', 'B', 'A']);
+    expect(t.events[2].lyricSourceId, t.events.first.note.id);
+  });
+
+  test('shared lyrics use printed row order across reordered lyric tags', () {
+    const a = '<lyric number="1"><text>A</text></lyric>';
+    const b = '<lyric number="2"><text>B</text></lyric>';
+    final s = scoreOf([_word(a + b), _word(b + a), _word(a)]);
+    expect(s.lyricLines.values.single, orderedEquals(['1', '2']));
+    final t = Timeline(s, verse: '2');
+    expect(t.events.map((e) => e.lyric), ['B', 'B', 'A']);
+    expect(t.lyricLineOf(t.events.last), '1');
   });
 
   test('invalid plans, unsupported navigation and unbounded repeats fail', () {

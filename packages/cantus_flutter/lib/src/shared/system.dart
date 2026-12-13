@@ -2,6 +2,8 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'harmony.dart';
+
 /// A written note, rest, or a specific verse at that note.
 @immutable
 abstract class ScoreHit {
@@ -40,6 +42,8 @@ abstract class ScoreHit {
 
 /// Measured bounds and selection are shared by both score notations.
 abstract class ScoreSystem<H extends ScoreHit> {
+  ScoreSystem(this.harmonies);
+  final List<HarmonyLabel> harmonies;
   Size get size;
   int get firstMeasure;
   int get lastMeasure;

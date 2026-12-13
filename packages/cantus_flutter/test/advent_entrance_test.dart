@@ -4,6 +4,8 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'jianpu_token.dart';
+
 // Independently transcribed from the two numbered PDFs. A caret or comma
 // represents an octave dot. Each underscore is one reduction line.
 const _printed = [
@@ -129,12 +131,6 @@ const _verses = [
   '我们歌颂上主的慈善摆脱罪恶的牵连一心仰望期待救主的圣诞',
 ];
 
-String _token(JianpuHit hit) {
-  final s = hit.symbol!;
-  final octave = (s.octave > 0 ? '^' : ',') * s.octave.abs();
-  return '${s.accidental}$octave${s.digit}${'.' * s.dots}${'_' * s.lines}';
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final score = readMusicXml(
@@ -196,7 +192,7 @@ void main() {
             for (final (m, expected) in _printed[i].indexed) {
               final actual = row
                   .where((h) => h.measure == m && h.symbol != null)
-                  .map(_token)
+                  .map(jianpuToken)
                   .join(' ');
               expect(
                 actual,

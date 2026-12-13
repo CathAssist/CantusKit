@@ -62,6 +62,11 @@ and two verses with a common ending that starts mid-measure. Each package has
 a `test/father_test.dart`. The reference MIDI plays one pass. The two-verse
 tests explicitly request `PerformancePlan.verses(score, ['1', '2'])`.
 
+[福音前欢呼阿肋路亚](testdata/alleluia/) has four parts in 6/8. The
+`test/alleluia_test.dart` suites check the Chinese composer credit, all
+102 MIDI attacks and the last two syllables. Each syllable stays highlighted
+across two notes, including the two separate F4 attacks at the end.
+
 ## Flutter score views
 
 Add both local packages to the app's `pubspec.yaml`. These paths assume
@@ -219,6 +224,8 @@ flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_advent.dart
 flutter test --no-pub tool/render_father.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_father.dart
+flutter test --no-pub tool/render_alleluia.dart
+flutter test --no-pub --dart-define=STAFF=true tool/render_alleluia.dart
 ```
 
 ## Local accompaniment

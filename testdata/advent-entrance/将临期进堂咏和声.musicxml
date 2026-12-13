@@ -4,7 +4,8 @@
     <work-title>将临期·进堂咏</work-title>
   </work>
   <identification>
-    <creator type="composer">孙静潜 词</creator>
+    <creator type="lyricist">孙静潜</creator>
+    <creator type="composer">李振邦</creator>
     <encoding>
       <software>pu-converter</software>
     </encoding>

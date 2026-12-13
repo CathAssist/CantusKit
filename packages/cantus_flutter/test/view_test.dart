@@ -22,6 +22,25 @@ void main() {
     plan: PerformancePlan.verses(score, ['1', '2', '3']),
   );
 
+  testWidgets('Chinese headers distinguish lyrics and music in source order', (
+    tester,
+  ) async {
+    for (final (locale, credits) in [
+      (const Locale('zh'), '孙静潜 词\n李振邦 曲'),
+      (const Locale('zh', 'TW'), '孙静潜 詞\n李振邦 曲'),
+      (const Locale('en'), '孙静潜\n李振邦'),
+    ]) {
+      await tester.pumpWidget(
+        Localizations(
+          locale: locale,
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: JianpuView(score: score),
+        ),
+      );
+      expect(find.text(credits), findsOneWidget);
+    }
+  });
+
   testWidgets('an extended syllable highlights the right verse on each pass', (
     tester,
   ) async {

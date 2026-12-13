@@ -60,8 +60,9 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
         await tester.binding.setSurfaceSize(Size(width, 6000));
         await tester.pumpWidget(
-          Directionality(
-            textDirection: TextDirection.ltr,
+          Localizations(
+            locale: const Locale('zh'),
+            delegates: const [DefaultWidgetsLocalizations.delegate],
             child: RepaintBoundary(
               key: key,
               child: ColoredBox(

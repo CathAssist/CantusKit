@@ -96,7 +96,7 @@ final class _Bar {
       number: number,
       implicit: implicit,
       staves: staves,
-      dynamics: dynamics..sort((a, b) => a.tick.compareTo(b.tick)),
+      dynamics: dynamics,
       tempoChanges: [
         for (final t in tempos.entries)
           if (t.key != 0 && t.key != size) (tick: t.key, bpm: t.value),

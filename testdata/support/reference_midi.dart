@@ -1,7 +1,13 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-typedef ReferenceNote = ({int start, int end, int pitch});
+typedef ReferenceNote = ({
+  int start,
+  int end,
+  int pitch,
+  int velocity,
+  int program,
+});
 
 /// Read the two fixed reference exports only. They have one tempo track,
 /// explicit status bytes and one monophonic channel per following track.
@@ -48,7 +54,8 @@ final class ReferenceMidi {
       final limit = offset + length;
       final notes = <ReferenceNote>[];
       int tick = 0, start = 0;
-      int? pitch;
+      int? pitch, program;
+      int strike = 0;
       while (offset < limit) {
         tick += delta();
         final status = byte();
@@ -63,18 +70,27 @@ final class ReferenceMidi {
             offset += size;
           }
         } else if (status >> 4 == 0xc) {
-          byte(); // Program change.
+          if (pitch != null) throw const FormatException('Mid-note program');
+          program = byte();
         } else if (status >> 4 == 9 || status >> 4 == 8) {
           final key = byte(), velocity = byte();
           if (status >> 4 == 9 && velocity > 0) {
             if (pitch != null) throw const FormatException('Overlapping notes');
+            strike = velocity;
             pitch = key;
             start = tick;
           } else {
             if (key != pitch) {
               throw const FormatException('Unexpected note off');
             }
-            notes.add((start: start, end: tick, pitch: key));
+            if (program == null) throw const FormatException('Missing program');
+            notes.add((
+              start: start,
+              end: tick,
+              pitch: key,
+              velocity: strike,
+              program: program,
+            ));
             pitch = null;
           }
         } else {

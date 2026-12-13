@@ -6,10 +6,12 @@ CantusKit is a client-side score engine for Flutter.
 [cantus_core](packages/cantus_core) reads MusicXML and builds a performance
 timeline in pure Dart. [cantus_flutter](packages/cantus_flutter) uses that
 score and timeline to display responsive numbered notation and lyrics.
+[cantus_playback](packages/cantus_playback) synthesizes accompaniment locally
+and exposes the playback position for highlighting.
 
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
 当前支持选声部、选段、反复、变速、简谱自适应排版、双指缩放、点击定位和歌词高亮。
-五线谱绘制、平台音频和伴奏合成留在后续阶段。
+本地伴奏支持播放、暂停、定位、倍速、移调、声部混音和 WAV 导出。五线谱绘制留在后续阶段。
 
 ## Package structure
 
@@ -20,9 +22,8 @@ score and timeline to display responsive numbered notation and lyrics.
   [entry point](packages/cantus_flutter/lib/cantus_flutter.dart) exports
   the public `Jianpu*` types. Staff notation and a lyrics-only view are
   planned for this package.
-- A separate `cantus_playback` package is planned for synthesis and mixing.
-  It will consume the same core timeline. The host app will connect the
-  playback clock to the view.
+- `cantus_playback` depends on the same core timeline and runs independently
+  of the view. The host app connects its frame clock to the score.
 
 ## Try it locally
 
@@ -103,6 +104,9 @@ measure wraps at shared beat groups when possible, then at individual
 columns. The host owns the clock and disposes its notifier. The timeline
 and position are optional for static reading.
 
+- The header lists creators in score order. In a Chinese locale, MusicXML
+  `lyricist` and `composer` roles appear as 词 (詞) and 曲. Other roles and
+  locales keep the original credit text.
 - `JianpuLyricMode.automatic` shares lyrics only when all singing parts
   agree on text, verse, onset, extension and pass filters. Selecting a
   visible singing `lyricVoice` follows that voice under the whole group.
@@ -134,6 +138,87 @@ flutter test --no-pub
 flutter test --no-pub tool/render_advent.dart
 flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
 ```
+
+## Local accompaniment
+
+Add `cantus_playback` from `../CantusKit/packages/cantus_playback` to the app.
+The app supplies one controller to the view and renderer. Load audio before
+pressing play when possible. This moves cold device initialization off the
+UI isolate.
+
+```dart
+import 'package:cantus_core/cantus_core.dart';
+import 'package:cantus_playback/cantus_playback.dart';
+
+Future<CantusPlayer> preparePlayer(CantusController control) async {
+  final renderer = CantusRenderer(control, masterGain: 0.5);
+  final player = CantusPlayer(renderer);
+  await player.prepare();
+  return player;
+}
+```
+
+Subscribe to `player.positions` and send each value to the view's existing
+`ValueNotifier<Duration>`. Handle asynchronous output errors on this stream
+and synchronous errors when starting playback. The host owns the audio
+session, focus, interruptions and lifecycle.
+
+```dart
+final subscription = player.positions.listen(
+  (value) => position.value = value,
+  onError: (Object error) => debugPrint('Audio output failed: $error'),
+);
+player.play();
+// From the view's onTap callback:
+final target = hit.positionIn(control.timeline, near: player.position);
+if (target != null) player.seek(target);
+```
+
+- Pause with `player.pause()`, resume with `player.play()`, and return to
+  the start with `player.stop()`. Cancel the subscription and call
+  `player.dispose()` and `position.dispose()` when leaving the view.
+- `player.configure(speed: 0.8, transpose: 2)` changes tempo and pitch
+  independently, preserving the original score position. Speed is 0.25–4.
+  Transposition adds integer semitones to the sounding pitch. The result
+  must be in the MIDI range 0–127. Seeking into a held tone restores its
+  phase and envelope. Seeking or reconfiguring starts a fresh room tail.
+- Use the controller's mute, solo and volume settings while playing.
+  The next rendered block uses the updated mix. Up to 100 ms of audio
+  may already be queued. A hidden voice can still sound and a muted voice
+  can still supply lyrics. The engine plays the parts written in the score.
+- `InstrumentBank` supplies a synthesized piano (MusicXML program 1) and
+  pipe organ (20). Use one-based program numbers from 1 to 128. Unassigned
+  programs fall back to piano. Override programs by
+  voice with `CantusRenderer(programs: ...)` or provide a bank of local
+  `SampleInstrument` patches or custom `PlaybackInstrument` implementations.
+  The first instrument ID, volume, pan, numeric dynamics and simple dynamic
+  marks are supported. The renderer does not implement the full GM library.
+- Native device output uses Audio Unit on macOS/iOS and AAudio on
+  Android 8.0 or newer. Dart build hooks use the platform C toolchain.
+  Hosts can also implement `AudioOutput`. The clock counts frames pulled by
+  the device. Silence caused by starvation does not advance the score.
+  At a note or measure boundary, `positionAt` restores the original score
+  time so the highlighted syllable changes on the scheduled frame.
+  Hardware and Bluetooth latency require separate measurement.
+
+Run the following in the repository root. Tests and WAVE export work without
+opening the audio device. The export tool reads only the MusicXML and writes
+48 kHz, 16-bit stereo to `packages/cantus_playback/build/previews/`.
+
+```sh
+cd packages/cantus_playback
+dart pub get
+dart format --output=none --set-exit-if-changed hook lib test tool
+dart analyze --fatal-infos
+dart test
+dart run tool/render_advent.dart
+```
+
+On a supported host run `dart run tool/play_advent.dart --check` for a
+silent device-clock check. Use `--solo` to hear the melody or no arguments
+for all four voices. For another score, stream an export with
+`await renderWave(renderer).pipe(File('score.wav').openWrite())` using
+`dart:io`. Live playback and export share the same PCM reader.
 
 ## Read once, query by position
 
@@ -254,6 +339,6 @@ articulations or instrument changes. Invalid semantic data raises
 nested repeats, complex endings, D.C./D.S., cross-division backups, and
 mid-measure key, meter or clef changes raise `UnsupportedError`. This
 subset does not validate the entire schema. Other markings can be ignored.
-Compressed MXL, complete engraving and audio output are outside this phase.
+Compressed MXL, complete engraving and MIDI export are outside this phase.
 
 See [AGENTS.md](AGENTS.md) for the architecture and development plan.

@@ -244,8 +244,27 @@ class _Header extends StatelessWidget {
   final JianpuStyle style;
   final double width;
 
+  String _credit(Creator creator, Locale? locale) {
+    final name = creator.name;
+    if (locale == null || locale.languageCode != 'zh') return name;
+    // Some scores already include the credit in the creator text.
+    if (name.endsWith(' 词') || name.endsWith(' 詞') || name.endsWith(' 曲')) {
+      return name;
+    }
+    final traditional =
+        locale.scriptCode == 'Hant' ||
+        (locale.scriptCode == null &&
+            const {'TW', 'HK', 'MO'}.contains(locale.countryCode));
+    return switch (creator.type) {
+      'lyricist' => traditional ? '$name 詞' : '$name 词',
+      'composer' => '$name 曲',
+      _ => name,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context);
     final bar = score.measures.first;
     final staff = bar.staffFor(voice);
     final key = _Key(staff.key?.fifths ?? 0);
@@ -323,7 +342,7 @@ class _Header extends StatelessWidget {
                 ),
                 if (score.creators.isNotEmpty)
                   Text(
-                    score.creators.map((c) => c.name).join('\n'),
+                    score.creators.map((c) => _credit(c, locale)).join('\n'),
                     textAlign: TextAlign.end,
                     style: TextStyle(
                       color: style.secondary,

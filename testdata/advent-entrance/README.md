@@ -1,6 +1,6 @@
 # 将临期进堂咏
 
-本目录保存项目方提供的原始测试素材。两份 MusicXML 逐字节相同，均为四声部谱，因此仅保留和声版。单声部测试从同一份谱选取主旋律 `P1`。PDF 和 MIDI 是专业打谱软件的导出结果，供开发验证，运行时只需 MusicXML。
+单声部和四声部测试共用一份 MusicXML，单声部取主旋律 `P1`。词曲署名已按两份 PDF 校正，孙静潜作词（`lyricist`），李振邦作曲（`composer`）。PDF 和 MIDI 是专业打谱软件的导出结果，供开发验证，运行时只需 MusicXML。
 
 | 文件 | 验证用途 |
 | --- | --- |
@@ -15,7 +15,6 @@
 - 同一音符的三段歌词在源谱里都标为第 1 行。导入时按出现顺序保留为第 1、2、3 行，包括重复的字。谱内没有整曲反复标记，选段顺序由 `PerformancePlan` 指定。
 - 第 7 小节的 `P2` 有一个未配对的 `tie stop`。参考 MIDI 在此处重新起音。仅将相邻、音高相同且标记配对的延音合并。
 - MIDI 在第 39 拍结束时释放最后一个音。谱面另有一拍休止，时间轴保留完整的 40 拍。
-- 参考 PDF 标注了词、曲作者，MusicXML 仅有词作者的署名文本。预览按 XML 显示。
 
 ## 屏幕简谱
 
@@ -23,7 +22,15 @@
 
 展示包的[简谱回归测试](../../packages/cantus_flutter/test/advent_entrance_test.dart)逐小节比对参考 PDF 的数字、休止、八度、变音、附点、减时线、延音横线和三段歌词。连线形状、换行和多声部对齐另做视觉检查。第 6 至 7 小节 `P2` 的外层连线缺少对应的 XML 起点，保留标记配对的内层连线。
 
-在仓库根目录运行以下命令，依次检查两份 MIDI、简谱和真实绘制结果。预览脚本默认输出单声部和共享歌词版，添加 `PER_VOICE=true` 输出分声部歌词版。
+## 本地伴奏
+
+播放器只读上述 MusicXML。试听演奏一遍，单声部独奏 `P1`，四声部同时演奏 `P1` 至 `P4`。源谱未指定音色和力度，两份 MIDI 使用钢琴（程序号 0，对应 MusicXML 编号 1）和力度 71，试听采用相同设置。四声部总增益设为 0.5，为齐奏留出约 6 dB 余量。两版均保留开头三拍休止和结尾一拍休止，时长约 34.29 秒。
+
+[播放回归测试](../../packages/cantus_playback/test/advent_entrance_test.dart)将 48 kHz 采样帧换回 MIDI 每拍 192 tick 的坐标，核对每个音的音高、起音、松键、力度和音色编号。MIDI 的松键是包络开始衰减的位置，声学余响可进入休止。输出为 `packages/cantus_playback/build/previews/advent-melody.wav` 和 `advent-choir.wav`。
+
+## 验证命令
+
+在仓库根目录运行以下命令，依次检查 MIDI、简谱和伴奏。预览脚本默认输出单声部和共享歌词版，添加 `PER_VOICE=true` 输出分声部歌词版。
 
 ```sh
 cd packages/cantus_core
@@ -32,4 +39,8 @@ cd ../cantus_flutter
 flutter test test/advent_entrance_test.dart
 flutter test tool/render_advent.dart
 flutter test --dart-define=PER_VOICE=true tool/render_advent.dart
+cd ../cantus_playback
+dart pub get
+dart test test/advent_entrance_test.dart
+dart run tool/render_advent.dart
 ```

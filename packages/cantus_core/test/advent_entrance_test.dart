@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:cantus_core/cantus_core.dart';
 import 'package:test/test.dart';
 
-import 'support/reference_midi.dart';
+import '../../../testdata/support/reference_midi.dart';
 
 const _base = '../../testdata/advent-entrance/将临期进堂咏';
 
@@ -13,6 +13,15 @@ void main() {
   final score = doc.score;
   final timeline = Timeline(score);
   final voices = score.voices.toList();
+
+  test('the original and normalized scores preserve both creator roles', () {
+    const credits = [
+      (name: '孙静潜', type: 'lyricist'),
+      (name: '李振邦', type: 'composer'),
+    ];
+    expect(score.creators, credits);
+    expect(readMusicXml(doc.xml).creators, credits);
+  });
 
   test('the four parts retain all three printed verses and stable IDs', () {
     expect(score.parts.values.map((p) => p.name), ['S', 'A', 'T', 'B']);
@@ -125,7 +134,9 @@ void main() {
             (s) =>
                 (start: tick(s.attack.start), end: tick(s.end), pitch: s.midi),
           ),
-          orderedEquals(track),
+          orderedEquals(
+            track.map((n) => (start: n.start, end: n.end, pitch: n.pitch)),
+          ),
           reason: 'track ${i + 1} ${voices[i]}',
         );
       }

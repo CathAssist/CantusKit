@@ -47,10 +47,10 @@ final class Measure {
     Map<Staff, StaffAttributes> staves = const {},
     Iterable<TempoChange> tempoChanges = const [],
     Iterable<DynamicMark> dynamics = const [],
-  }) : notes = _ordered(notes),
+  }) : notes = _ordered(notes, (note) => note.start),
        staves = Map.unmodifiable(staves),
        tempoChanges = List.unmodifiable(tempoChanges),
-       dynamics = List.unmodifiable(dynamics) {
+       dynamics = _ordered(dynamics, (mark) => mark.tick) {
     if (length <= 0 ||
         !tempo.isFinite ||
         tempo <= 0 ||
@@ -71,12 +71,12 @@ final class Measure {
     }
   }
 
-  // A chord's principal note must precede its additional tones even when
-  // many voices share one onset. List.sort alone does not preserve ties.
-  static List<ScoreNote> _ordered(Iterable<ScoreNote> notes) {
-    final indexed = notes.indexed.toList()
+  // Preserve source order at the same tick for chord roots and successive
+  // dynamic marks. List.sort alone does not preserve ties.
+  static List<T> _ordered<T>(Iterable<T> items, int Function(T) tick) {
+    final indexed = items.indexed.toList()
       ..sort((a, b) {
-        final order = a.$2.start.compareTo(b.$2.start);
+        final order = tick(a.$2).compareTo(tick(b.$2));
         return order == 0 ? a.$1.compareTo(b.$1) : order;
       });
     return List.unmodifiable(indexed.map((entry) => entry.$2));

@@ -1,0 +1,335 @@
+import 'dart:io';
+
+import 'package:cantus_core/cantus_core.dart';
+import 'package:cantus_jianpu/cantus_jianpu.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _rows = find.byWidgetPredicate(
+  (w) => w is CustomPaint && w.painter is JianpuSystemPainter,
+);
+
+JianpuSystem _firstRow(WidgetTester tester) =>
+    (tester.widget<CustomPaint>(_rows.first).painter! as JianpuSystemPainter)
+        .system;
+
+void main() {
+  final score = readMusicXml(
+    File('../../testdata/advent-entrance/将临期进堂咏和声.musicxml').readAsStringSync(),
+  );
+  final timeline = Timeline(
+    score,
+    plan: PerformancePlan.verses(score, ['1', '2', '3']),
+  );
+
+  testWidgets('an extended syllable highlights the right verse on each pass', (
+    tester,
+  ) async {
+    final choir = readMusicXml(
+      File('../cantus_core/example/choir.musicxml').readAsStringSync(),
+    );
+    final repeats = Timeline(choir);
+    final clock = ValueNotifier(Duration.zero);
+    addTearDown(clock.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: JianpuView(
+          score: choir,
+          voices: {choir.voices.first},
+          showHeader: false,
+          timeline: repeats,
+          position: clock,
+        ),
+      ),
+    );
+    final row = _firstRow(tester);
+    final digit = row.hits.singleWhere(
+      (h) => h.note.id == 'S0_1' && h.symbol != null,
+    );
+
+    Future<List<Rect>> highlights(Duration at) async {
+      clock.value = at;
+      await tester.pump();
+      expect(_firstRow(tester), same(row));
+      final stack = find
+          .ancestor(of: _rows.first, matching: find.byType(Stack))
+          .first;
+      final layers = find.descendant(
+        of: stack,
+        matching: find.byType(CustomPaint),
+      );
+      final painter = tester.widget<CustomPaint>(layers.last).painter!;
+      final canvas = TestRecordingCanvas();
+      painter.paint(canvas, row.size);
+      return [
+        for (final call in canvas.invocations)
+          if (call.invocation.memberName == #drawRRect)
+            (call.invocation.positionalArguments.first as RRect).outerRect,
+      ];
+    }
+
+    for (final (ms, line) in [(320, '1'), (5320, '2')]) {
+      final word = row.hits.singleWhere(
+        (h) => h.note.id == 'S0_0' && h.lyricLine == line,
+      );
+      expect(
+        await highlights(Duration(milliseconds: ms)),
+        unorderedEquals([digit.rect, word.rect]),
+      );
+    }
+    expect(await highlights(repeats.duration), isEmpty);
+  });
+
+  testWidgets(
+    'switching the shared lyric source keeps the clock and redirects taps',
+    (tester) async {
+      final clock = ValueNotifier(const Duration(milliseconds: 3500));
+      addTearDown(clock.dispose);
+      final bass = score.voices.last;
+      JianpuHit? last;
+      Widget view(Voice v) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: JianpuView(
+          score: score,
+          lyricVoice: v,
+          timeline: timeline,
+          position: clock,
+          onTap: (h) => last = h,
+        ),
+      );
+      await tester.pumpWidget(view(score.voices.first));
+      final first = _firstRow(tester);
+      await tester.pumpWidget(view(bass));
+      await tester.pumpAndSettle();
+      final row = _firstRow(tester);
+      expect(row, isNot(same(first)));
+      expect(clock.value, const Duration(milliseconds: 3500));
+      final lyrics = row.hits.where((h) => h.lyricLine != null);
+      expect(lyrics.every((h) => h.note.voice == bass), isTrue);
+      final word = lyrics.first;
+      await tester.tapAt(tester.getTopLeft(_rows.first) + word.rect.center);
+      await tester.pump();
+      expect(last, same(word));
+      expect(last!.note.voice, bass);
+    },
+  );
+
+  testWidgets('tap a verse, seek, rotate, select a voice and scroll', (
+    tester,
+  ) async {
+    final clock = ValueNotifier(Duration.zero);
+    addTearDown(clock.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    JianpuHit? last;
+    Widget view(Set<Voice>? voices) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: JianpuView(
+        score: score,
+        voices: voices,
+        scrollController: scroll,
+        timeline: timeline,
+        position: clock,
+        onTap: (hit) {
+          last = hit;
+          clock.value = hit.positionIn(timeline, near: clock.value)!;
+        },
+      ),
+    );
+    await tester.pumpWidget(view(null));
+    expect(find.text('将临期·进堂咏'), findsOneWidget);
+    expect(find.text('1 = F'), findsOneWidget);
+    final first = _firstRow(tester);
+    expect(first.hits.map((h) => h.note.voice).toSet(), hasLength(4));
+    expect(
+      _rows.evaluate().length,
+      lessThan(JianpuLayout(score, width: 358).systems.length),
+    );
+    final word = first.hits.firstWhere((h) => h.lyricLine == '3');
+    await tester.tapAt(tester.getTopLeft(_rows.first) + word.rect.center);
+    await tester.pump();
+    expect(last, same(word));
+    expect(timeline.visitAt(clock.value)!.pass, 3);
+    clock.value += const Duration(milliseconds: 100);
+    await tester.pump();
+    expect(_firstRow(tester), same(first));
+    final at = clock.value;
+    await tester.binding.setSurfaceSize(const Size(844, 390));
+    await tester.pumpAndSettle();
+    expect(_firstRow(tester).lastMeasure, greaterThan(first.lastMeasure));
+    final visible = {score.voices.first};
+    await tester.pumpWidget(view(visible));
+    expect(_firstRow(tester).hits.map((h) => h.note.voice).toSet(), visible);
+    expect(clock.value, at);
+    final row = _firstRow(tester);
+    final digit = row.hits.firstWhere((h) => h.symbol?.digit == '2');
+    await tester.tapAt(tester.getTopLeft(_rows.first) + digit.rect.center);
+    await tester.pump();
+    expect(last, same(digit));
+    expect(
+      timeline.activeAt(clock.value).any((e) => e.note.id == digit.note.id),
+      isTrue,
+    );
+    visible.clear();
+    await tester.pumpWidget(view(visible));
+    expect(_rows, findsNothing);
+    await tester.pumpWidget(view(null));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -330));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps a partially visible measure anchored through reflow', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(390, 260));
+    Widget view(double scale, Set<Voice>? voices) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: JianpuView(
+        score: score,
+        scale: scale,
+        voices: voices,
+        scrollController: scroll,
+      ),
+    );
+    await tester.pumpWidget(view(1, null));
+    final layout = JianpuLayout(score, width: 358);
+    final row = layout.systems.firstWhere((r) => r.firstMeasure >= 3);
+    final top =
+        tester.getTopLeft(_rows.first).dy +
+        layout.systems
+            .takeWhile((r) => r != row)
+            .fold<double>(0, (y, r) => y + r.size.height);
+    scroll.jumpTo(top + row.size.height * .14);
+    await tester.pumpAndSettle();
+
+    void expectVisible() {
+      final selected = find.byWidgetPredicate((w) {
+        if (w is! CustomPaint || w.painter is! JianpuSystemPainter) {
+          return false;
+        }
+        final group = (w.painter! as JianpuSystemPainter).system;
+        return group.firstMeasure <= row.firstMeasure &&
+            group.lastMeasure >= row.firstMeasure;
+      });
+      expect(
+        tester.getRect(selected.first).contains(const Offset(180, 2)),
+        isTrue,
+      );
+    }
+
+    expectVisible();
+    await tester.pumpWidget(view(1.45, null));
+    await tester.pumpAndSettle();
+    expectVisible();
+    await tester.pumpWidget(view(1.45, {score.voices.first}));
+    await tester.pumpAndSettle();
+    expectVisible();
+    await tester.binding.setSurfaceSize(const Size(710, 260));
+    await tester.pumpAndSettle();
+    expectVisible();
+  });
+
+  testWidgets('small pinch gestures must not seek on release', (tester) async {
+    var taps = 0;
+    var scale = 1.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: JianpuView(
+          score: score,
+          onScaleChanged: (s) => scale = s,
+          onTap: (_) => taps++,
+        ),
+      ),
+    );
+    final note =
+        tester.getTopLeft(_rows.first) +
+        _firstRow(tester).hits.first.rect.center;
+    final a = await tester.startGesture(note, pointer: 1);
+    final b = await tester.startGesture(
+      note + const Offset(100, 0),
+      pointer: 2,
+    );
+    await b.moveBy(const Offset(8, 0));
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
+    expect(scale, closeTo(1.08, .001));
+    expect(taps, 0);
+    await tester.tapAt(note);
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+  });
+
+  testWidgets('pinching changes type size and wraps all parts as a group', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    var zoom = 1.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) => JianpuView(
+            score: score,
+            scale: zoom,
+            onScaleChanged: (z) => setState(() => zoom = z),
+          ),
+        ),
+      ),
+    );
+    final before = _firstRow(tester);
+    final a = await tester.startGesture(const Offset(140, 200), pointer: 1);
+    final b = await tester.startGesture(const Offset(240, 200), pointer: 2);
+    await a.moveTo(const Offset(100, 200));
+    await b.moveTo(const Offset(280, 200));
+    await tester.pump();
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
+    final after = _firstRow(tester);
+    expect(zoom, closeTo(1.8, .01));
+    expect(after.size.width, before.size.width);
+    expect(
+      after.hits.first.rect.height,
+      closeTo(before.hits.first.rect.height * zoom, .01),
+    );
+    expect(after.hits.map((h) => h.note.voice).toSet(), hasLength(4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('narrow screen fits a long heading, credits and a key change', (
+    tester,
+  ) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    final s = readMusicXml(
+      '''<score-partwise>
+      <work><work-title>${'长标题和标点 · ' * 10}</work-title></work>
+      <identification><creator>${'Long name ' * 6}</creator></identification>
+      <part id="P"><measure><attributes><divisions>4</divisions>
+        <key><fifths>1</fifths></key><time><beats>6</beats><beat-type>8</beat-type></time></attributes>
+        <note><rest/><duration>12</duration></note></measure>
+      <measure><attributes><key><fifths>-2</fifths></key></attributes>
+        <note><rest/><duration>12</duration></note></measure></part></score-partwise>''',
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: JianpuView(score: s),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 = G'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

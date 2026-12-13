@@ -2,13 +2,14 @@
 
 **One score, many voices.**
 
-CantusKit is a client-side score engine for Flutter. The first package,
-[cantus_core](packages/cantus_core), runs in pure Dart. It reads MusicXML,
-selects voices, expands a performance plan and locates notes and lyrics by time.
+CantusKit is a client-side score engine for Flutter.
+[cantus_core](packages/cantus_core) reads MusicXML and builds a performance
+timeline in pure Dart. [cantus_jianpu](packages/cantus_jianpu) renders
+responsive numbered notation and lyrics in Flutter.
 
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
-第一阶段提供纯 Dart 核心，支持选声部、选段、反复、变速和同步歌词查询。
-简谱与五线谱绘制、平台音频和真实伴奏合成留在后续阶段。
+当前支持选声部、选段、反复、变速、简谱自适应排版、双指缩放、点击定位和歌词高亮。
+五线谱绘制、平台音频和伴奏合成留在后续阶段。
 
 ## Try it locally
 
@@ -38,7 +39,71 @@ verse 1 | display PB | mix POrg | 晨
 The [Advent entrance chant](testdata/advent-entrance/) is a regression fixture.
 Run `dart test test/advent_entrance_test.dart` in the package to check the
 melody and all four voices against the reference MIDI exports. The two PDFs
-are visual references for future renderers. Only tests read the MIDI files.
+provide the reference notes and lyrics for the Flutter tests. Only tests
+read the MIDI files.
+
+## Flutter numbered notation
+
+Add both local packages to a Flutter app. Import `package:cantus_core/cantus_core.dart`
+and `package:cantus_jianpu/cantus_jianpu.dart`. Create the controller once per
+score and performance plan. Use this widget inside a bounded viewport.
+
+```dart
+// In a State with a CantusController, a ValueNotifier<Duration> named
+// position, and a double scale initialized to 1.
+JianpuView(
+  score: control.score,
+  voices: control.visibleVoices,
+  lyricVoice: control.followVoice,
+  scale: scale,
+  onScaleChanged: (value) => setState(() => scale = value),
+  timeline: control.timeline,
+  position: position,
+  onTap: (hit) {
+    final target = hit.positionIn(control.timeline, near: position.value);
+    if (target != null) position.value = target;
+  },
+)
+```
+
+Rebuild the view after changing the controller's selection. Each view
+measures the visible music and syllables, wraps all voices together and
+draws systems lazily. Pinching changes type size and line breaks. A long
+measure wraps at shared beat groups when possible, then at individual
+columns. The host owns the clock and disposes its notifier. The timeline
+and position are optional for static reading.
+
+- `JianpuLyricMode.automatic` shares lyrics only when all singing parts
+  agree on text, verse, onset, extension and pass filters. Selecting a
+  visible singing `lyricVoice` follows that voice under the whole group.
+- `JianpuLyricMode.shared` uses the requested voice or the first visible
+  voice with lyrics. `perVoice` keeps each voice's own lyrics. All modes
+  retain every written verse of the displayed lyric source.
+- `JianpuLayout` exposes system sizes, local hit rectangles and source
+  IDs. `JianpuHit.positionIn` seeks to the source note's attack, including
+  for a continuation dash. A verse missing from the plan returns null.
+- Movable do uses the written key's relative major and octave 4 for degree
+  one. The renderer supports traditional signatures up to seven sharps or
+  flats, whole-semitone alterations, chords, rests, dots, duration lines,
+  grouped beams and cross-system ties and slurs. Layout raises
+  `UnsupportedError` for a note exceeding 4096 written quarter units or
+  requiring extension marks spaced less than one tick apart. Microtonal
+  spelling and complete MusicXML engraving are outside this version.
+
+Run from the repository root to test and render the sample at 390, 820 and
+1024 logical pixels. PNGs go to `packages/cantus_jianpu/build/previews/`.
+The export tool uses macOS fonts by default. Pass font paths with
+`--dart-define=DIGITS=...` and `--dart-define=CJK=...` on other systems.
+
+```sh
+cd packages/cantus_jianpu
+flutter pub get
+dart format --output=none --set-exit-if-changed lib test tool
+flutter analyze --no-pub
+flutter test --no-pub
+flutter test --no-pub tool/render_advent.dart
+flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
+```
 
 ## Read once, query by position
 

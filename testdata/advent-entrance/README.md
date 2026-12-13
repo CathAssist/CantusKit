@@ -15,10 +15,21 @@
 - 同一音符的三段歌词在源谱里都标为第 1 行。导入时按出现顺序保留为第 1、2、3 行，包括重复的字。谱内没有整曲反复标记，选段顺序由 `PerformancePlan` 指定。
 - 第 7 小节的 `P2` 有一个未配对的 `tie stop`。参考 MIDI 在此处重新起音。仅将相邻、音高相同且标记配对的延音合并。
 - MIDI 在第 39 拍结束时释放最后一个音。谱面另有一拍休止，时间轴保留完整的 40 拍。
+- 参考 PDF 标注了词、曲作者，MusicXML 仅有词作者的署名文本。预览按 XML 显示。
 
-在仓库根目录运行以下命令，对照两份 MIDI 逐音检查音高、起音和结束拍点，并验证歌词、声部切换及共享横坐标。PDF 留作渲染阶段的视觉对照。
+## 屏幕简谱
+
+单声部取 `P1`。四声部默认分开排词，`P1` 在第 1 小节第 4 拍进入，`P4` 在第 2 小节第 1 拍进入。跟唱模式可把三段歌词放在整组音符下，只按所选声部的拍点显示。两种模式都保留原始歌词。屏幕宽度和字号决定换行位置。
+
+简谱包的 `test/advent_entrance_test.dart` 逐小节比对参考 PDF 的数字、休止、八度、变音、附点、减时线、延音横线和三段歌词。连线形状、换行和多声部对齐另做视觉检查。第 6 至 7 小节 `P2` 的外层连线缺少对应的 XML 起点，保留标记配对的内层连线。
+
+在仓库根目录运行以下命令，依次检查两份 MIDI、简谱和真实绘制结果。预览脚本默认输出单声部和共享歌词版，添加 `PER_VOICE=true` 输出分声部歌词版。
 
 ```sh
 cd packages/cantus_core
 dart test test/advent_entrance_test.dart
+cd ../cantus_jianpu
+flutter test test/advent_entrance_test.dart
+flutter test tool/render_advent.dart
+flutter test --dart-define=PER_VOICE=true tool/render_advent.dart
 ```

@@ -1,0 +1,15 @@
+name: cantus_jianpu
+description: Responsive numbered notation, lyrics and score navigation for Flutter.
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  cantus_core:
+    path: ../cantus_core
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

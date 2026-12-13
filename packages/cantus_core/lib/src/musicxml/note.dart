@@ -1,0 +1,225 @@
+part of '../musicxml.dart';
+
+/// Collect note metadata in source order before measures are sorted by onset.
+final class _NoteIndex {
+  final notation = <String, NoteNotation>{};
+  final voices = <Voice>{};
+  final Set<String> _reserved;
+
+  _NoteIndex(XmlElement root)
+    : _reserved = {
+        ?root.getAttribute('id'),
+        for (final e in root.descendantElements) ?e.getAttribute('id'),
+      };
+
+  ScoreNote read(
+    XmlElement e, {
+    required String part,
+    required int start,
+    required int length,
+    required ScoreNote? chordRoot,
+    required String fallbackId,
+    required void Function(String) report,
+  }) {
+    final voice = (
+      part: part,
+      staff: _text(e, 'staff') ?? chordRoot?.voice.staff ?? '1',
+      voice: _text(e, 'voice') ?? chordRoot?.voice.voice ?? '1',
+    );
+    if (voice.voice.isEmpty) throw const FormatException('Empty voice');
+    voices.add(voice);
+    var id = e.getAttribute('id');
+    if (id == null) {
+      while (!_reserved.add(fallbackId)) {
+        fallbackId = '${fallbackId}_';
+      }
+      id = fallbackId;
+      e.setAttribute('id', id);
+    }
+    if (id.isEmpty || notation.containsKey(id)) {
+      throw FormatException('Empty or duplicate note ID: $id');
+    }
+    final lyrics = _lyrics(e, report);
+    notation[id] = _notation(e, chordRoot?.id, lyrics.syllables, report);
+    return (
+      id: id,
+      voice: voice,
+      start: chordRoot?.start ?? start,
+      length: length,
+      pitch: _pitch(e),
+      lyrics: lyrics.lines,
+    );
+  }
+}
+
+Pitch? _pitch(XmlElement e) {
+  if (e.getElement('unpitched') != null) {
+    throw UnsupportedError('Unpitched note');
+  }
+  final p = e.getElement('pitch');
+  if (e.getElement('rest') != null && p == null) return null;
+  if (p == null || e.getElement('rest') != null) {
+    throw const FormatException('Expected pitch or rest');
+  }
+  final step = _text(p, 'step') ?? '';
+  final octave = _integer(_text(p, 'octave'));
+  if (!RegExp(r'^[A-G]$').hasMatch(step) || octave < 0 || octave > 9) {
+    throw const FormatException('Invalid pitch');
+  }
+  return (
+    step: step,
+    octave: octave,
+    alter: _decimal(_text(p, 'alter') ?? '0'),
+  );
+}
+
+Set<int>? _passes(XmlElement e) {
+  final raw = e.getAttribute('time-only');
+  return raw == null
+      ? null
+      : Set<int>.unmodifiable(raw.split(',').map(_positive));
+}
+
+({Map<String, Lyric> lines, Map<String, List<LyricSyllable>> syllables})
+_lyrics(XmlElement e, void Function(String) report) {
+  final lines = <String, Lyric>{};
+  final syllables = <String, List<LyricSyllable>>{};
+  final rows = e.findElements('lyric');
+  Set<String>? reserved;
+  var next = 1;
+  for (final lyric in rows) {
+    var number = lyric.getAttribute('number') ?? '1';
+    if (number.trim().isEmpty) {
+      throw const FormatException('Empty lyric number');
+    }
+    if (lines.containsKey(number)) {
+      // Some exporters give every verse the same number. Keep their order,
+      // without taking a label explicitly assigned to a later row.
+      reserved ??= {for (final row in rows) row.getAttribute('number') ?? '1'};
+      while (reserved.contains('$next')) {
+        next++;
+      }
+      number = '${next++}';
+      lyric.setAttribute('number', number);
+      report('duplicate-lyric-number');
+    }
+    final parts = <LyricSyllable>[];
+    final text = StringBuffer();
+    String? syllabic, elision;
+    for (final child in lyric.childElements) {
+      switch (child.name.local) {
+        case 'syllabic':
+          syllabic = child.innerText.trim();
+        case 'elision':
+          elision = child.innerText;
+          text.write(elision);
+        case 'text':
+          text.write(child.innerText);
+          if (parts.isNotEmpty && elision == null) {
+            final prev = parts.removeLast();
+            parts.add((
+              text: prev.text + child.innerText,
+              syllabic: prev.syllabic,
+              elision: prev.elision,
+            ));
+          } else {
+            parts.add((
+              text: child.innerText,
+              syllabic: syllabic,
+              elision: elision,
+            ));
+          }
+          syllabic = elision = null;
+      }
+    }
+    final extend = lyric.getElement('extend');
+    final type = extend == null ? null : extend.getAttribute('type') ?? 'start';
+    if (type != null && !const {'start', 'continue', 'stop'}.contains(type)) {
+      throw FormatException('Invalid lyric extension: $type');
+    }
+    lines[number] = (
+      text: text.toString(),
+      extend: type,
+      passes: _passes(lyric),
+    );
+    if (parts.isNotEmpty) syllables[number] = parts;
+  }
+  return (lines: Map<String, Lyric>.unmodifiable(lines), syllables: syllables);
+}
+
+NoteNotation _notation(
+  XmlElement e,
+  String? chordRootId,
+  Map<String, List<LyricSyllable>> syllables,
+  void Function(String) report,
+) {
+  final modification = e.getElement('time-modification');
+  final dynamics = e.getAttribute('dynamics');
+  for (final attribute in ['attack', 'release']) {
+    if (e.getAttribute(attribute) != null) {
+      throw UnsupportedError('Note $attribute');
+    }
+  }
+  final tied = <NotationLine>[],
+      slurs = <NotationLine>[],
+      tuplets = <NotationLine>[];
+  final lines = {'tied': tied, 'slur': slurs, 'tuplet': tuplets};
+  for (final group in e.findElements('notations')) {
+    for (final n in group.childElements) {
+      final tag = n.name.local;
+      final list = lines[tag];
+      if (list == null) {
+        report(tag);
+        continue;
+      }
+      final type = n.getAttribute('type');
+      if (type == null) throw FormatException('Missing $tag type');
+      list.add((
+        type: type,
+        number: _positive(n.getAttribute('number') ?? '1'),
+      ));
+    }
+  }
+  final ties = <Tie>[];
+  for (final tie in e.findElements('tie')) {
+    final type = tie.getAttribute('type');
+    if (type != 'start' && type != 'stop') {
+      throw const FormatException('Invalid tie');
+    }
+    ties.add((type: type!, passes: _passes(tie)));
+  }
+  return NoteNotation(
+    type: _text(e, 'type'),
+    dots: e.findElements('dot').length,
+    accidental: _text(e, 'accidental'),
+    stem: _text(e, 'stem'),
+    chordRootId: chordRootId,
+    instrumentIds: [
+      for (final item in e.findElements('instrument'))
+        item.getAttribute('id') ??
+            (throw const FormatException('Missing instrument ID')),
+    ],
+    dynamics: dynamics == null ? null : _decimal(dynamics, min: 0),
+    passes: _passes(e),
+    beams: [
+      for (final b in e.findElements('beam'))
+        (
+          number: _positive(b.getAttribute('number') ?? '1'),
+          value: b.innerText.trim(),
+        ),
+    ],
+    timeModification: modification == null
+        ? null
+        : (
+            actual: _positive(_text(modification, 'actual-notes')),
+            normal: _positive(_text(modification, 'normal-notes')),
+            normalType: _text(modification, 'normal-type'),
+            normalDots: modification.findElements('normal-dot').length,
+          ),
+    ties: ties,
+    tied: tied,
+    slurs: slurs,
+    tuplets: tuplets,
+    syllables: syllables,
+  );
+}

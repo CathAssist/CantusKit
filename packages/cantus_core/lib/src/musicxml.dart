@@ -1,67 +1,111 @@
-import 'package:xml/xml.dart';
-import 'model.dart';
+import 'dart:collection';
 
-int _positive(String? raw) {
-  final n = int.tryParse(raw?.trim() ?? '');
-  if (n == null || n < 1) {
-    throw FormatException('Expected positive integer: $raw');
-  }
-  return n;
+import 'package:xml/xml.dart';
+
+import 'model.dart';
+import 'notation.dart';
+
+part 'musicxml/attributes.dart';
+part 'musicxml/directions.dart';
+part 'musicxml/note.dart';
+part 'musicxml/repeats.dart';
+
+/// Read an uncompressed partwise score. See README for supported structures.
+Score readMusicXml(String source, {double defaultTempo = 120}) =>
+    _read(XmlDocument.parse(source).rootElement, defaultTempo);
+
+/// Return XML with missing note IDs and duplicate lyric numbers resolved so
+/// renderers can share [ScoreNote.id] and lyric lines with the timeline.
+({Score score, String xml}) readMusicXmlDocument(
+  String source, {
+  double defaultTempo = 120,
+}) {
+  final doc = XmlDocument.parse(source);
+  final score = _read(doc.rootElement, defaultTempo);
+  return (score: score, xml: doc.toXmlString());
 }
 
 String? _text(XmlElement e, String name) =>
     e.getElement(name)?.innerText.trim();
 
-Pitch? _pitch(XmlElement e) {
-  if (e.getElement('rest') != null) return null;
-  final p = e.getElement('pitch');
-  if (p == null) throw const FormatException('Expected pitch or rest');
-  final step = _text(p, 'step') ?? '';
-  final octave = int.tryParse(_text(p, 'octave') ?? '');
-  final alter = double.tryParse(_text(p, 'alter') ?? '0');
-  if (!RegExp(r'^[A-G]$').hasMatch(step) ||
-      octave == null ||
-      alter == null ||
-      !alter.isFinite) {
-    throw const FormatException('Invalid pitch');
-  }
-  return (step: step, octave: octave, alter: alter);
+int _integer(String? raw) {
+  final n = int.tryParse(raw?.trim() ?? '');
+  if (n == null) throw FormatException('Expected integer: $raw');
+  return n;
 }
 
-Map<String, Lyric> _lyrics(XmlElement e) {
-  final result = <String, Lyric>{};
-  for (final l in e.findElements('lyric')) {
-    final number = l.getAttribute('number') ?? '1';
-    final passes = l.getAttribute('time-only')?.split(',').map(_positive);
-    result[number] = (
-      text: l.findElements('text').map((t) => t.innerText).join(),
-      extend: l.getElement('extend')?.getAttribute('type'),
-      passes: passes == null ? null : Set<int>.unmodifiable(passes),
-    );
+int _positive(String? raw, {int max = 0x7fffffff}) {
+  final n = _integer(raw);
+  if (n < 1 || n > max) throw FormatException('Invalid positive integer: $raw');
+  return n;
+}
+
+double _decimal(String? raw, {double? min, double? max}) {
+  final n = double.tryParse(raw?.trim() ?? '');
+  if (n == null ||
+      !n.isFinite ||
+      min != null && n < min ||
+      max != null && n > max) {
+    throw FormatException('Invalid decimal: $raw');
   }
-  return Map.unmodifiable(result);
+  return n;
+}
+
+int _resolution(XmlElement root) {
+  var ppq = 1;
+  void include(int n) {
+    ppq = ppq ~/ ppq.gcd(n) * n;
+    if (ppq > 1000000) throw UnsupportedError('Excessive timing resolution');
+  }
+
+  for (final d in root.findAllElements('divisions')) {
+    include(_positive(d.innerText));
+  }
+  // Include the denominator even in a measure with only a sustained note.
+  for (final d in root.findAllElements('beat-type')) {
+    final denominator = _positive(d.innerText);
+    include(denominator ~/ denominator.gcd(4));
+  }
+  return ppq;
 }
 
 final class _Bar {
+  final String? number;
+  final bool implicit;
   int? length;
-  double? tempo;
   final notes = <ScoreNote>[];
-  void setTempo(XmlElement sound, int cursor) {
-    final raw = sound.getAttribute('tempo');
-    if (raw == null) return;
-    if (cursor != 0) throw UnsupportedError('Mid-measure tempo');
-    final bpm = double.parse(raw);
-    if (!bpm.isFinite || bpm <= 0 || tempo != null && tempo != bpm) {
-      throw const FormatException('Invalid or conflicting tempo');
+  final staves = <Staff, StaffAttributes>{};
+  final tempos = SplayTreeMap<int, double>();
+  final dynamics = <DynamicMark>[];
+  final navigation = _Barlines();
+
+  _Bar(XmlElement m)
+    : number = m.getAttribute('number'),
+      implicit = m.getAttribute('implicit') == 'yes';
+
+  Measure build(double inherited) {
+    final size = length!;
+    if (tempos.keys.any((t) => t < 0 || t > size) ||
+        dynamics.any((d) => d.tick < 0 || d.tick > size)) {
+      throw FormatException('Direction outside measure $number');
     }
-    tempo = bpm;
+    return Measure(
+      size,
+      tempos[0] ?? inherited,
+      notes,
+      number: number,
+      implicit: implicit,
+      staves: staves,
+      dynamics: dynamics..sort((a, b) => a.tick.compareTo(b.tick)),
+      tempoChanges: [
+        for (final t in tempos.entries)
+          if (t.key != 0 && t.key != size) (tick: t.key, bpm: t.value),
+      ],
+    );
   }
 }
 
-/// Reads the partwise, whole-score repeat subset described in the README.
-/// All parts must agree on the actual length of each measure.
-Score readMusicXml(String source, {double defaultTempo = 120}) {
-  final root = XmlDocument.parse(source).rootElement;
+Score _read(XmlElement root, double defaultTempo) {
   final parts = root.findElements('part').toList();
   if (root.name.local != 'score-partwise' || parts.isEmpty) {
     throw const FormatException('Expected score-partwise with parts');
@@ -69,114 +113,151 @@ Score readMusicXml(String source, {double defaultTempo = 120}) {
   if (defaultTempo <= 0 || !defaultTempo.isFinite) {
     throw ArgumentError.value(defaultTempo);
   }
-  for (final tag in ['ending', 'grace', 'cue']) {
-    if (root.findAllElements(tag).isNotEmpty) throw UnsupportedError(tag);
-  }
-  // An exact common timebase also handles triplets and changing divisions.
-  var ppq = 1;
-  for (final d in root.findAllElements('divisions')) {
-    final n = _positive(d.innerText);
-    ppq = ppq ~/ ppq.gcd(n) * n;
-    if (ppq > 1000000) throw UnsupportedError('Excessive divisions');
-  }
-  final count = parts.first.findElements('measure').length;
-  if (count == 0) throw const FormatException('Missing measures');
-  final bars = List.generate(count, (_) => _Bar());
-  final ids = <String>{}, partIds = <String>{};
-  int? passes;
-  for (final part in parts) {
+  final ppq = _resolution(root);
+  final bars = parts.first.findElements('measure').map(_Bar.new).toList();
+  if (bars.isEmpty) throw const FormatException('Missing measures');
+  final info = _parts(root);
+  final writtenParts = <String, ScorePart>{};
+  final notes = _NoteIndex(root);
+  final diagnostics = <ScoreDiagnostic>{};
+  for (final (partIndex, part) in parts.indexed) {
     final name = part.getAttribute('id') ?? '';
     final measures = part.findElements('measure').toList();
-    if (name.isEmpty || !partIds.add(name) || measures.length != count) {
-      throw const FormatException('Invalid part ID or measure count');
+    if (name.isEmpty ||
+        writtenParts.containsKey(name) ||
+        measures.length != bars.length) {
+      throw FormatException('Invalid part ID or measure count: $name');
     }
-    int? unit;
+    writtenParts[name] = info[name] ?? ScorePart(name, name);
+    final attributes = _PartAttributes(part);
     for (final (i, m) in measures.indexed) {
       final bar = bars[i];
-      int cursor = 0, end = 0, ordinal = 0;
-      int? chordStart;
-      for (final e in m.childElements) {
-        final tag = e.name.local;
-        if (tag == 'attributes') {
-          final div = _text(e, 'divisions');
-          if (div != null) unit = ppq ~/ _positive(div);
-        } else if (tag == 'direction' || tag == 'sound') {
-          final sound = tag == 'sound' ? e : e.getElement('sound');
-          if (sound != null) {
-            if (sound.getAttribute('tempo') != null &&
-                e.getElement('offset') != null) {
-              throw UnsupportedError('Tempo offset');
-            }
-            bar.setTempo(sound, cursor);
+      void report(String feature) =>
+          diagnostics.add((part: name, measure: i, feature: feature));
+      try {
+        int cursor = 0, end = 0, ordinal = 0;
+        int divisionsStart = 0;
+        bool closed = false;
+        ScoreNote? chordRoot;
+        for (final e in m.childElements) {
+          final tag = e.name.local;
+          switch (tag) {
+            case 'attributes':
+              final previousUnit = attributes.unit;
+              attributes.read(e, ppq, cursor, report);
+              if (attributes.unit != previousUnit) divisionsStart = cursor;
+            case 'direction' || 'sound':
+              _direction(e, bar, name, cursor, attributes.unit, report);
+            case 'barline':
+              if (bar.navigation.read(e, cursor)) closed = true;
+            case 'note' || 'backup' || 'forward':
+              if (closed) {
+                throw UnsupportedError('Music after repeat or ending barline');
+              }
+              if (e.getElement('grace') != null ||
+                  e.getElement('cue') != null) {
+                throw UnsupportedError('Grace or cue note');
+              }
+              final unit = attributes.unit;
+              if (unit == null) {
+                throw const FormatException('Missing divisions');
+              }
+              final length = _positive(_text(e, 'duration')) * unit;
+              if (tag != 'note') {
+                cursor += tag == 'backup' ? -length : length;
+                chordRoot = null;
+                if (cursor < 0) {
+                  throw const FormatException('Backup before measure');
+                }
+                if (cursor < divisionsStart) {
+                  throw UnsupportedError('Backup crosses a divisions change');
+                }
+              } else {
+                final chord = e.getElement('chord') != null;
+                if (chord &&
+                    (chordRoot == null ||
+                        chordRoot.pitch == null ||
+                        length > chordRoot.length ||
+                        e.getElement('rest') != null)) {
+                  throw const FormatException('Invalid chord root or duration');
+                }
+                final note = notes.read(
+                  e,
+                  part: name,
+                  start: cursor,
+                  length: length,
+                  chordRoot: chord ? chordRoot : null,
+                  fallbackId: 'ck_p${partIndex}_m${i}_n$ordinal',
+                  report: report,
+                );
+                ordinal++;
+                if (!attributes.staves.containsKey(note.voice.staff)) {
+                  throw const FormatException('Invalid staff');
+                }
+                bar.notes.add(note);
+                if (!chord) {
+                  chordRoot = note;
+                  cursor += length;
+                }
+              }
+              if (cursor > end) end = cursor;
+            case 'harmony' || 'figured-bass' || 'listening':
+              report(tag);
           }
-        } else if (tag == 'barline') {
-          final r = e.getElement('repeat');
-          if (r == null) continue;
-          final forward = r.getAttribute('direction') == 'forward';
-          if (forward) {
-            if (i != 0 || cursor != 0) throw UnsupportedError('Partial repeat');
-          } else {
-            if (r.getAttribute('direction') != 'backward' ||
-                i != count - 1 ||
-                cursor == 0) {
-              throw UnsupportedError('Expected whole-score repeat');
-            }
-            final times = _positive(r.getAttribute('times') ?? '2');
-            if (times > 16 || passes != null && times != passes) {
-              throw const FormatException(
-                'Conflicting or excessive repeat count',
-              );
-            }
-            passes = times;
-          }
-        } else if (tag == 'note' || tag == 'backup' || tag == 'forward') {
-          if (unit == null) throw const FormatException('Missing divisions');
-          final length = _positive(_text(e, 'duration')) * unit;
-          if (tag != 'note') {
-            cursor += tag == 'backup' ? -length : length;
-            chordStart = null;
-            if (cursor < 0) {
-              throw const FormatException('Backup before measure');
-            }
-          } else {
-            if (e.getElement('chord') == null) {
-              chordStart = cursor;
-              cursor += length;
-            }
-            if (chordStart == null) {
-              throw const FormatException('Missing chord root');
-            }
-            final id = e.getAttribute('id') ?? '@$name/$i/$ordinal';
-            ordinal++;
-            if (!ids.add(id)) throw FormatException('Duplicate note ID: $id');
-            bar.notes.add((
-              id: id,
-              voice: (
-                part: name,
-                staff: _text(e, 'staff') ?? '1',
-                voice: _text(e, 'voice') ?? '1',
-              ),
-              start: chordStart,
-              length: length,
-              pitch: _pitch(e),
-              lyrics: _lyrics(e),
-            ));
-            if (chordStart + length > end) end = chordStart + length;
-          }
-          if (cursor > end) end = cursor;
         }
+        if (end == 0 || bar.length != null && bar.length != end) {
+          throw const FormatException('Inconsistent measure length');
+        }
+        bar.length = end;
+        for (final staff in attributes.staves.entries) {
+          bar.staves[(part: name, staff: staff.key)] = staff.value;
+        }
+      } on FormatException catch (error) {
+        throw FormatException('$name/$i: ${error.message}');
+      } on UnsupportedError catch (error) {
+        throw UnsupportedError('$name/$i: ${error.message}');
       }
-      if (end == 0 || bar.length != null && bar.length != end) {
-        throw FormatException('Inconsistent measure length at $name/$i');
-      }
-      bar.length = end;
     }
   }
+
+  final repeats = _repeats(bars);
+  final whole =
+      repeats.length == 1 &&
+      repeats.single.start == 0 &&
+      repeats.single.end == bars.length &&
+      repeats.single.firstEnding == null;
   var tempo = defaultTempo;
+  double? beforeFirstEnding;
   final result = <Measure>[];
   for (final bar in bars) {
-    tempo = bar.tempo ?? tempo;
-    result.add(Measure(bar.length!, tempo, bar.notes));
+    // Both endings follow the shared passage. A tempo change inside the
+    // skipped first ending must not carry into the second one.
+    if (bar.navigation.endingStart == 1) {
+      beforeFirstEnding = tempo;
+    } else if (bar.navigation.endingStart == 2) {
+      tempo = beforeFirstEnding!;
+      beforeFirstEnding = null;
+    }
+    result.add(bar.build(tempo));
+    if (bar.tempos.isNotEmpty) tempo = bar.tempos.values.last;
   }
-  return Score(ppq, passes ?? 1, result);
+  final work = root.getElement('work');
+  return Score(
+    ppq,
+    whole ? repeats.single.times : 1,
+    result,
+    title:
+        (work == null ? null : _text(work, 'work-title')) ??
+        _text(root, 'movement-title'),
+    creators: [
+      for (final info in root.findElements('identification'))
+        for (final c in info.findElements('creator'))
+          (name: c.innerText.trim(), type: c.getAttribute('type')),
+    ],
+    parts: writtenParts,
+    voiceOrder: notes.voices,
+    notation: notes.notation,
+    repeats: repeats,
+    diagnostics: diagnostics,
+  );
 }

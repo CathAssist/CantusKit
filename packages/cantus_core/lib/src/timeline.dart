@@ -1,6 +1,8 @@
 import 'model.dart';
+import 'notation.dart';
+import 'performance.dart';
 
-/// A written note may occur once per pass. The end is exclusive.
+/// One visit to a written note. The end is exclusive.
 typedef Occurrence = ({
   ScoreNote note,
   int measure,
@@ -11,75 +13,130 @@ typedef Occurrence = ({
   String? lyricSourceId,
 });
 
-/// Compiles a score once. Queries take an absolute audio position so that
-/// seeking does not depend on previous frames or on which voices are muted.
+/// One pitched attack and its release after joining consecutive sound ties.
+/// Written notes remain separate in [Timeline.events] for highlighting.
+typedef SoundingNote = ({Occurrence attack, double midi, Duration end});
+
+/// The requested line is null for automatic, per-note line selection.
+/// A visit exists even if the measure consists entirely of forward gaps.
+typedef MeasureVisit = ({
+  int measure,
+  int pass,
+  String? verse,
+  Duration start,
+  Duration end,
+});
+
+/// Compile once and query with an absolute position, independently of the UI.
 final class Timeline {
   final List<Occurrence> events;
+  final List<SoundingNote> soundingNotes;
+  final List<MeasureVisit> visits;
   final Duration duration;
   final List<Duration> _latestEnd;
-  Timeline._(this.events, this.duration, this._latestEnd);
+  final Map<Occurrence, String> _lines;
+  Timeline._(
+    this.events,
+    this.soundingNotes,
+    this.visits,
+    this.duration,
+    this._latestEnd,
+    this._lines,
+  );
 
-  /// By default select the pass-numbered line, falling back to a sole line.
-  /// Specify [verse] for a fixed line. time-only still filters physical passes.
-  factory Timeline(Score score, {String? verse}) {
+  /// The source lyric number, including for a melisma or fixed refrain.
+  /// Pair with event.lyricSourceId to highlight the correct printed syllable.
+  String? lyricLineOf(Occurrence event) => _lines[event];
+
+  /// A section's line overrides [verse]. Otherwise use the pass number or
+  /// reuse the only lyric line. MusicXML time-only always filters real passes.
+  factory Timeline(Score score, {String? verse, PerformancePlan? plan}) {
+    if (verse?.trim().isEmpty == true) throw ArgumentError.value(verse);
     final events = <Occurrence>[];
+    final visits = <MeasureVisit>[];
     final latest = <Duration>[];
+    final lines = <Occurrence, String>{};
+    final lyrics = _LyricCursor();
+    final ties = _TieCursor();
     var elapsed = 0.0;
     var longest = Duration.zero;
-    for (var pass = 1; pass <= score.passes; pass++) {
-      final open = <(Voice, String), ({String text, String source})>{};
-      for (final (index, bar) in score.measures.indexed) {
-        final unit =
-            Duration.microsecondsPerMinute /
-            (bar.tempo * score.ticksPerQuarter);
-        Duration at(int tick) =>
-            Duration(microseconds: (elapsed + tick * unit).round());
-        for (final note in bar.notes) {
-          final lines = note.lyrics;
-          final line =
-              verse ?? (lines.length == 1 ? lines.keys.single : '$pass');
-          final lyric = lines[line];
-          final key = (note.voice, line);
-          String text = '';
-          String? source;
-          if (note.pitch == null) {
-            open.removeWhere((k, _) => k.$1 == note.voice);
-          } else if (lyric != null && (lyric.passes?.contains(pass) ?? true)) {
-            final type = lyric.extend;
-            if (lyric.text.isNotEmpty) {
-              text = lyric.text;
-              source = note.id;
-            } else if (type == 'continue' || type == 'stop') {
-              text = open[key]?.text ?? '';
-              source = open[key]?.source;
-            }
-            if ((type == 'start' || type == 'continue') && source != null) {
-              open[key] = (text: text, source: source);
-            } else {
-              open.remove(key);
-            }
-          }
-          final end = at(note.start + note.length);
-          events.add((
-            note: note,
-            measure: index,
-            pass: pass,
-            start: at(note.start),
-            end: end,
-            lyric: text,
-            lyricSourceId: source,
-          ));
-          if (end > longest) longest = end;
-          latest.add(longest);
-        }
-        elapsed += bar.length * unit;
+    for (final step in performanceSteps(score, plan)) {
+      final index = step.measure;
+      final pass = step.pass;
+      final line = step.verse ?? verse;
+      final bar = score.measures[index];
+      if (visits.length >= 100000 ||
+          events.length + bar.notes.length > 1000000) {
+        throw UnsupportedError('Excessive performance expansion');
       }
+      final jump = visits.isNotEmpty && visits.last.measure + 1 != index;
+      final changeLine = visits.isNotEmpty && visits.last.verse != line;
+      if (jump || changeLine) {
+        lyrics.reset();
+      }
+      if (jump) {
+        ties.reset();
+      } else if (changeLine) {
+        ties.clearLyrics();
+      }
+      final clock = _MeasureClock(bar, score.ticksPerQuarter, elapsed);
+      visits.add((
+        measure: index,
+        pass: pass,
+        verse: line,
+        start: clock.at(0),
+        end: clock.at(bar.length),
+      ));
+      for (final note in bar.notes) {
+        final details = score.notation[note.id];
+        if (!(details?.passes?.contains(pass) ?? true)) continue;
+        final start = clock.at(note.start);
+        final midi = bar.soundingMidi(note);
+        final continuation = ties.match(note.voice, midi, start, details, pass);
+        var lyric = lyrics.read(note, line, pass, details?.chordRootId != null);
+        if (note.lyrics.isEmpty) lyric ??= continuation?.lyric;
+        final end = clock.at(note.start + note.length);
+        final event = (
+          note: note,
+          measure: index,
+          pass: pass,
+          start: start,
+          end: end,
+          lyric: lyric?.text ?? '',
+          lyricSourceId: lyric?.source,
+        );
+        events.add(event);
+        if (midi != null) {
+          ties.add(event, midi, continuation?.index, details, lyric);
+        }
+        if (lyric != null) lines[event] = lyric.line;
+        if (end > longest) longest = end;
+        latest.add(longest);
+      }
+      elapsed = clock.micros(bar.length);
     }
     return Timeline._(
       List.unmodifiable(events),
+      List.unmodifiable(ties.notes),
+      List.unmodifiable(visits),
       Duration(microseconds: elapsed.round()),
       latest,
+      lines,
     );
+  }
+
+  MeasureVisit? visitAt(Duration position) {
+    if (position < Duration.zero || position >= duration) return null;
+    var lo = 0, hi = visits.length;
+    while (lo < hi) {
+      final mid = (lo + hi) ~/ 2;
+      if (visits[mid].end <= position) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return visits[lo];
   }
 
   /// Includes rests so the caller can decide whether to highlight them.
@@ -100,4 +157,129 @@ final class Timeline {
     }
     return result;
   }
+}
+
+typedef _TieStart = ({int index, _Syllable? lyric});
+
+/// Only a matching, adjacent tie start suppresses an attack. An isolated
+/// stop (including when entering midway through a score) still sounds.
+final class _TieCursor {
+  final notes = <SoundingNote>[];
+  final _open = <(Voice, double), _TieStart>{};
+
+  void reset() => _open.clear();
+  void clearLyrics() =>
+      _open.updateAll((_, tie) => (index: tie.index, lyric: null));
+
+  bool _has(NoteNotation? details, String type, int pass) =>
+      details?.ties.any(
+        (tie) => tie.type == type && (tie.passes?.contains(pass) ?? true),
+      ) ??
+      false;
+
+  _TieStart? match(
+    Voice voice,
+    double? midi,
+    Duration start,
+    NoteNotation? details,
+    int pass,
+  ) {
+    if (midi == null || !_has(details, 'stop', pass)) return null;
+    final tie = _open.remove((voice, midi));
+    return tie != null && notes[tie.index].end == start ? tie : null;
+  }
+
+  void add(
+    Occurrence event,
+    double midi,
+    int? continuation,
+    NoteNotation? details,
+    _Syllable? lyric,
+  ) {
+    final index = continuation ?? notes.length;
+    if (continuation == null) {
+      notes.add((attack: event, midi: midi, end: event.end));
+    } else {
+      notes[index] = (attack: notes[index].attack, midi: midi, end: event.end);
+    }
+    if (_has(details, 'start', event.pass)) {
+      _open[(event.note.voice, midi)] = (index: index, lyric: lyric);
+    }
+  }
+}
+
+typedef _Syllable = ({String text, String source, String line});
+
+final class _LyricCursor {
+  // Only one selected line per voice is active. A bare intervening note
+  // has no line number and must follow the extension's original line.
+  final _open = <Voice, _Syllable>{};
+
+  void reset() => _open.clear();
+
+  _Syllable? read(ScoreNote note, String? verse, int pass, bool chordTone) {
+    if (note.pitch == null) {
+      _open.remove(note.voice);
+      return null;
+    }
+    final lines = note.lyrics;
+    final open = _open[note.voice];
+    if (lines.isEmpty) return chordTone ? null : open;
+    final line = verse ?? (lines.length == 1 ? lines.keys.single : '$pass');
+    final lyric = lines[line];
+    if (lyric == null) {
+      return !chordTone && open?.line == line ? open : null;
+    }
+    if (!(lyric.passes?.contains(pass) ?? true)) {
+      _open.remove(note.voice);
+      return null;
+    }
+    final type = lyric.extend;
+    _Syllable? result;
+    if (lyric.text.isNotEmpty) {
+      result = (text: lyric.text, source: note.id, line: line);
+    } else if ((type == 'continue' || type == 'stop') && open?.line == line) {
+      result = open;
+    }
+    if ((type == 'start' || type == 'continue') && result != null) {
+      _open[note.voice] = result;
+    } else {
+      _open.remove(note.voice);
+    }
+    return result;
+  }
+}
+
+/// Piecewise linear conversion handles sustained notes crossing tempo changes.
+/// Carry fractional microseconds across measures, rounding only on output.
+final class _MeasureClock {
+  final _segments = <({int tick, double offset, double unit})>[];
+
+  _MeasureClock(Measure bar, int ppq, double start) {
+    double unit(double bpm) => Duration.microsecondsPerMinute / (bpm * ppq);
+    _segments.add((tick: 0, offset: start, unit: unit(bar.tempo)));
+    for (final change in bar.tempoChanges) {
+      _segments.add((
+        tick: change.tick,
+        offset: micros(change.tick),
+        unit: unit(change.bpm),
+      ));
+    }
+  }
+
+  double micros(int tick) {
+    int lo = 0, hi = _segments.length;
+    while (lo + 1 < hi) {
+      final mid = (lo + hi) ~/ 2;
+      if (_segments[mid].tick <= tick) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    final segment = _segments[lo];
+    return segment.offset + (tick - segment.tick) * segment.unit;
+  }
+
+  Duration at(int tick) => Duration(microseconds: micros(tick).round());
 }

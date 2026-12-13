@@ -1,12 +1,12 @@
 name: cantus_core
-description: MusicXML timing, shared Jianpu layout anchors and synchronized lyrics for CantusKit.
+description: MusicXML scores, voice selection, performance plans and synchronized lyrics for CantusKit.
 version: 0.1.0-dev.1
 publish_to: none
 repository: https://github.com/CathAssist/CantusKit
 environment:
   sdk: '>=3.11.0 <4.0.0'
 dependencies:
-  xml: ^7.2.0
+  xml: ^7.0.1
 dev_dependencies:
   test: ^1.31.0
   lints: ^6.1.0

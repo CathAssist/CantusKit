@@ -1,3 +1,7 @@
+import 'notation.dart';
+
+part 'layout.dart';
+
 /// A voice label is local to its part and staff.
 typedef Voice = ({String part, String staff, String voice});
 typedef Pitch = ({String step, int octave, double alter});
@@ -13,59 +17,168 @@ typedef ScoreNote = ({
   Map<String, Lyric> lyrics,
 });
 
+/// A non-nested repeat over [start, end), with an optional first ending.
+typedef RepeatRange = ({
+  int start,
+  int end,
+  int times,
+  int? firstEnding,
+  int? secondEndingEnd,
+});
+
 final class Measure {
   final int length;
+  final String? number;
+  final bool implicit;
   final double tempo;
+
+  /// Changes strictly inside the measure. [tempo] applies at tick zero.
+  final List<TempoChange> tempoChanges;
+  final List<DynamicMark> dynamics;
+  final Map<Staff, StaffAttributes> staves;
   final List<ScoreNote> notes;
-  Measure(this.length, this.tempo, Iterable<ScoreNote> notes)
-    : notes = List.unmodifiable(
-        notes.toList()..sort((a, b) => a.start.compareTo(b.start)),
-      ) {
+
+  Measure(
+    this.length,
+    this.tempo,
+    Iterable<ScoreNote> notes, {
+    this.number,
+    this.implicit = false,
+    Map<Staff, StaffAttributes> staves = const {},
+    Iterable<TempoChange> tempoChanges = const [],
+    Iterable<DynamicMark> dynamics = const [],
+  }) : notes = _ordered(notes),
+       staves = Map.unmodifiable(staves),
+       tempoChanges = List.unmodifiable(tempoChanges),
+       dynamics = List.unmodifiable(dynamics) {
     if (length <= 0 ||
         !tempo.isFinite ||
         tempo <= 0 ||
         this.notes.any(
-          (n) => n.start < 0 || n.length <= 0 || n.start + n.length > length,
+          (n) => n.start < 0 || n.length <= 0 || n.length > length - n.start,
         )) {
       throw ArgumentError('Invalid measure');
     }
+    var previous = 0;
+    for (final change in this.tempoChanges) {
+      if (change.tick <= previous ||
+          change.tick >= length ||
+          !change.bpm.isFinite ||
+          change.bpm <= 0) {
+        throw ArgumentError('Invalid tempo change');
+      }
+      previous = change.tick;
+    }
+  }
+
+  // A chord's principal note must precede its additional tones even when
+  // many voices share one onset. List.sort alone does not preserve ties.
+  static List<ScoreNote> _ordered(Iterable<ScoreNote> notes) {
+    final indexed = notes.indexed.toList()
+      ..sort((a, b) {
+        final order = a.$2.start.compareTo(b.$2.start);
+        return order == 0 ? a.$1.compareTo(b.$1) : order;
+      });
+    return List.unmodifiable(indexed.map((entry) => entry.$2));
+  }
+
+  StaffAttributes staffFor(Voice voice) =>
+      staves[(part: voice.part, staff: voice.staff)] ?? const StaffAttributes();
+
+  /// Sounding pitch in MIDI semitones, preserving fractional alterations.
+  double? soundingMidi(ScoreNote note) {
+    final pitch = note.pitch;
+    if (pitch == null) return null;
+    const offsets = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
+    final transposition = staffFor(note.voice).transpose;
+    return (pitch.octave + 1 + (transposition?.octaveChange ?? 0)) * 12 +
+        offsets[pitch.step]! +
+        pitch.alter +
+        (transposition?.chromatic ?? 0.0);
   }
 }
 
 final class Score {
   final int ticksPerQuarter;
+
+  /// Whole-score pass count for legacy callers. See [repeats] for sections.
   final int passes;
   final List<Measure> measures;
-  Score(this.ticksPerQuarter, this.passes, Iterable<Measure> measures)
-    : measures = List.unmodifiable(measures) {
+  final String? title;
+  final List<Creator> creators;
+  final Map<String, ScorePart> parts;
+  final Map<String, NoteNotation> notation;
+  final List<RepeatRange> repeats;
+  final List<ScoreDiagnostic> diagnostics;
+
+  /// Includes voices that have no lyrics. Iteration follows source order.
+  late final Map<Voice, Set<String>> lyricLines;
+  Iterable<Voice> get voices => lyricLines.keys;
+
+  Score(
+    this.ticksPerQuarter,
+    this.passes,
+    Iterable<Measure> measures, {
+    this.title,
+    Iterable<Creator> creators = const [],
+    Map<String, ScorePart> parts = const {},
+    Map<String, NoteNotation> notation = const {},
+    Iterable<RepeatRange> repeats = const [],
+    Iterable<ScoreDiagnostic> diagnostics = const [],
+    Iterable<Voice>? voiceOrder,
+  }) : measures = List.unmodifiable(measures),
+       creators = List.unmodifiable(creators),
+       parts = Map.unmodifiable(parts),
+       notation = Map.unmodifiable(notation),
+       repeats = List.unmodifiable(repeats),
+       diagnostics = List.unmodifiable(diagnostics) {
+    lyricLines = _indexLyrics(this.measures, voiceOrder);
     if (ticksPerQuarter <= 0 || passes <= 0) {
       throw ArgumentError('Invalid timebase or pass count');
     }
+    var end = 0;
+    for (final r in this.repeats) {
+      final ending = r.firstEnding;
+      if (r.start < end ||
+          r.end <= r.start ||
+          r.end > this.measures.length ||
+          r.times < 1 ||
+          r.times > 16 ||
+          (ending != null &&
+              (ending <= r.start || ending >= r.end || r.times != 2)) ||
+          ((r.secondEndingEnd == null) != (ending == null)) ||
+          (r.secondEndingEnd != null &&
+              (r.secondEndingEnd! <= r.end ||
+                  r.secondEndingEnd! > this.measures.length))) {
+        throw ArgumentError('Invalid repeat range');
+      }
+      end = r.secondEndingEnd ?? r.end;
+    }
   }
 
-  /// All voices use the same horizontal anchors, including silent quarter
-  /// boundaries for continuation dashes. Coordinates run from 0 to [width].
-  Map<int, double> columns(int measure, double width, {double minGap = 20}) {
-    final bar = measures[measure];
-    if (bar.length > 4096 * ticksPerQuarter) {
-      throw UnsupportedError('Too many anchors in measure $measure');
-    }
-    final ticks = <int>{
-      for (int i = 0; i < bar.length; i += ticksPerQuarter) i,
-      for (final n in bar.notes) n.start,
-      bar.length,
-    }.toList()..sort();
-    final extra = width - minGap * (ticks.length - 1);
-    if (!width.isFinite ||
-        width <= 0 ||
-        !minGap.isFinite ||
-        minGap < 0 ||
-        extra < 0) {
-      throw ArgumentError('Invalid or insufficient space for measure $measure');
-    }
-    return {
-      for (final (i, t) in ticks.indexed)
-        t: i * minGap + extra * t / bar.length,
+  static Map<Voice, Set<String>> _indexLyrics(
+    Iterable<Measure> measures,
+    Iterable<Voice>? order,
+  ) {
+    final lines = <Voice, Set<String>>{
+      if (order != null)
+        for (final voice in order) voice: <String>{},
     };
+    for (final measure in measures) {
+      for (final note in measure.notes) {
+        (lines[note.voice] ??= {}).addAll(note.lyrics.keys);
+      }
+    }
+    return Map.unmodifiable({
+      for (final e in lines.entries) e.key: Set<String>.unmodifiable(e.value),
+    });
   }
+
+  /// Shared horizontal anchors for the given visible voices.
+  Map<int, double> columns(
+    int measure,
+    double width, {
+    double minGap = 20,
+    Set<Voice>? voices,
+  }) => _columns(measures[measure], ticksPerQuarter, width, minGap, voices);
 }

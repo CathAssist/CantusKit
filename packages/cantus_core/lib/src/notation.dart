@@ -1,0 +1,146 @@
+/// Metadata retained independently of layout and performance.
+typedef Creator = ({String name, String? type});
+typedef Staff = ({String part, String staff});
+typedef KeySignature = ({int fifths, String? mode});
+typedef Clef = ({String sign, int? line, int octaveChange});
+typedef Transposition = ({int? diatonic, double chromatic, int octaveChange});
+
+/// MIDI channel, bank and program retain their one-based MusicXML values.
+final class Instrument {
+  final String id;
+  final String name;
+  final int? channel;
+  final int? bank;
+  final int? program;
+  final double? volume;
+  final double? pan;
+
+  const Instrument(
+    this.id,
+    this.name, {
+    this.channel,
+    this.bank,
+    this.program,
+    this.volume,
+    this.pan,
+  });
+}
+
+final class ScorePart {
+  final String id;
+  final String name;
+  final String? abbreviation;
+  final Map<String, Instrument> instruments;
+
+  ScorePart(
+    this.id,
+    this.name, {
+    this.abbreviation,
+    Map<String, Instrument> instruments = const {},
+  }) : instruments = Map.unmodifiable(instruments);
+}
+
+/// A single denominator, with optional explicit grouping such as 3+2/8.
+final class TimeSignature {
+  final int beats;
+  final int beatType;
+  final List<int> groups;
+
+  TimeSignature(this.beats, this.beatType, {List<int>? groups})
+    : groups = List.unmodifiable(groups ?? _defaultGroups(beats)) {
+    if (beats < 1 ||
+        beats > 4096 ||
+        beatType < 1 ||
+        this.groups.any((n) => n < 1) ||
+        this.groups.fold<int>(0, (sum, n) => sum + n) != beats) {
+      throw ArgumentError('Invalid time signature');
+    }
+  }
+
+  static List<int> _defaultGroups(int beats) {
+    if (beats < 1 || beats > 4096) throw ArgumentError.value(beats);
+    final size = beats >= 6 && beats % 3 == 0 ? 3 : 1;
+    return List.filled(beats ~/ size, size);
+  }
+}
+
+/// Effective at the start of a measure, including inherited values.
+final class StaffAttributes {
+  final KeySignature? key;
+  final TimeSignature? time;
+  final Clef? clef;
+  final Transposition? transpose;
+
+  const StaffAttributes({this.key, this.time, this.clef, this.transpose});
+}
+
+typedef TempoChange = ({int tick, double bpm});
+typedef DynamicMark = ({
+  int tick,
+  String part,
+  String? staff,
+  String? voice,
+  String? symbol,
+  double? percent,
+});
+typedef Beam = ({int number, String value});
+typedef TimeModification = ({
+  int actual,
+  int normal,
+  String? normalType,
+  int normalDots,
+});
+typedef Tie = ({String type, Set<int>? passes});
+typedef NotationLine = ({String type, int number});
+typedef LyricSyllable = ({String text, String? syllabic, String? elision});
+
+/// Written details keyed by source note ID. The compact ScoreNote and Lyric
+/// records remain usable with their original shapes.
+final class NoteNotation {
+  final String? type;
+  final int dots;
+  final String? accidental;
+  final String? stem;
+  final String? chordRootId;
+  final List<String> instrumentIds;
+  final double? dynamics;
+  final Set<int>? passes;
+  final List<Beam> beams;
+  final TimeModification? timeModification;
+  final List<Tie> ties;
+  final List<NotationLine> tied;
+  final List<NotationLine> slurs;
+  final List<NotationLine> tuplets;
+  final Map<String, List<LyricSyllable>> syllables;
+
+  NoteNotation({
+    this.type,
+    this.dots = 0,
+    this.accidental,
+    this.stem,
+    this.chordRootId,
+    Iterable<String> instrumentIds = const [],
+    this.dynamics,
+    Set<int>? passes,
+    Iterable<Beam> beams = const [],
+    this.timeModification,
+    Iterable<Tie> ties = const [],
+    Iterable<NotationLine> tied = const [],
+    Iterable<NotationLine> slurs = const [],
+    Iterable<NotationLine> tuplets = const [],
+    Map<String, List<LyricSyllable>> syllables = const {},
+  }) : instrumentIds = List.unmodifiable(instrumentIds),
+       passes = passes == null ? null : Set.unmodifiable(passes),
+       beams = List.unmodifiable(beams),
+       ties = List.unmodifiable(ties),
+       tied = List.unmodifiable(tied),
+       slurs = List.unmodifiable(slurs),
+       tuplets = List.unmodifiable(tuplets),
+       syllables = Map.unmodifiable({
+         for (final line in syllables.entries)
+           line.key: List<LyricSyllable>.unmodifiable(line.value),
+       });
+}
+
+/// A non-fatal import limitation. Measure indices are zero-based.
+typedef ScoreDiagnostic = ({String part, int measure, String feature});

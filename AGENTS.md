@@ -84,7 +84,9 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 ## 开发与验证
 
-从仓库根目录运行 `tool/verify.sh` 检查三个包、独立的 Flutter 验收应用和长谱基准。缓存齐备后可加 `PUB_OFFLINE=1`。用 `tool/package.sh android`、`ios` 或 `macos` 检查对应平台的发布构建、离线资源和音频原生库。`linux-aot` 仅验证 Linux x64 的 AOT 和资源。生成的工程和产物留在 `build/` 下。切勿把可控输出队列的测试、编译成功或资源检查当作真机试听。
+[桌面与 Web 演示](demo/README.md)在 `demo/` 中组合三个包，拖入 MusicXML 后使用 `just_audio` 输出。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和平台音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。
+
+从仓库根目录运行 `tool/verify.sh` 检查三个包、独立的 Flutter 验收应用、桌面与 Web 演示和长谱基准。缓存齐备后可加 `PUB_OFFLINE=1`。用 `tool/package.sh android`、`ios` 或 `macos` 检查对应平台的发布构建、离线资源和音频原生库。`linux-aot` 仅验证 Linux x64 的 AOT 和资源。生成的工程和产物留在 `build/` 下。切勿把可控输出队列的测试、编译成功或资源检查当作真机试听。
 
 单独验证纯 Dart 核心不需要 Flutter SDK。
 

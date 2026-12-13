@@ -1,0 +1,41 @@
+name: cantus_demo
+description: An interactive MusicXML reader and rehearsal demo for CantusKit.
+publish_to: none
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  cantus_core:
+    path: ../packages/cantus_core
+  cantus_flutter:
+    path: ../packages/cantus_flutter
+  cantus_playback:
+    path: ../packages/cantus_playback
+  desktop_drop: ^0.8.4
+  file_selector: ^1.1.0
+  material_ui: ^1.1.0
+  just_audio: ^0.10.5
+  just_audio_media_kit: ^2.1.0
+  media_kit_libs_linux: ^1.2.1
+  media_kit_libs_windows_audio: ^1.0.9
+  web: ^1.1.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/advent.musicxml
+    - assets/alleluia.musicxml
+    - assets/father.musicxml
+    - assets/dream.musicxml
+    - assets/morning.musicxml
+    - assets/choir.musicxml
+    - assets/OFL.txt
+  fonts:
+    - family: DemoSans
+      fonts:
+        - asset: assets/DemoSans.otf

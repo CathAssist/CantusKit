@@ -1,0 +1,217 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cantus_core/cantus_core.dart';
+import 'package:cantus_demo/components.dart';
+import 'package:cantus_demo/score.dart';
+import 'package:cantus_demo/studio.dart';
+import 'package:cantus_demo/synth.dart';
+import 'package:cantus_demo/workspace.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+String fixture(String name) => File('assets/$name.musicxml').readAsStringSync();
+
+Studio studio(String score) => Studio(
+  Document.read('$score.musicxml', fixture(score)),
+  (_, _) => throw StateError('Unexpected device access'),
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    await (FontLoader(
+      'DemoSans',
+    )..addFont(rootBundle.load('assets/DemoSans.otf'))).load();
+  });
+
+  test('all bundled scores parse, normalize, engrave and schedule locally', () {
+    for (final name in [
+      'advent',
+      'morning',
+      'choir',
+      'father',
+      'dream',
+      'alleluia',
+    ]) {
+      final s = studio(name);
+      final normalized = readMusicXml(s.doc.xml);
+      expect(
+        normalized.notation.keys,
+        orderedEquals(s.doc.score.notation.keys),
+      );
+      expect(StaffLayout(s.doc.score, width: 720).systems, isNotEmpty);
+      expect(s.sound.renderer(s.control).notes, isNotEmpty);
+      s.dispose();
+    }
+    expect(() => Document.read('bad.xml', '<invalid/>'), throwsFormatException);
+  });
+
+  test(
+    'ordered sections preserve independent visibility, mix and lyric source',
+    () {
+      final s = studio('morning');
+      addTearDown(s.dispose);
+      final c = s.control;
+      final melody = c.score.voices.first;
+      final organ = c.score.voices.last;
+      c.followVoice = melody;
+      c.setVisible(melody, false);
+      c.setSolo(organ, true);
+      c.setVolume(organ, .5);
+      final route = RouteSpec(
+        plan: PerformancePlan.verses(c.score, ['2', '1']),
+      );
+      final next = route.build(c.score, previous: c);
+      expect(next.visibleVoices, isNot(contains(melody)));
+      expect(next.audibleVoices, {organ});
+      expect(next.gain(organ), .5);
+      expect(next.at(Duration.zero).lyrics.single.lyric, '晚');
+      final again = next.timeline.visits.firstWhere(
+        (v) => v.measure == 0 && v.pass == 2,
+      );
+      expect(next.at(again.start).lyrics.single.lyric, '晨');
+      expect(s.sound.renderer(next).audibleNotes.map((n) => n.voice).toSet(), {
+        organ,
+      });
+    },
+  );
+
+  test('WAV export snapshots speed, transpose, patch and live mute', () async {
+    final s = studio('choir');
+    addTearDown(s.dispose);
+    final solo = s.doc.voices.first;
+    s.control.setSolo(solo, true);
+    s.sound
+      ..transpose = 2
+      ..speed = 2
+      ..programs[solo] = 74;
+    final renderer = s.sound.renderer(s.control, export: true);
+    expect(renderer.audibleNotes.first.program, 74);
+    expect(renderer.audibleNotes.first.midi, 62);
+    final export = s.exportWave();
+    s.control.setMuted(solo, true);
+    final wave = (await export)!;
+    final header = ByteData.sublistView(wave);
+    expect(String.fromCharCodes(wave.take(4)), 'RIFF');
+    expect(header.getUint32(24, Endian.little), 44100);
+    expect(wave.length, 44 + 44100 * 4 * 5);
+    expect(wave.skip(44).any((b) => b != 0), isTrue);
+    expect((await s.exportWave())!.skip(44).every((b) => b == 0), isTrue);
+    expect(await waveBytes(renderer, () => true), isNull);
+  });
+
+  test('pause cancels playback even while tracks are aligning', () async {
+    final s = studio('choir');
+    addTearDown(s.dispose);
+    final p = s.player;
+    await p.toggle();
+    expect(p.waiting, isTrue);
+    await p.toggle();
+    expect(p.waiting, isFalse);
+
+    // Even with no device tracks, alignment crosses an async boundary.
+    p.ready = true;
+    final starting = p.toggle();
+    p.pause();
+    await starting;
+    expect(p.playing, isFalse);
+    expect(p.waiting, isFalse);
+
+    final restarting = p.toggle();
+    await p.toggle();
+    await restarting;
+    expect(p.playing, isFalse);
+    await p.toggle();
+    expect(p.playing, isTrue);
+  });
+
+  test('navigation uses performed visits even when a measure repeats', () {
+    final s = studio('choir');
+    addTearDown(s.dispose);
+    const first = Duration(milliseconds: 320);
+    const second = Duration(milliseconds: 5320);
+    s.seek(first);
+    final initial = s.player.current.value.$2.firstWhere(
+      (e) => e.lyric.isNotEmpty,
+    );
+    expect(initial.lyric, '晨');
+    s.seek(second);
+    final repeated = s.player.current.value.$2.firstWhere(
+      (e) => e.lyric.isNotEmpty,
+    );
+    expect(repeated.note.id, initial.note.id);
+    expect(repeated.lyric, '晚');
+    s.step(-1);
+    expect(s.player.current.value.$1, s.control.timeline.visits[1]);
+    s.step(1);
+    expect(s.player.current.value.$1, s.control.timeline.visits[2]);
+  });
+
+  test('custom routes can reuse or omit the shared ending', () {
+    final doc = Document.read('father.xml', fixture('father'));
+    final plan = PerformancePlan.verses(doc.score, doc.lines);
+    final shared = RouteSpec(plan: plan).build(doc.score);
+    final exact = RouteSpec(plan: plan, reuse: false).build(doc.score);
+    const tail = Duration(seconds: 60);
+    expect(shared.at(tail).lyrics.single.lyric, '你');
+    expect(exact.at(tail).lyrics, isEmpty);
+    expect(shared.timeline.duration, exact.timeline.duration);
+  });
+
+  testWidgets('mix and notation edits keep the same highlighted performance', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 900);
+    addTearDown(tester.view.reset);
+    final s = studio('advent');
+    addTearDown(s.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Workspace(s)),
+      ),
+    );
+    final time = s.control.timeline;
+    const at = Duration(seconds: 5);
+    await s.player.seek(at);
+    await tester.tap(find.text('M').first);
+    await tester.pump();
+    expect(s.control.isMuted(s.doc.voices.first), isTrue);
+    await tester.tap(find.byIcon(Icons.visibility_outlined).first);
+    await tester.pump();
+    expect(s.control.visibleVoices.length, 3);
+    await tester.tap(find.text('五线谱'));
+    await tester.pumpAndSettle();
+    final staff = tester.widget<StaffView>(find.byType(StaffView));
+    expect(staff.timeline, same(time));
+    expect(staff.position!.value, at);
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    expect(s.scale, closeTo(1.1, 1e-6));
+    await tester.tap(find.text('简谱'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<JianpuView>(find.byType(JianpuView)).timeline,
+      same(time),
+    );
+    for (final width in [1024.0, 920.0, 820.0, 601.0, 390.0, 320.0]) {
+      tester.view.physicalSize = Size(width, 760);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'width $width');
+    }
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('路线'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('自选顺序'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('按歌词顺序唱完所有段落'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('小节 1–10'), findsNWidgets(3));
+  });
+}

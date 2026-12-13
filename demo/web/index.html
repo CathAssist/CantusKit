@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CantusKit · 咏谱</title>
+  <link rel="icon" href="note.svg">
+  <style>
+    body { margin: 0; background: #f5f6fb; }
+    #loading { display: grid; place-items: center; height: 100vh; }
+    #loading img { width: 56px; }
+  </style>
+</head>
+<body>
+  <div id="loading"><img src="note.svg" alt="正在打开咏谱…"></div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
+    // A file dropped during startup should never replace the app with raw XML.
+    for (const type of ['dragover', 'drop']) {
+      window.addEventListener(type, event => event.preventDefault());
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

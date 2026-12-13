@@ -13,6 +13,22 @@ and exposes the playback position for highlighting.
 当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、和弦标记、双指缩放、点击定位和歌词高亮。
 本地伴奏支持播放、暂停、定位、倍速、移调、声部混音和 WAV 导出。
 
+## Interactive demo
+
+[打开示例说明](demo/README.md)。将 MusicXML 文件拖入浏览器窗口即可在本地看谱、切换谱式、选段、混音、试听和导出。也可以直接试用六份内置乐谱。
+
+Run the [Flutter demo](demo/) on Windows, macOS, Linux or the web with
+Flutter 3.47+ and Dart 3.13+. See the [platform setup](demo/README.md#运行).
+The demo uses CantusKit for synthesis and `just_audio` for browser playback.
+
+```sh
+cd demo
+flutter pub get
+flutter run -d windows   # or -d macos / -d linux on the corresponding host
+# Web
+flutter run -d chrome --release --no-web-resources-cdn
+```
+
 ## Package structure
 
 - `cantus_core` owns MusicXML parsing, score data, voice selection and
@@ -29,7 +45,7 @@ and exposes the playback position for highlighting.
 ## Delivery checks
 
 Run `tool/verify.sh` from the repository root with Flutter and Dart on PATH.
-It checks all three packages, runs the [offline Flutter host](tool/acceptance/)
+It checks all three packages and the demo, runs the [offline Flutter host](tool/acceptance/)
 with a controlled PCM sink and benchmarks a 1,024-measure score. Once the
 SDK and dependencies are cached, use `PUB_OFFLINE=1 tool/verify.sh`.
 
@@ -258,6 +274,11 @@ flutter test --no-pub --dart-define=STAFF=true tool/render_dream.dart
 ```
 
 ## Local accompaniment
+
+Hosts that provide their own audio output can import
+`package:cantus_playback/cantus_synthesis.dart` for the instruments,
+`CantusRenderer`, `PcmReader` and `renderWave` without native device bindings.
+The existing `cantus_playback.dart` entry point also exports these APIs.
 
 Add `cantus_playback` from `../CantusKit/packages/cantus_playback` to the app.
 The app supplies one controller to the view and renderer. Load audio before

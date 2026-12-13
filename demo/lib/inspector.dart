@@ -1,0 +1,366 @@
+import 'package:cantus_core/cantus_core.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'components.dart';
+import 'routes.dart';
+import 'details.dart';
+import 'studio.dart';
+
+class Inspector extends StatelessWidget {
+  const Inspector(this.s, {super.key});
+  final Studio s;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 3,
+    child: Column(
+      children: [
+        const TabBar(
+          indicatorColor: purple,
+          dividerColor: border,
+          labelColor: purple,
+          unselectedLabelColor: muted,
+          labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          labelPadding: EdgeInsets.zero,
+          tabs: [
+            _Tab(Icons.tune_rounded, '声部'),
+            _Tab(Icons.alt_route_rounded, '路线'),
+            _Tab(Icons.info_outline_rounded, '详情'),
+          ],
+        ),
+        Expanded(
+          child: TabBarView(children: [_Mixer(s), Routes(s), Details(s)]),
+        ),
+      ],
+    ),
+  );
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab(this.icon, this.label);
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Tab(
+    height: 55,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [Icon(icon, size: 18), const SizedBox(width: 7), Text(label)],
+    ),
+  );
+}
+
+class _Mixer extends StatelessWidget {
+  const _Mixer(this.s);
+  final Studio s;
+
+  void _reset() {
+    s.mix(() {
+      for (final v in s.doc.voices) {
+        s.control.setSolo(v, false);
+        s.control.setMuted(v, false);
+        s.control.setVolume(v, 1);
+        s.control.setVisible(v, true);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = s.control;
+    final voices = s.doc.voices;
+    final visible = c.visibleVoices;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      children: [
+        Row(
+          children: [
+            const Text('声部混音', style: bold),
+            const SizedBox(width: 8),
+            Text('${visible.length}/${voices.length}', style: dim),
+            const Spacer(),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                minimumSize: Size.zero,
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                foregroundColor: muted,
+                textStyle: const TextStyle(fontSize: 13),
+              ),
+              onPressed: _reset,
+              icon: const Icon(Icons.replay_rounded, size: 16),
+              label: const Text('重置'),
+            ),
+          ],
+        ),
+        for (final (i, v) in voices.indexed) ...[
+          _voice(i, v, visible.contains(v)),
+          const Divider(),
+        ],
+        const SizedBox(height: 20),
+        const Text('歌词与谱面', style: bold),
+        if (s.doc.singers.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          setting(
+            '跟唱声部',
+            Choice(
+              {
+                -1: '全部声部',
+                for (final v in s.doc.singers)
+                  voices.indexOf(v): s.doc.voiceName(v),
+              },
+              c.followVoice == null ? -1 : voices.indexOf(c.followVoice!),
+              (i) => s.edit(() => c.followVoice = i < 0 ? null : voices[i]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (!s.staff)
+            Segments(
+              const {
+                JianpuLyricMode.automatic: Text('自动'),
+                JianpuLyricMode.shared: Text('共享歌词'),
+                JianpuLyricMode.perVoice: Text('分声部'),
+              },
+              s.lyrics,
+              (mode) => s.edit(() => s.lyrics = mode),
+            )
+          else
+            const Text('五线谱按声部分别显示歌词', style: dim),
+        ] else
+          const Text('此谱没有歌词', style: dim),
+        const SizedBox(height: 14),
+        if (!s.staff)
+          setting(
+            '简谱八度',
+            Choice(
+              {
+                for (int n = -9; n <= 9; n++)
+                  n: n == 0 ? '原始八度' : '${n > 0 ? '+' : ''}$n 八度',
+              },
+              s.octave,
+              (n) => s.edit(() => s.octave = n),
+            ),
+          ),
+        Row(
+          children: [
+            const Text('显示和弦标记', style: dim),
+            const Spacer(),
+            Switch(
+              value: s.harmonies,
+              onChanged: (on) => s.edit(() => s.harmonies = on),
+            ),
+          ],
+        ),
+        const Divider(),
+        const SizedBox(height: 16),
+        setting(
+          '空间混响',
+          Choice(
+            {0.0: '关闭', .16: '自然', .42: '大厅', .8: '教堂'},
+            s.sound.ambience,
+            (value) {
+              s.sound.ambience = value;
+              s.renderAgain();
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        setting(
+          '总音量',
+          Slider(
+            value: s.sound.volume,
+            onChanged: (v) => s.mix(() => s.sound.volume = v),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _voice(int i, Voice v, bool visible) {
+    final c = s.control;
+    final color = const [
+      purple,
+      Color(0xff168e88),
+      Color(0xffd48728),
+      Color(0xff4377dc),
+      Color(0xffbf5280),
+    ][i % 5];
+    final part = s.doc.score.parts[v.part]!;
+    final program = part.instruments.values.firstOrNull?.program;
+    final volume = c.volume(v);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: color.withValues(alpha: .11),
+                child: Text(
+                  s.doc.badge(i),
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Tooltip(
+                      message:
+                          '${v.part} · staff ${v.staff} · voice ${v.voice}',
+                      child: Text(
+                        s.doc.voiceName(v),
+                        style: bold.copyWith(fontSize: 14),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    PopupMenuButton<int>(
+                      tooltip: '切换音色',
+                      initialValue: s.sound.programs[v] ?? 0,
+                      onSelected: (id) {
+                        if (id == 0) {
+                          s.sound.programs.remove(v);
+                        } else {
+                          s.sound.programs[v] = id;
+                        }
+                        s.renderAgain();
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 0, child: Text('跟随原谱')),
+                        PopupMenuItem(value: 1, child: Text('钢琴')),
+                        PopupMenuItem(value: 20, child: Text('管风琴')),
+                        PopupMenuItem(value: 74, child: Text('长笛采样')),
+                      ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              switch (s.sound.programs[v] ?? program) {
+                                20 => '管风琴',
+                                74 => '长笛采样',
+                                _ => '钢琴',
+                              },
+                              style: dim.copyWith(fontSize: 12),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.expand_more_rounded,
+                            size: 15,
+                            color: muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              tool(
+                visible ? '隐藏声部' : '显示声部',
+                visible
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                () => s.edit(() => c.setVisible(v, !visible)),
+                active: visible,
+              ),
+              const SizedBox(width: 6),
+              _switch(
+                'M',
+                '静音',
+                c.isMuted(v),
+                const Color(0xffd45061),
+                () => s.mix(() => c.setMuted(v, !c.isMuted(v))),
+              ),
+              const SizedBox(width: 6),
+              _switch(
+                'S',
+                '独奏',
+                c.isSolo(v),
+                purple,
+                () => s.mix(() => c.setSolo(v, !c.isSolo(v))),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              SizedBox(
+                width: 36,
+                child: Icon(
+                  c.gain(v) == 0
+                      ? Icons.volume_off_outlined
+                      : Icons.volume_up_outlined,
+                  color: muted,
+                  size: 17,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SizedBox(
+                  height: 22,
+                  child: Slider(
+                    value: volume,
+                    activeColor: c.gain(v) == 0 ? muted : color,
+                    onChanged: (value) => s.mix(() => c.setVolume(v, value)),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 48,
+                child: Text(
+                  '${(volume * 100).round()}%',
+                  style: dim.copyWith(fontSize: 12),
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _switch(
+    String label,
+    String tip,
+    bool on,
+    Color color,
+    VoidCallback change,
+  ) => Tooltip(
+    message: tip,
+    child: Semantics(
+      button: true,
+      toggled: on,
+      label: tip,
+      child: InkWell(
+        onTap: change,
+        borderRadius: radius,
+        child: Container(
+          width: 30,
+          height: 29,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? color : Colors.transparent,
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: on ? color : border),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              color: on ? Colors.white : muted,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

@@ -134,17 +134,25 @@ final class NoteNotation {
     Iterable<NotationLine> slurs = const [],
     Iterable<NotationLine> tuplets = const [],
     Map<String, List<LyricSyllable>> syllables = const {},
-  }) : instrumentIds = List.unmodifiable(instrumentIds),
+  }) : instrumentIds = _emptyList(instrumentIds)
+           ? const []
+           : List.unmodifiable(instrumentIds),
        passes = passes == null ? null : Set.unmodifiable(passes),
-       beams = List.unmodifiable(beams),
-       ties = List.unmodifiable(ties),
-       tied = List.unmodifiable(tied),
-       slurs = List.unmodifiable(slurs),
-       tuplets = List.unmodifiable(tuplets),
-       syllables = Map.unmodifiable({
-         for (final line in syllables.entries)
-           line.key: List<LyricSyllable>.unmodifiable(line.value),
-       });
+       beams = _emptyList(beams) ? const [] : List.unmodifiable(beams),
+       ties = _emptyList(ties) ? const [] : List.unmodifiable(ties),
+       tied = _emptyList(tied) ? const [] : List.unmodifiable(tied),
+       slurs = _emptyList(slurs) ? const [] : List.unmodifiable(slurs),
+       tuplets = _emptyList(tuplets) ? const [] : List.unmodifiable(tuplets),
+       syllables = syllables.isEmpty
+           ? const {}
+           : Map.unmodifiable({
+               for (final line in syllables.entries)
+                 line.key: List<LyricSyllable>.unmodifiable(line.value),
+             });
+
+  // Reuse constant empty lists for parsed notes without probing lazy inputs.
+  static bool _emptyList(Iterable<Object> items) =>
+      items is List && items.isEmpty;
 }
 
 /// A non-fatal import limitation. Measure indices are zero-based.

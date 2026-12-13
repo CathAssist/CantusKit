@@ -48,16 +48,74 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
   State<ScoreViewport<H, S>> createState() => _ViewportState<H, S>();
 }
 
+// One subscription for the viewport. Do not repaint all mounted systems at
+// audio buffer frequency when they still show exactly the same occurrences.
+class _HighlightClock extends ValueNotifier<Duration> {
+  _HighlightClock(this.timeline, this.clock) : super(clock.value) {
+    _active = timeline.activeAt(value);
+    clock.addListener(_update);
+  }
+
+  final Timeline timeline;
+  final ValueListenable<Duration> clock;
+  late List<Occurrence> _active;
+
+  void _update() {
+    final next = timeline.activeAt(clock.value);
+    if (listEquals(_active, next)) return;
+    _active = next;
+    value = clock.value;
+  }
+
+  @override
+  void dispose() {
+    clock.removeListener(_update);
+    super.dispose();
+  }
+}
+
+// Extrapolating from a few mounted rows can put the scroll limit several
+// measures before the actual end. Use the full height known at layout time.
+class _SystemDelegate extends SliverChildBuilderDelegate {
+  _SystemDelegate(super.builder, this.height, {required super.childCount});
+
+  final double height;
+
+  @override
+  double estimateMaxScrollOffset(
+    int firstIndex,
+    int lastIndex,
+    double leadingScrollOffset,
+    double trailingScrollOffset,
+  ) => height;
+}
+
 class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     extends State<ScoreViewport<H, S>> {
   List<S>? _cached;
+  double _height = 0;
   final _ownScroll = ScrollController();
   ScrollController get _scroll => widget.scrollController ?? _ownScroll;
   final _heading = GlobalKey();
   double _top = 0;
+  _HighlightClock? _highlight;
+
+  void _bindClock() {
+    _highlight?.dispose();
+    _highlight = widget.position == null
+        ? null
+        : _HighlightClock(widget.timeline!, widget.position!);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bindClock();
+  }
 
   @override
   void dispose() {
+    _highlight?.dispose();
     _ownScroll.dispose();
     super.dispose();
   }
@@ -141,6 +199,10 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
   @override
   void didUpdateWidget(ScoreViewport<H, S> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.position != widget.position ||
+        oldWidget.timeline != widget.timeline) {
+      _bindClock();
+    }
     if (oldWidget.score != widget.score ||
         oldWidget.scrollController != widget.scrollController) {
       _cached = null;
@@ -190,6 +252,7 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
         _width = width;
         _voices = widget.voices?.toSet();
         _cached = widget.buildSystems(width, _voices);
+        _height = _cached!.fold(0.0, (y, row) => y + row.size.height);
         _restore(_cached!, anchor, initial: initial);
       }
       final layout = _cached!;
@@ -214,11 +277,14 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
             ),
             SliverPadding(
               padding: padding.copyWith(top: 0),
-              sliver: SliverVariedExtentList.builder(
-                itemCount: layout.length,
+              sliver: SliverVariedExtentList(
+                delegate: _SystemDelegate(
+                  (context, i) => _system(layout[i]),
+                  _height,
+                  childCount: layout.length,
+                ),
                 itemExtentBuilder: (i, _) =>
                     i < layout.length ? layout[i].size.height : null,
-                itemBuilder: (context, i) => _system(layout[i]),
               ),
             ),
           ],
@@ -240,14 +306,10 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
       fit: StackFit.expand,
       children: [
         RepaintBoundary(child: CustomPaint(painter: widget.painter(system))),
-        if (widget.position != null)
+        if (_highlight != null)
           RepaintBoundary(
             child: CustomPaint(
-              painter: widget.highlight(
-                system,
-                widget.timeline!,
-                widget.position!,
-              ),
+              painter: widget.highlight(system, widget.timeline!, _highlight!),
             ),
           ),
       ],

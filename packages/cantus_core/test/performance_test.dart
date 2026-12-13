@@ -28,6 +28,37 @@ void main() {
     File('example/morning.musicxml').readAsStringSync(),
   );
 
+  test('measure lookup follows the itinerary, filtering and source order', () {
+    final score = scoreOf([
+      note,
+      note.replaceFirst('<note>', '<note time-only="2">'),
+      note,
+      '<forward><duration>1</duration></forward>',
+    ]);
+    final timeline = Timeline(
+      score,
+      plan: PerformancePlan([
+        const PerformanceSection(1, 4),
+        const PerformanceSection(2, 3),
+        const PerformanceSection(1, 3),
+      ]),
+    );
+    expect(timeline.eventsInMeasure(0), isEmpty);
+    expect(timeline.eventsInMeasure(1).single.pass, 2);
+    expect(timeline.eventsInMeasure(2).map((e) => e.pass), [1, 2, 3]);
+    expect(timeline.eventsInMeasure(3), isEmpty);
+    final song = Timeline(
+      morning,
+      plan: PerformancePlan.verses(morning, ['2', '1']),
+    );
+    for (var i = 0; i < morning.measures.length; i++) {
+      expect(
+        song.eventsInMeasure(i),
+        orderedEquals(song.events.where((e) => e.measure == i)),
+      );
+    }
+  });
+
   test('display, follow, solo, mute and volume are independent', () {
     final c = CantusController(morning);
     final lead = morning.voices.first, organ = morning.voices.last;

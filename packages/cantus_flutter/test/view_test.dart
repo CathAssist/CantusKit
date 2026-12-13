@@ -5,6 +5,11 @@ import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _Clock extends ValueNotifier<Duration> {
+  _Clock(super.value);
+  bool get connected => hasListeners;
+}
+
 final _rows = find.byWidgetPredicate(
   (w) => w is CustomPaint && w.painter is JianpuSystemPainter,
 );
@@ -66,6 +71,54 @@ void main() {
     expect(tester.widget<Text>(block).textAlign, TextAlign.left);
     expect(tester.getTopRight(block).dx, closeTo(800 - 16, .1));
   });
+
+  testWidgets(
+    'audio ticks only repaint on changes and detach on clock replacement',
+    (tester) async {
+      final s = readMusicXml(
+        File('../cantus_core/example/morning.musicxml').readAsStringSync(),
+      );
+      final t = Timeline(s, plan: PerformancePlan.verses(s, ['1', '2']));
+      final first = _Clock(Duration.zero);
+      final second = _Clock(t.visits[4].start);
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      Widget view(ValueNotifier<Duration>? clock) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: JianpuView(
+          score: s,
+          timeline: clock == null ? null : t,
+          position: clock,
+        ),
+      );
+      await tester.pumpWidget(view(first));
+      final stack = find
+          .ancestor(of: _rows.first, matching: find.byType(Stack))
+          .first;
+      final layers = find.descendant(
+        of: stack,
+        matching: find.byType(CustomPaint),
+      );
+      final overlay = tester.widget<CustomPaint>(layers.last).painter!;
+      var repaints = 0;
+      void onRepaint() => repaints++;
+      overlay.addListener(onRepaint);
+      for (var i = 1; i <= 40; i++) {
+        first.value = Duration(milliseconds: 15 * i);
+      }
+      expect(repaints, 0);
+      first.value = t.visits[4].start;
+      expect(repaints, 1);
+      first.value = t.duration;
+      expect(repaints, 2);
+      overlay.removeListener(onRepaint);
+      await tester.pumpWidget(view(second));
+      expect(first.connected, isFalse);
+      expect(second.connected, isTrue);
+      await tester.pumpWidget(view(null));
+      expect(second.connected, isFalse);
+    },
+  );
 
   testWidgets('an extended syllable highlights the right verse on each pass', (
     tester,

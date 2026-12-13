@@ -26,7 +26,7 @@ abstract class ScoreHit {
   /// [near]. Tapping a verse outside the plan has no playback destination.
   Duration? positionIn(Timeline timeline, {Duration near = Duration.zero}) {
     Duration? best;
-    for (final event in timeline.events) {
+    for (final event in timeline.eventsInMeasure(measure)) {
       if (event.note.id != note.id) continue;
       if (lyricLine != null && timeline.lyricLineOf(event) != lyricLine) {
         continue;

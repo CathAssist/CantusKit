@@ -82,6 +82,9 @@ Set<int>? _passes(XmlElement e) {
 
 ({Map<String, Lyric> lines, Map<String, List<LyricSyllable>> syllables})
 _lyrics(XmlElement e, void Function(String) report) {
+  if (e.getElement('lyric') == null) {
+    return (lines: const {}, syllables: const {});
+  }
   final lines = <String, Lyric>{};
   final syllables = <String, List<LyricSyllable>>{};
   final rows = e.findElements('lyric');

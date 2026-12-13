@@ -35,6 +35,10 @@ final class Timeline {
   final Duration duration;
   final List<Duration> _latestEnd;
   final Map<Occurrence, String> _lines;
+  // Index contiguous event ranges by written measure, not individual
+  // attacks. The total number of ranges is bounded by the visit limit.
+  final Map<int, List<(int, int)>> _ranges;
+
   Timeline._(
     this.events,
     this.soundingNotes,
@@ -42,6 +46,7 @@ final class Timeline {
     this.duration,
     this._latestEnd,
     this._lines,
+    this._ranges,
   );
 
   /// The source lyric number, including for a melisma or fixed refrain.
@@ -61,6 +66,7 @@ final class Timeline {
   }) {
     if (verse?.trim().isEmpty == true) throw ArgumentError.value(verse);
     final events = <Occurrence>[];
+    final ranges = <int, List<(int, int)>>{};
     final visits = <MeasureVisit>[];
     final latest = <Duration>[];
     final lines = <Occurrence, String>{};
@@ -95,6 +101,7 @@ final class Timeline {
         start: clock.at(0),
         end: clock.at(bar.length),
       ));
+      final first = events.length;
       for (final note in bar.notes) {
         final details = score.notation[note.id];
         if (!(details?.passes?.contains(pass) ?? true)) continue;
@@ -127,6 +134,9 @@ final class Timeline {
         if (end > longest) longest = end;
         latest.add(longest);
       }
+      if (events.length > first) {
+        (ranges[index] ??= []).add((first, events.length));
+      }
       elapsed = clock.micros(bar.length);
     }
     return Timeline._(
@@ -136,7 +146,20 @@ final class Timeline {
       Duration(microseconds: elapsed.round()),
       latest,
       lines,
+      ranges,
     );
+  }
+
+  /// Events for all visits to one zero-based written measure in performance
+  /// order. Skipped measures and visits with no active notes yield nothing.
+  Iterable<Occurrence> eventsInMeasure(int measure) sync* {
+    final ranges = _ranges[measure];
+    if (ranges == null) return;
+    for (final (start, end) in ranges) {
+      for (var i = start; i < end; i++) {
+        yield events[i];
+      }
+    }
   }
 
   MeasureVisit? visitAt(Duration position) {

@@ -22,7 +22,7 @@ Score readMusicXml(String source, {double defaultTempo = 120}) =>
   double defaultTempo = 120,
 }) {
   final doc = XmlDocument.parse(source);
-  final score = _read(doc.rootElement, defaultTempo);
+  final score = _read(doc.rootElement, defaultTempo, retainXml: true);
   return (score: score, xml: doc.toXmlString());
 }
 
@@ -111,7 +111,7 @@ final class _Bar {
   }
 }
 
-Score _read(XmlElement root, double defaultTempo) {
+Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
   final parts = root.findElements('part').toList();
   if (root.name.local != 'score-partwise' || parts.isEmpty) {
     throw const FormatException('Expected score-partwise with parts');
@@ -216,6 +216,9 @@ Score _read(XmlElement root, double defaultTempo) {
         if (end == 0 || bar.length != null && bar.length != end) {
           throw const FormatException('Inconsistent measure length');
         }
+        // Score-only imports no longer need this subtree. Let the GC reclaim
+        // it while later parts and their notation are still being built.
+        if (!retainXml) m.children.clear();
         bar.length = end;
         for (final staff in attributes.staves.entries) {
           bar.staves[(part: name, staff: staff.key)] = staff.value;

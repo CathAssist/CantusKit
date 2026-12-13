@@ -375,6 +375,39 @@ void main() {
     }
   });
 
+  testWidgets('short opening rows do not cap a seek to a taller ending', (
+    tester,
+  ) async {
+    final bare = _note('C', duration: 16);
+    final words = _note(
+      'C',
+      duration: 16,
+      extra:
+          '<lyric number="1"><text>A</text></lyric>'
+          '<lyric number="2"><text>B</text></lyric>',
+    );
+    final s = _score(
+      [for (var i = 0; i < 120; i++) i < 60 ? bare : words].join(_bar),
+    );
+    final timeline = Timeline(s);
+    final clock = ValueNotifier(timeline.visits.last.start);
+    addTearDown(clock.dispose);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(320, 280));
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StaffView(score: s, timeline: timeline, position: clock),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final last =
+        tester.widget<CustomPaint>(_rows.last).painter! as StaffSystemPainter;
+    expect(last.system.lastMeasure, s.measures.length - 1);
+    expect(tester.getTopLeft(_rows.last).dy, lessThan(280));
+    expect(tester.getBottomRight(_rows.last).dy, greaterThan(0));
+  });
+
   testWidgets(
     'tapping a verse seeks its visit and switching notation reveals the active system',
     (tester) async {

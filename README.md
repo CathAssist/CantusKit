@@ -26,6 +26,19 @@ and exposes the playback position for highlighting.
 - `cantus_playback` depends on the same core timeline and runs independently
   of the view. The host app connects its frame clock to the score.
 
+## Delivery checks
+
+Run `tool/verify.sh` from the repository root with Flutter and Dart on PATH.
+It checks all three packages, runs the [offline Flutter host](tool/acceptance/)
+with a controlled PCM sink and benchmarks a 1,024-measure score. Once the
+SDK and dependencies are cached, use `PUB_OFFLINE=1 tool/verify.sh`.
+
+Build the host with `tool/package.sh android`, `tool/package.sh ios` or
+`tool/package.sh macos` on a supported build machine. Each command checks
+the packaged MusicXML, Bravura, license, native asset mappings and exported
+audio functions. The [delivery guide](tool/acceptance/README.md) covers
+the Linux AOT check, measurements and device tests.
+
 ## Try it locally
 
 Use Dart 3.11 or newer within the 3.x series. Run from the repository root.
@@ -352,6 +365,9 @@ void inspect(String musicXml) {
   `visitAt` and `activeAt` use half-open intervals. Active notes include rests.
   During a melisma the note ID changes while `lyricSourceId` and
   `timeline.lyricLineOf(event)` identify the printed syllable.
+- `timeline.eventsInMeasure(index)` yields the events for all visits to one
+  zero-based written measure in performance order. It returns an empty
+  iterable for a skipped measure. Both views use these ranges for taps.
 - `Timeline.events` preserves each written note for highlighting.
   `Timeline.soundingNotes` gives each attack, sounding MIDI pitch and release.
   Adjacent notes in the same voice with matching pitch and active `tie`

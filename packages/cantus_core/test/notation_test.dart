@@ -4,6 +4,20 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('notation snapshots lazy inputs in a single pass', () {
+    var reads = 0;
+    Iterable<String> instruments() sync* {
+      reads++;
+      yield 'voice-$reads';
+    }
+
+    final notation = NoteNotation(instrumentIds: instruments());
+    expect(reads, 1);
+    expect(notation.instrumentIds, ['voice-1']);
+    expect(() => notation.instrumentIds.clear(), throwsUnsupportedError);
+    expect(() => notation.beams.clear(), throwsUnsupportedError);
+  });
+
   final morning = File('example/morning.musicxml').readAsStringSync();
 
   test(

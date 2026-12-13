@@ -211,6 +211,14 @@ class _MusicState extends State<_Music> {
     builder: (context, size) {
       final s = widget.studio;
       final control = s.control;
+      if (s.doc.voices.isEmpty) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('这份乐谱没有音符或休止符。可在「详情」中查看小节信息。', style: dim),
+          ),
+        );
+      }
       final voices = control.visibleVoices;
       if (voices.isEmpty) {
         return Center(

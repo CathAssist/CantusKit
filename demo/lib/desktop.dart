@@ -53,7 +53,7 @@ Future<String> readDesktopScore(XFile file, int count) async {
         bookmark: bookmark,
       );
   try {
-    return await readScoreBytes(await file.length(), file.readAsBytes);
+    return await readScoreBytes(await file.length(), file.openRead);
   } finally {
     if (access) {
       await DesktopDrop.instance.stopAccessingSecurityScopedResource(

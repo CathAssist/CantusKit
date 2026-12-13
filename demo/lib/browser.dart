@@ -67,10 +67,9 @@ class ScoreFiles {
     final count = files.length;
     onOpen(file.name, () async {
       checkScoreFile(file.name, count);
-      return readScoreBytes(
-        file.size,
-        () async => (await file.arrayBuffer().toDart).toDart.asUint8List(),
-      );
+      return readScoreBytes(file.size, () async* {
+        yield (await file.arrayBuffer().toDart).toDart.asUint8List();
+      });
     });
   }
 

@@ -162,6 +162,33 @@ void main() {
     expect(shared.timeline.duration, exact.timeline.duration);
   });
 
+  testWidgets(
+    'a score with only forward gaps has no hidden voices to restore',
+    (tester) async {
+      final doc = Document.read('gaps.musicxml', '''
+      <score-partwise><part id="P"><measure number="1">
+        <attributes><divisions>1</divisions></attributes>
+        <forward><duration>4</duration></forward>
+      </measure></part></score-partwise>
+    ''');
+      final s = Studio(
+        doc,
+        (_, _) => throw StateError('Unexpected audio track'),
+      );
+      addTearDown(s.dispose);
+      await s.player.prepare();
+      expect(s.player.duration, const Duration(seconds: 2));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: studioTheme(),
+          home: Scaffold(body: Workspace(s)),
+        ),
+      );
+      expect(find.text('显示全部声部'), findsNothing);
+      expect(find.textContaining('没有音符或休止符'), findsOneWidget);
+    },
+  );
+
   testWidgets('mix and notation edits keep the same highlighted performance', (
     tester,
   ) async {
@@ -185,6 +212,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.visibility_outlined).first);
     await tester.pump();
     expect(s.control.visibleVoices.length, 3);
+    s.edit(() {
+      for (final v in s.doc.voices) {
+        s.control.setVisible(v, false);
+      }
+    });
+    await tester.pump();
+    await tester.tap(find.text('显示全部声部'));
+    await tester.pump();
+    expect(s.control.visibleVoices.length, 4);
+    expect(s.control.isMuted(s.doc.voices.first), isTrue);
     await tester.tap(find.text('五线谱'));
     await tester.pumpAndSettle();
     final staff = tester.widget<StaffView>(find.byType(StaffView));

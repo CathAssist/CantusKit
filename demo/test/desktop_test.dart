@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cantus_demo/desktop.dart';
 import 'package:cantus_demo/score.dart';
@@ -51,6 +53,31 @@ void main() {
         ),
         throwsFormatException,
       );
+    },
+  );
+
+  test('a file that grows after the length check is still bounded', () async {
+    final file = DropItemFile.fromData(
+      Uint8List(maxScoreBytes + 1),
+      path: 'growing.xml',
+      length: 1,
+    );
+    await expectLater(
+      readDesktopScore(file, 1).then((text) => text.length),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'streaming a score preserves lyrics split inside a UTF-8 character',
+    () async {
+      const lyric = '<text>晨光</text>';
+      final bytes = utf8.encode(lyric);
+      final score = await readScoreBytes(bytes.length, () async* {
+        yield bytes.sublist(0, 7);
+        yield bytes.sublist(7);
+      });
+      expect(score, lyric);
     },
   );
 

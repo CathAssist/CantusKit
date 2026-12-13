@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 typedef OpenScore = void Function(String name, Future<String> Function() read);
 
@@ -14,10 +13,16 @@ void checkScoreFile(String name, int count) {
 
 Future<String> readScoreBytes(
   int length,
-  Future<Uint8List> Function() read,
+  Stream<List<int>> Function() read,
 ) async {
-  if (length > maxScoreBytes) {
-    throw const FormatException('演示版支持 10 MiB 以内的乐谱。');
-  }
-  return utf8.decode(await read());
+  const tooLarge = FormatException('演示版支持 10 MiB 以内的乐谱。');
+  if (length > maxScoreBytes) throw tooLarge;
+  // A desktop file can change between the size check and the last read.
+  var remaining = maxScoreBytes;
+  final chunks = read().map((chunk) {
+    remaining -= chunk.length;
+    if (remaining < 0) throw tooLarge;
+    return chunk;
+  });
+  return utf8.decoder.bind(chunks).join();
 }

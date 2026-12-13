@@ -90,18 +90,6 @@ class _Tone {
   }
 }
 
-int _groupAt(int tick, int ppq, TimeSignature? time) {
-  if (time == null) return tick ~/ ppq * ppq;
-  final unit = 4 * ppq ~/ time.beatType;
-  final bar = unit * time.beats;
-  var start = tick ~/ bar * bar;
-  for (final group in time.groups) {
-    if (tick < start + unit * group) break;
-    start += group * unit;
-  }
-  return start;
-}
-
 /// Store musical duration in ticks. A tuplet's printed value may differ
 /// from its performed value. Dotted halves use two extension dashes.
 Iterable<(int, _Tone)> _symbols(
@@ -153,83 +141,8 @@ Iterable<(int, _Tone)> _symbols(
       lines: i == 0 ? lines : 0,
       dots: i == 0 ? dots : 0,
     );
-    yield (tick, _Tone(note, symbol, _groupAt(tick, ppq, time), notation));
+    yield (tick, _Tone(note, symbol, groupAt(tick, ppq, time), notation));
   }
 }
 
 typedef _Span = ({Voice voice, int from, int to, String? count});
-
-/// Pair written markings before line breaking. An unmatched stop has no
-/// drawable start. It cannot be inferred from a different pitch.
-class _Spans {
-  final spans = <_Span>[];
-  final _open = <(Voice, String, Object), int>{};
-  final _extending = <(Voice, String), int>{};
-  final _last = <Voice, int>{};
-
-  void read(ScoreNote note, NoteNotation? details, int index) {
-    final voice = note.voice;
-    void pair(String kind, Object number, String type, {String? count}) {
-      final key = (voice, kind, number);
-      if (type == 'stop') {
-        final first = _open.remove(key);
-        if (first != null && first < index) {
-          spans.add((voice: voice, from: first, to: index, count: count));
-        }
-      } else if (type == 'start') {
-        _open[key] = index;
-      }
-    }
-
-    if (details == null) return;
-    for (final s in details.slurs) {
-      pair('slur', s.number, s.type);
-    }
-    for (final tie
-        in details.tied.isEmpty
-            ? details.ties.map((t) => t.type)
-            : details.tied.map((t) => t.type)) {
-      if (note.pitch != null) pair('tie', note.pitch!, tie);
-    }
-    for (final t in details.tuplets) {
-      pair(
-        'tuplet',
-        t.number,
-        t.type,
-        count: details.timeModification?.actual.toString(),
-      );
-    }
-    if (details.chordRootId != null) return;
-    final last = _last[voice];
-    if (last != null) {
-      for (final line in _extending.keys.where((k) => k.$1 == voice).toList()) {
-        final lyric = note.lyrics[line.$2];
-        if (note.pitch == null ||
-            lyric?.extend == 'stop' ||
-            (lyric?.text.isNotEmpty ?? false)) {
-          final first = _extending.remove(line)!;
-          final end = lyric?.extend == 'stop' && lyric!.text.isEmpty
-              ? index
-              : last;
-          if (end > first) {
-            spans.add((voice: voice, from: first, to: end, count: null));
-          }
-        }
-      }
-    }
-    for (final entry in note.lyrics.entries) {
-      if (entry.value.extend == 'start') _extending[(voice, entry.key)] = index;
-    }
-    _last[voice] = index;
-  }
-
-  void finish() {
-    for (final entry in _extending.entries) {
-      final voice = entry.key.$1;
-      final end = _last[voice]!;
-      if (end > entry.value) {
-        spans.add((voice: voice, from: entry.value, to: end, count: null));
-      }
-    }
-  }
-}

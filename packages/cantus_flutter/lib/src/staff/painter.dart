@@ -1,0 +1,118 @@
+part of 'staff.dart';
+
+/// Draws the static contents of one staff system, with no playback state.
+class StaffSystemPainter extends CustomPainter {
+  const StaffSystemPainter(this.system);
+  final StaffSystem system;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = system._unit;
+    final ink = Paint()..color = system._style.ink;
+    final music = _Music(canvas, unit, ink.color);
+    for (final row in system._rows) {
+      canvas.save();
+      canvas.scale(unit);
+      canvas.translate(0, row.y);
+      canvas.drawPath(row.rules, ink);
+      for (final shape in row.shapes) {
+        canvas.drawPath(shape, ink);
+      }
+      canvas.restore();
+      final shift = Offset(0, row.y);
+      for (final mark in row.marks) {
+        music.glyph(mark.code, (mark.origin + shift) * unit);
+      }
+      for (final label in row.labels) {
+        paintScoreText(
+          canvas,
+          (label.center + shift) * unit,
+          label.text,
+          label.style,
+          label.width * unit + .1,
+          ellipsis: true,
+        );
+      }
+    }
+    for (final hit in system.hits) {
+      music.hit(system, hit);
+    }
+    music.dispose();
+  }
+
+  @override
+  bool shouldRepaint(StaffSystemPainter oldDelegate) =>
+      oldDelegate.system != system;
+}
+
+// SMuFL specifies four staff spaces per em. Align the glyph's baseline
+// directly to its staff position, independently of platform line metrics.
+class _Music {
+  _Music(this.canvas, this.unit, this.color);
+  final Canvas canvas;
+  final double unit;
+  final Color color;
+  final _cache = <int, TextPainter>{};
+  void glyph(int code, Offset origin) {
+    final p = _cache.putIfAbsent(
+      code,
+      () => scoreTextPainter(
+        String.fromCharCode(code),
+        TextStyle(
+          fontFamily: 'Bravura',
+          package: 'cantus_flutter',
+          fontSize: unit * 4,
+          color: color,
+        ),
+        double.infinity,
+      ),
+    );
+    p.paint(
+      canvas,
+      origin.translate(
+        0,
+        -p.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+      ),
+    );
+  }
+
+  void hit(StaffSystem system, StaffHit hit, {bool active = false}) {
+    final symbol = hit.symbol;
+    if (symbol != null) {
+      glyph(_glyph(symbol), hit.rect.centerLeft);
+    } else {
+      paintScoreText(
+        canvas,
+        hit.rect.center,
+        hit.note.lyrics[hit.lyricLine]!.text,
+        active ? system._lyrics.copyWith(color: color) : system._lyrics,
+        hit.rect.width + .1,
+      );
+    }
+  }
+
+  void dispose() {
+    for (final p in _cache.values) {
+      p.dispose();
+    }
+  }
+}
+
+class _PlayingPainter extends PlayingPainter<StaffHit, StaffSystem> {
+  _PlayingPainter(super.system, super.timeline, super.position);
+
+  @override
+  void paintHit(Canvas canvas, StaffHit hit) {
+    final color = system._style.highlight, unit = system._unit;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        hit.rect.inflate(unit * .18),
+        Radius.circular(unit * .36),
+      ),
+      Paint()..color = color.withValues(alpha: .15),
+    );
+    final music = _Music(canvas, unit, color);
+    music.hit(system, hit, active: true);
+    music.dispose();
+  }
+}

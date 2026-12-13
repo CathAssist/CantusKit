@@ -86,56 +86,24 @@ class JianpuLayout {
         style.size <= 0) {
       throw ArgumentError('Expected a positive, finite width and type size');
     }
-    final visible = score.voices
-        .where((v) => voices == null || voices.contains(v))
-        .toList();
-    if (voices != null && visible.length != voices.length) {
-      throw ArgumentError('Unknown voice');
-    }
+    final visible = visibleVoices(score, voices);
     if (visible.isEmpty || score.measures.isEmpty) {
-      return JianpuLayout._(const [], List.unmodifiable(visible), null);
+      return JianpuLayout._(const [], visible, null);
     }
     // Retain room for at least one glyph even in a constrained split view.
     final fonts = _Fonts(style, math.min(style.size * scale, width / 6));
     final shared = _sharedSource(score, visible, lyricMode, lyricVoice);
     final book = _Book(score, visible, fonts, width, shared);
-    return JianpuLayout._(
-      List.unmodifiable(book.build()),
-      List.unmodifiable(visible),
-      shared,
-    );
+    return JianpuLayout._(List.unmodifiable(book.build()), visible, shared);
   }
 }
 
-class _Column {
-  _Column(this.measure, this.tick);
-  final int measure;
-  final int tick;
+class _Column extends ScoreColumn {
+  _Column(super.measure, super.tick);
   final tones = <Voice, List<_Tone>>{};
-  late int index;
-  late double left, right, weight;
-
-  double get minimum => left + right;
 }
 
-class _Piece {
-  _Piece(this.columns, this.startBar, this.endBar, this.prefix, double em) {
-    pad = em * .36;
-    minimum = prefix + 2 * pad;
-    preferred = minimum;
-    for (final col in columns) {
-      minimum += col.minimum;
-      preferred += math.max(col.minimum, col.weight * em * 2.35);
-    }
-  }
-
-  final List<_Column> columns;
-  final bool startBar, endBar;
-  final double prefix;
-  late final double pad;
-  late double minimum, preferred;
-  int get measure => columns.first.measure;
-}
+typedef _Piece = BarPiece<_Column>;
 
 class _Book {
   _Book(this.score, this.voices, this.fonts, this.width, this.shared);
@@ -146,8 +114,8 @@ class _Book {
   final double width;
   late final em = fonts.em;
   late final _selected = voices.toSet();
-  final spans = _Spans();
-  final _sizes = <(String, TextStyle, double), Size>{};
+  final spans = WrittenLinks();
+  final measure = ScoreTextMetrics();
   final labels = <Voice, String>{};
   final changes = <(Voice, int), String>{};
   double gutter = 0;
@@ -156,23 +124,10 @@ class _Book {
   final pieces = <_Piece>[];
   int _nextColumn = 0;
 
-  Size measure(String value, TextStyle style, [double cap = double.infinity]) =>
-      _sizes.putIfAbsent((value, style, cap), () {
-        final painter = _textPainter(value, style, cap);
-        final result = painter.size;
-        painter.dispose();
-        return result;
-      });
-
   void _names() {
     if (voices.length < 2) return;
     for (final v in voices) {
-      final part = score.parts[v.part];
-      var name = part?.abbreviation ?? part?.name ?? v.part;
-      if (voices.any((a) => a != v && a.part == v.part)) {
-        final multi = voices.any((a) => a.part == v.part && a.staff != v.staff);
-        name += multi ? ' ${v.staff}.${v.voice}' : ' ${v.voice}';
-      }
+      final name = voiceName(score, voices, v);
       labels[v] = name;
       gutter = math.max(gutter, measure(name, fonts.name).width + em * .91);
     }
@@ -257,61 +212,18 @@ class _Book {
     // onset. A wrap inside a measure must never introduce a fake barline.
     final meters = {for (final v in voices) bar.staffFor(v).time};
     if (meters.length > 1) meters.remove(null);
-    bool isBeat(int tick) =>
-        meters.every((m) => _groupAt(tick, ppq, m) == tick);
+    bool isBeat(int tick) => meters.every((m) => groupAt(tick, ppq, m) == tick);
 
-    var start = 0;
-    while (start < cols.length) {
-      final inset = start == 0 ? prefix : 0.0;
-      var budget = space - inset - em * .72;
-      int end = start, beat = start;
-      while (end < cols.length && cols[end].minimum <= budget + .001) {
-        budget -= cols[end].minimum;
-        end++;
-        if (end < cols.length && isBeat(cols[end].tick)) beat = end;
-      }
-      if (end == start) {
-        // A signature can be wider than the remainder on a very small screen.
-        prefix = math.max(0, space - em * .72 - cols[start].minimum);
-        end++;
-      } else if (end != cols.length && beat > start) {
-        end = beat;
-      }
-      pieces.add(
-        _Piece(
-          cols.sublist(start, end),
-          start == 0,
-          end == cols.length,
-          start == 0 ? prefix : 0,
-          em,
-        ),
-      );
-      start = end;
-    }
-  }
-
-  /// Minimize crowding and uneven lines. Only consider runs that fit their
-  /// measured minima. The last line may have a little more white space.
-  List<int> _breaks() {
-    final n = pieces.length;
-    final next = List.filled(n, n);
-    final cost = List.filled(n + 1, double.infinity)..last = 0;
-    for (int i = n - 1; i >= 0; i--) {
-      double used = 0, natural = 0;
-      for (int j = i; j < n; j++) {
-        used += pieces[j].minimum;
-        if (used > space + .001 && j > i) break;
-        natural += pieces[j].preferred;
-        final delta = (natural - space) / space;
-        final badness = delta * delta * (delta > 0 ? 1.25 : 1.0);
-        final value = cost[j + 1] + badness + .15;
-        if (value < cost[i]) {
-          next[i] = j + 1;
-          cost[i] = value;
-        }
-      }
-    }
-    return next;
+    pieces.addAll(
+      splitBar(
+        cols,
+        width: space,
+        pad: em * .36,
+        naturalUnit: em * 2.35,
+        isBeat: isBeat,
+        prefix: prefix,
+      ),
+    );
   }
 
   List<JianpuSystem> build() {
@@ -319,23 +231,21 @@ class _Book {
     for (int i = 0; i < score.measures.length; i++) {
       _bar(i);
     }
-    spans.finish();
-    final next = _breaks();
-    final systems = <JianpuSystem>[];
-    final links = spans.spans.toSet().toList()
-      ..sort((a, b) => a.from.compareTo(b.from));
-    final active = <_Span>[];
-    var cursor = 0;
-    for (int i = 0; i < pieces.length; i = next[i]) {
-      final group = pieces.sublist(i, next[i]);
-      final from = group.first.columns.first.index;
-      final to = group.last.columns.last.index;
-      active.removeWhere((l) => l.to < from);
-      while (cursor < links.length && links[cursor].from <= to) {
-        active.add(links[cursor++]);
-      }
-      systems.add(_SystemBuilder(this, group).place(active));
-    }
-    return systems;
+    final next = systemBreaks(pieces, space);
+    return [
+      for (final (group, active) in spans.systems(pieces, next))
+        _SystemBuilder(this, group).place(
+          <_Span>{
+            // A tie and a lyric extension may share a single numbered arc.
+            for (final link in active)
+              (
+                voice: link.voice,
+                from: link.from,
+                to: link.to,
+                count: link.count,
+              ),
+          }.toList(),
+        ),
+    ];
   }
 }

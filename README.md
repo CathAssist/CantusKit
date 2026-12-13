@@ -5,23 +5,24 @@
 CantusKit is a client-side score engine for Flutter.
 [cantus_core](packages/cantus_core) reads MusicXML and builds a performance
 timeline in pure Dart. [cantus_flutter](packages/cantus_flutter) uses that
-score and timeline to display responsive numbered notation and lyrics.
+score and timeline to display responsive numbered and staff notation with lyrics.
 [cantus_playback](packages/cantus_playback) synthesizes accompaniment locally
 and exposes the playback position for highlighting.
 
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
-当前支持选声部、选段、反复、变速、简谱自适应排版、双指缩放、点击定位和歌词高亮。
-本地伴奏支持播放、暂停、定位、倍速、移调、声部混音和 WAV 导出。五线谱绘制留在后续阶段。
+当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、双指缩放、点击定位和歌词高亮。
+本地伴奏支持播放、暂停、定位、倍速、移调、声部混音和 WAV 导出。
 
 ## Package structure
 
 - `cantus_core` owns MusicXML parsing, score data, voice selection and
   performance timing. It runs independently of Flutter.
-- `cantus_flutter` groups views by notation. The [numbered notation module](packages/cantus_flutter/lib/src/jianpu/)
-  contains layout, painting, gestures and highlighting. The package
-  [entry point](packages/cantus_flutter/lib/cantus_flutter.dart) exports
-  the public `Jianpu*` types. Staff notation and a lyrics-only view are
-  planned for this package.
+- `cantus_flutter` exports [numbered notation](packages/cantus_flutter/lib/src/jianpu/),
+  [staff notation](packages/cantus_flutter/lib/src/staff/) and `ScoreHit` from
+  [one library](packages/cantus_flutter/lib/cantus_flutter.dart). The
+  [shared code](packages/cantus_flutter/lib/src/shared/) handles titles,
+  text measurement and painting, aligned columns, line breaks, lyrics,
+  written links, gestures, hit testing and the playback overlay.
 - `cantus_playback` depends on the same core timeline and runs independently
   of the view. The host app connects its frame clock to the score.
 
@@ -52,11 +53,11 @@ verse 1 | display PB | mix POrg | 晨
 
 The [Advent entrance chant](testdata/advent-entrance/) is a regression fixture.
 Run `dart test test/advent_entrance_test.dart` in the package to check the
-melody and all four voices against the reference MIDI exports. The two PDFs
-provide the reference notes and lyrics for the Flutter tests. Only tests
-read the MIDI files.
+melody and all four voices against the reference MIDI exports. Two numbered
+PDFs and a four-part staff PDF provide the reference notes and lyrics for
+Flutter tests. The app only needs the MusicXML score.
 
-## Flutter numbered notation
+## Flutter score views
 
 Add both local packages to the app's `pubspec.yaml`. These paths assume
 the app and CantusKit are sibling directories.
@@ -104,9 +105,12 @@ measure wraps at shared beat groups when possible, then at individual
 columns. The host owns the clock and disposes its notifier. The timeline
 and position are optional for static reading.
 
-- The header lists creators in score order. In a Chinese locale, MusicXML
-  `lyricist` and `composer` roles appear as 词 (詞) and 曲. Other roles and
-  locales keep the original credit text.
+Both views place the credits at the right with the lines left-aligned.
+Chinese headers put 作词 (作詞) before 作曲 and label the names using the
+MusicXML creator types. Other locales keep the original creator text and order.
+
+### Numbered notation
+
 - `JianpuLyricMode.automatic` shares lyrics only when all singing parts
   agree on text, verse, onset, extension and pass filters. Selecting a
   visible singing `lyricVoice` follows that voice under the whole group.
@@ -124,6 +128,60 @@ and position are optional for static reading.
   requiring extension marks spaced less than one tick apart. Microtonal
   spelling and complete MusicXML engraving are outside this version.
 
+### Staff notation
+
+Use the same controller, position notifier and scale when switching views.
+The following tap handler also works with `JianpuView`. During playback,
+seek the player as shown in [Local accompaniment](#local-accompaniment).
+
+```dart
+void selectNote(ScoreHit hit) {
+  final target = hit.positionIn(control.timeline, near: position.value);
+  if (target != null) position.value = target;
+}
+
+StaffView(
+  score: control.score,
+  voices: control.visibleVoices,
+  timeline: control.timeline,
+  position: position,
+  scale: scale,
+  onScaleChanged: (value) => setState(() => scale = value),
+  onTap: selectNote,
+)
+```
+
+- Pass `{control.score.voices.first}` for a single melody or select any
+  subset of voices. Each visible voice gets a rehearsal staff with its own
+  lyrics, including when multiple voices share a source staff. Chord tones
+  on one stem have separate IDs and touch targets. Changing the selection
+  leaves the audio mix untouched.
+- `StaffStyle.space` sets the staff line spacing in logical pixels.
+  `StaffLayout` returns measured systems. `StaffSystemPainter` paints one
+  static system. Each `StaffHit` points to a written lyric or a `StaffSymbol`
+  with position in half-spaces above the bottom line, duration type, dots,
+  printed accidental, stem direction and beam membership. A newly mounted
+  view reveals the current measure during playback. Later clock updates
+  repaint the highlights without overriding manual scrolling.
+- The renderer uses written pitches, G, F and C clefs (G on line 2 by
+  default), traditional keys up to seven sharps or flats, numeric meters,
+  ledger lines, rests, whole through 256th notes, up to four dots, repeat
+  bars, ties, slurs and explicit lyric extensions. It respects explicit
+  stems and beams and infers missing groups from meter. Signature changes
+  start a new system. Microtones, unsupported clefs or durations, and an
+  indivisible column wider than the available space raise `UnsupportedError`.
+  Multiple voices overlaid on one staff, ending brackets and detailed
+  expression marks are outside this version.
+- Flutter bundles the original [Bravura](https://github.com/steinbergmedia/bravura)
+  music font (889,228 bytes) and its [SIL Open Font License](packages/cantus_flutter/assets/bravura/OFL.txt).
+  No host registration or network fetch is needed. The desktop
+  [Verovio](https://github.com/rism-digital/verovio) evaluation preserved the
+  sample's note IDs after reflow, but left the unmarked eighths as separate
+  flags. The shipped view uses Flutter drawing so both notations can share
+  the same layout and interactions without a native engraving dependency.
+
+### Render the sample
+
 Run from the repository root to test and render the sample at 390, 820 and
 1024 logical pixels. PNGs go to `packages/cantus_flutter/build/previews/`.
 The export tool uses macOS fonts by default. Pass font paths with
@@ -137,6 +195,7 @@ flutter analyze --no-pub
 flutter test --no-pub
 flutter test --no-pub tool/render_advent.dart
 flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
+flutter test --no-pub --dart-define=STAFF=true tool/render_advent.dart
 ```
 
 ## Local accompaniment

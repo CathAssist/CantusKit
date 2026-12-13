@@ -5,10 +5,13 @@ typedef _Arc = ({_Segment line, bool left, bool right, String? count});
 typedef _Boundary = ({double x, bool repeatStart, bool repeatEnd});
 typedef _Label = ({String text, Offset center, double width, TextStyle style});
 
-class JianpuSystem {
+class JianpuSystem extends ScoreSystem<JianpuHit> {
   JianpuSystem._(this.size, this.firstMeasure, this.lastMeasure, this._fonts);
+  @override
   final Size size;
+  @override
   final int firstMeasure;
+  @override
   final int lastMeasure;
   final _Fonts _fonts;
   final _notes = <JianpuHit>[];
@@ -17,27 +20,17 @@ class JianpuSystem {
   final _arcs = <_Arc>[];
   final _bars = <_Boundary>[];
   final _rows = <double>[];
-  late int _firstTick;
-  late int _lastTick;
+  @override
+  late final int firstTick;
+  @override
+  late final int lastTick;
   double _gutter = 0;
   bool _final = false;
+  @override
   late final List<JianpuHit> hits = List.unmodifiable(_notes);
 
-  /// Prefer the printed bounds. Use the nearest center in the touch padding.
-  JianpuHit? hitTest(Offset point) {
-    JianpuHit? best;
-    var distance = double.infinity;
-    for (final hit in hits) {
-      if (hit.rect.contains(point)) return hit;
-      if (!hit.rect.inflate(_fonts.em * .17).contains(point)) continue;
-      final d = (point - hit.rect.center).distanceSquared;
-      if (d < distance) {
-        distance = d;
-        best = hit;
-      }
-    }
-    return best;
-  }
+  @override
+  double get hitPadding => _fonts.em * .17;
 }
 
 class _SystemBuilder {
@@ -47,28 +40,13 @@ class _SystemBuilder {
   late final em = book.em;
   late final _Fonts fonts = book.fonts;
   late final columns = group.expand((p) => p.columns).toList();
-  final x = <int, double>{};
-  final _starts = <int, double>{};
-  double right = 0;
+  late final grid = SystemGrid(group, book.gutter, book.space);
+  Map<int, double> get x => grid.x;
+  double get right => grid.right;
   late final JianpuSystem system;
   final _rows = <_Row>[];
 
   JianpuSystem place(List<_Span> links) {
-    final minimum = group.fold<double>(0, (sum, p) => sum + p.minimum);
-    final weight = columns.fold<double>(0, (sum, c) => sum + c.weight);
-    final extra = math.max(0.0, book.space - minimum) / weight;
-    var cursor = book.gutter;
-    for (final p in group) {
-      _starts[p.measure] = cursor;
-      cursor += p.pad + p.prefix;
-      for (final c in p.columns) {
-        final slack = extra * c.weight;
-        x[c.index] = cursor + c.left + slack / 2;
-        cursor += c.minimum + slack;
-      }
-      cursor += p.pad;
-    }
-    right = cursor;
     double y = em * .55;
     for (final voice in book.voices) {
       final row = _Row(
@@ -85,8 +63,8 @@ class _SystemBuilder {
       group.last.measure,
       fonts,
     );
-    system._firstTick = columns.first.tick;
-    system._lastTick = columns.last.tick;
+    system.firstTick = columns.first.tick;
+    system.lastTick = columns.last.tick;
     system._gutter = book.gutter;
     final score = book.score;
     final first = group.first;
@@ -103,7 +81,7 @@ class _SystemBuilder {
     }
     for (final p in group) {
       if (p.startBar) {
-        _boundary(_starts[p.measure]!, p.measure, first: p == first);
+        _boundary(grid.starts[p.measure]!, p.measure, first: p == first);
       }
     }
     if (group.last.endBar) {
@@ -143,10 +121,7 @@ class _Row {
   late final fonts = book.fonts;
   late final em = book.em;
   final notes = <_Placement>[];
-  // Chord tones can carry distinct words for the same verse at one onset.
-  final heights = <(String, int), double>{};
-  final words =
-      <({ScoreNote note, _Column column, (String, int) lane, Size size})>[];
+  final lyrics = LyricRows();
   // Only the bottom row reserves space for a shared set of lyrics.
   late final Voice? lyricVoice = book.shared == null
       ? voice
@@ -171,19 +146,11 @@ class _Row {
         rise += upper + .04;
       }
       if (lyricVoice == null) continue;
-      final counts = <String, int>{};
-      for (final t in c.tones[lyricVoice] ?? const <_Tone>[]) {
-        if (t.note.start != c.tick) continue;
-        for (final l in t.note.lyrics.entries) {
-          if (l.value.text.isEmpty) continue;
-          final size = book.measure(l.value.text, fonts.lyric, book.lyricWidth);
-          final index = counts[l.key] ?? 0;
-          counts[l.key] = index + 1;
-          final lane = (l.key, index);
-          heights[lane] = math.max(heights[lane] ?? 0, size.height);
-          words.add((note: t.note, column: c, lane: lane, size: size));
-        }
-      }
+      lyrics.add(
+        c,
+        (c.tones[lyricVoice] ?? const <_Tone>[]).map((t) => t.note),
+        (text) => book.measure(text, fonts.lyric, book.lyricWidth),
+      );
     }
     // Nested slurs occupy separate lanes above the entire chord stack.
     links.sort((a, b) => (a.to - a.from).compareTo(b.to - b.from));
@@ -202,17 +169,11 @@ class _Row {
     if (links.any((l) => l.count != null)) top += em * .28;
     y = top + em * above;
     bottom = y + em * below;
-    double end = bottom + em * .15;
-    for (final line in book.score.lyricLines[lyricVoice] ?? const <String>{}) {
-      for (var index = 0; ; index++) {
-        final lane = (line, index);
-        final h = heights[lane];
-        if (h == null) break;
-        heights[lane] = end + h / 2;
-        end += h + em * .14;
-      }
-    }
-    return end;
+    return lyrics.place(
+      book.score.lyricLines[lyricVoice] ?? const <String>{},
+      bottom + em * .15,
+      em * .14,
+    );
   }
 
   void place() {
@@ -234,7 +195,7 @@ class _Row {
       if (mark == null) continue;
       system._labels.add((
         text: mark,
-        center: Offset(group._starts[p.measure]! + p.pad + p.prefix / 2, y),
+        center: Offset(group.grid.starts[p.measure]! + p.pad + p.prefix / 2, y),
         width: p.prefix,
         style: fonts.mark,
       ));
@@ -258,12 +219,12 @@ class _Row {
       );
       if (p.rise == 0) principal.add(p);
     }
-    for (final word in words) {
+    for (final word in lyrics.words) {
       final c = word.column;
       system._notes.add(
         JianpuHit._(
           Rect.fromCenter(
-            center: Offset(group.x[c.index]!, heights[word.lane]!),
+            center: Offset(group.x[c.index]!, lyrics.heights[word.lane]!),
             width: word.size.width,
             height: word.size.height,
           ),

@@ -1,5 +1,5 @@
 name: cantus_flutter
-description: Flutter score views for CantusKit with responsive numbered notation, lyrics and navigation.
+description: Flutter score views for CantusKit with responsive numbered and staff notation, lyrics and navigation.
 version: 0.1.0-dev.1
 publish_to: none
 environment:
@@ -13,3 +13,11 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+flutter:
+  fonts:
+    - family: Bravura
+      fonts:
+        - asset: assets/bravura/Bravura.otf
+  assets:
+    - assets/bravura/OFL.txt

@@ -7,6 +7,12 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../shared/header.dart';
+import '../shared/layout.dart';
+import '../shared/links.dart';
+import '../shared/system.dart';
+import '../shared/view.dart';
+
 part 'notation.dart';
 part 'layout.dart';
 part 'system.dart';
@@ -16,7 +22,7 @@ part 'view.dart';
 /// Default sizes are logical pixels. The view's scale changes the notation
 /// size and reflows measures, keeping the screen width fixed.
 @immutable
-class JianpuStyle {
+class JianpuStyle implements ScoreTypography {
   const JianpuStyle({
     this.size = 20,
     this.noteFamily,
@@ -28,10 +34,14 @@ class JianpuStyle {
   }) : assert(size > 0);
 
   final double size;
+  @override
   final String? noteFamily;
+  @override
   final String? lyricFamily;
+  @override
   final Color ink;
   final Color lyricInk;
+  @override
   final Color secondary;
   final Color highlight;
 }
@@ -39,40 +49,17 @@ class JianpuStyle {
 /// Each tone in a chord has a separate target. Continuations carry the
 /// original note ID and their own tick within the measure.
 @immutable
-class JianpuHit {
+class JianpuHit extends ScoreHit {
   const JianpuHit._(
-    this.rect,
-    this.note,
-    this.measure,
-    this.tick, {
+    super.rect,
+    super.note,
+    super.measure,
+    super.tick, {
     this.symbol,
-    this.lyricLine,
+    super.lyricLine,
   });
 
-  /// Local to the system, in logical pixels.
-  final Rect rect;
-  final ScoreNote note;
-  final int measure;
-  final int tick;
   final JianpuSymbol? symbol;
-  final String? lyricLine;
-
-  /// Locate this written note in a performance, preferring the visit nearest
-  /// [near]. Tapping a verse outside the plan has no playback destination.
-  Duration? positionIn(Timeline timeline, {Duration near = Duration.zero}) {
-    Duration? best;
-    for (final event in timeline.events) {
-      if (event.note.id != note.id) continue;
-      if (lyricLine != null && timeline.lyricLineOf(event) != lyricLine) {
-        continue;
-      }
-      if (event.start <= near && near < event.end) return event.start;
-      if (best == null || (event.start - near).abs() < (best - near).abs()) {
-        best = event.start;
-      }
-    }
-    return best;
-  }
 }
 
 class _Fonts {
@@ -101,16 +88,3 @@ class _Fonts {
   );
   late final mark = digit.copyWith(fontSize: em * .7);
 }
-
-TextPainter _textPainter(
-  String value,
-  TextStyle style,
-  double width, {
-  bool ellipsis = false,
-}) => TextPainter(
-  text: TextSpan(text: value, style: style),
-  textDirection: TextDirection.ltr,
-  textAlign: TextAlign.center,
-  maxLines: ellipsis ? 1 : null,
-  ellipsis: ellipsis ? '…' : null,
-)..layout(maxWidth: width);

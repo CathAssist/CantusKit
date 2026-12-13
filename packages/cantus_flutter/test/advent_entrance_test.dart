@@ -4,7 +4,7 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Independently transcribed from the two reference PDFs. A caret or comma
+// Independently transcribed from the two numbered PDFs. A caret or comma
 // represents an octave dot. Each underscore is one reduction line.
 const _printed = [
   [
@@ -57,6 +57,72 @@ const _printed = [
   ],
 ];
 
+// Transcribed from the three staff PDF pages (bars 1–4, 5–7 and 8–10).
+// Half-spaces from the bottom line, r = rest, h = half, e = beamed eighth,
+// f = flagged eighth, no suffix = quarter. Only printed signs are listed.
+const _staff = [
+  [
+    'r r r 1e 2e',
+    '3 3 5 3e 5e',
+    '6 3h r',
+    '5 6 8 7e 6e',
+    '5 6 5h',
+    'r 6 8 7',
+    '6h. r',
+    '5e 6e 3 2 1e 2e',
+    '3h -1h',
+    '-1h. r',
+  ],
+  [
+    'r r r 1e 1e',
+    '1 1 0 0e 0e',
+    '-1e 0e 1 0e -1e -2e -1e',
+    '0 2 3 2e 1e',
+    '0 -1 2h',
+    '1h 1e 2e 3',
+    '3e 2e 3e 4e 3e 2e 1',
+    '1f 2 1 0f -1',
+    '-1e -1e ♯-2 -4 -3',
+    '-4h. r',
+  ],
+  [
+    'r r r 6e 6e',
+    '5 5. 5e 5e 5e',
+    '3e 5e 6e 3e 5h',
+    '5e 3e ♮4e 2e 5 2e 2e',
+    '3e 2e 3e ♮4e 5 ♭4',
+    '3e 2e 3. 4e ♯5e 3e',
+    '6h. 3e ♮4e',
+    '5 5 ♭4 6e 6e',
+    '7 3e 2e 1 2',
+    '1h. r',
+  ],
+  [
+    'r r r r',
+    '1e 1e 1e 2e 3 2e 2e',
+    '1h. 0e -1e',
+    '-2 -4 -6e -5e -4e ♮-3e',
+    '-2 2e 1e 0e -2e -1e 0e',
+    '1. 0f -1 2',
+    '1. 2f 1e 0e -1',
+    '0 1 2 4e 4e',
+    '3 -4 -1h',
+    '-1h. r',
+  ],
+];
+
+String _staffToken(StaffHit hit) {
+  final s = hit.symbol!;
+  final sign = const {-1: '♭', 0: '♮', 1: '♯'}[s.accidental] ?? '';
+  final value = switch (s.type) {
+    'half' => 'h',
+    'eighth' => s.beamed ? 'e' : 'f',
+    'quarter' => '',
+    _ => throw StateError('Unexpected duration ${s.type}'),
+  };
+  return '$sign${s.step ?? 'r'}$value${'.' * s.dots}';
+}
+
 const _verses = [
   '我们来到上主的圣殿围绕天父的祭坛欢欣歌唱期待救恩的来临',
   '我们信赖上主的诺言从这黑暗的深渊抬头仰望等候上主的救援',
@@ -77,6 +143,41 @@ void main() {
   final lead = score.voices.first;
 
   for (final solo in [true, false]) {
+    test(
+      '${solo ? 'Melody' : 'Choir'} matches the staff PDF and all verses',
+      () {
+        for (final width in [288.0, 358.0, 740.0, 944.0]) {
+          final layout = StaffLayout(
+            score,
+            width: width,
+            voices: solo ? {lead} : null,
+          );
+          expect(layout.voices, hasLength(solo ? 1 : 4));
+          final hits = layout.systems.expand((s) => s.hits);
+          for (final (i, voice) in layout.voices.indexed) {
+            final row = hits.where((h) => h.note.voice == voice);
+            for (final (m, expected) in _staff[i].indexed) {
+              final notes = row.where(
+                (h) => h.measure == m && h.symbol != null,
+              );
+              expect(
+                notes.map(_staffToken).join(' '),
+                expected,
+                reason: '$voice in measure ${m + 1} at width $width',
+              );
+            }
+            for (final (j, verse) in _verses.indexed) {
+              final words = row.where((h) => h.lyricLine == '${j + 1}');
+              expect(
+                words.map((h) => h.note.lyrics[h.lyricLine]!.text).join(),
+                verse,
+              );
+            }
+          }
+        }
+      },
+    );
+
     test(
       '${solo ? 'Melody' : 'Choir'} matches all printed measures and verses at different widths',
       () {

@@ -1,0 +1,260 @@
+import 'dart:math' as math;
+
+import 'package:cantus_core/cantus_core.dart';
+import 'package:flutter/widgets.dart';
+
+List<Voice> visibleVoices(Score score, Set<Voice>? selection) {
+  final visible = score.voices
+      .where((v) => selection == null || selection.contains(v))
+      .toList();
+  if (selection != null && visible.length != selection.length) {
+    throw ArgumentError('Unknown voice');
+  }
+  return List.unmodifiable(visible);
+}
+
+String voiceName(Score score, List<Voice> voices, Voice v) {
+  final part = score.parts[v.part];
+  var name = part?.abbreviation ?? part?.name ?? v.part;
+  if (voices.any((a) => a != v && a.part == v.part)) {
+    final multi = voices.any((a) => a.part == v.part && a.staff != v.staff);
+    name += multi ? ' ${v.staff}.${v.voice}' : ' ${v.voice}';
+  }
+  return name;
+}
+
+/// Column widths are expressed in the caller's units (pixels or staff spaces).
+abstract class ScoreColumn {
+  ScoreColumn(this.measure, this.tick);
+  final int measure;
+  final int tick;
+  late int index;
+  late double left, right, weight;
+  double get minimum => left + right;
+}
+
+class BarPiece<C extends ScoreColumn> {
+  BarPiece(
+    this.columns,
+    this.startBar,
+    this.endBar,
+    this.prefix,
+    this.pad,
+    double naturalUnit,
+  ) {
+    var min = prefix + 2 * pad;
+    var ideal = min;
+    for (final col in columns) {
+      min += col.minimum;
+      ideal += math.max(col.minimum, col.weight * naturalUnit);
+    }
+    minimum = min;
+    preferred = ideal;
+  }
+  final List<C> columns;
+  final bool startBar, endBar;
+  final double prefix, pad;
+  late final double minimum, preferred;
+  int get measure => columns.first.measure;
+}
+
+/// Keep a whole measure whenever possible. Inside a long measure, break at
+/// a common beat group first. Never invent a barline at a forced wrap.
+Iterable<BarPiece<C>> splitBar<C extends ScoreColumn>(
+  List<C> columns, {
+  required double width,
+  required double pad,
+  required double naturalUnit,
+  required bool Function(int) isBeat,
+  double prefix = 0,
+  double? continuationWidth,
+}) sync* {
+  var start = 0;
+  while (start < columns.length) {
+    var inset = start == 0 ? prefix : 0.0;
+    final available = start == 0 ? width : continuationWidth ?? width;
+    var budget = available - inset - 2 * pad;
+    int end = start, beat = start;
+    while (end < columns.length && columns[end].minimum <= budget + .001) {
+      budget -= columns[end].minimum;
+      end++;
+      if (end < columns.length && isBeat(columns[end].tick)) beat = end;
+    }
+    if (end == start) {
+      inset = math.max(0, available - 2 * pad - columns[start].minimum);
+      end++;
+    } else if (end != columns.length && beat > start) {
+      end = beat;
+    }
+    yield BarPiece(
+      columns.sublist(start, end),
+      start == 0,
+      end == columns.length,
+      inset,
+      pad,
+      naturalUnit,
+    );
+    start = end;
+  }
+}
+
+/// Minimize crowding and uneven lines, reserving the actual leading
+/// signatures for each possible line break.
+List<int> systemBreaks<C extends ScoreColumn>(
+  List<BarPiece<C>> pieces,
+  double width, {
+  double Function(BarPiece<C>)? inset,
+  bool Function(BarPiece<C>)? newLine,
+}) {
+  final n = pieces.length;
+  final next = List.filled(n, n);
+  final cost = List.filled(n + 1, double.infinity)..last = 0;
+  for (int i = n - 1; i >= 0; i--) {
+    final space = width - (inset?.call(pieces[i]) ?? 0);
+    double used = 0, natural = 0;
+    for (int j = i; j < n; j++) {
+      used += pieces[j].minimum;
+      if (j > i &&
+          (used > space + .001 || (newLine?.call(pieces[j]) ?? false))) {
+        break;
+      }
+      natural += pieces[j].preferred;
+      final delta = (natural - space) / space;
+      final value =
+          cost[j + 1] + delta * delta * (delta > 0 ? 1.25 : 1.0) + .15;
+      if (value < cost[i]) {
+        next[i] = j + 1;
+        cost[i] = value;
+      }
+    }
+  }
+  return next;
+}
+
+/// Share the same horizontal grid across all voices. A longer duration
+/// receives more of the space left after allocating glyph and lyric widths.
+class SystemGrid {
+  final x = <int, double>{};
+  final starts = <int, double>{};
+  late final double right;
+  SystemGrid(
+    List<BarPiece> group,
+    double start,
+    double width, {
+    double lead = .5,
+  }) {
+    final minimum = group.fold<double>(0, (sum, p) => sum + p.minimum);
+    final weight = group
+        .expand((p) => p.columns)
+        .fold<double>(0, (sum, c) => sum + c.weight);
+    final extra = math.max(0.0, width - minimum) / weight;
+    var cursor = start;
+    for (final p in group) {
+      starts[p.measure] = cursor;
+      cursor += p.pad + p.prefix;
+      for (final c in p.columns) {
+        final slack = extra * c.weight;
+        x[c.index] = cursor + c.left + slack * lead;
+        cursor += c.minimum + slack;
+      }
+      cursor += p.pad;
+    }
+    right = cursor;
+  }
+}
+
+typedef LyricLane = (String, int);
+
+/// Verse rows follow source order. Chord tones at the same tick may have
+/// different words for the same verse, so they need separate lanes.
+class LyricRows {
+  final heights = <LyricLane, double>{};
+  final words =
+      <({ScoreNote note, ScoreColumn column, LyricLane lane, Size size})>[];
+  void add(
+    ScoreColumn column,
+    Iterable<ScoreNote> notes,
+    Size Function(String) measure,
+  ) {
+    final counts = <String, int>{};
+    for (final n in notes) {
+      if (n.start != column.tick) continue;
+      for (final l in n.lyrics.entries) {
+        if (l.value.text.isEmpty) continue;
+        final size = measure(l.value.text);
+        final index = counts[l.key] ?? 0;
+        counts[l.key] = index + 1;
+        final lane = (l.key, index);
+        heights[lane] = math.max(heights[lane] ?? 0, size.height);
+        words.add((note: n, column: column, lane: lane, size: size));
+      }
+    }
+  }
+
+  double place(Iterable<String> lines, double start, double gap) {
+    var end = start;
+    for (final line in lines) {
+      for (var index = 0; ; index++) {
+        final lane = (line, index);
+        final h = heights[lane];
+        if (h == null) break;
+        heights[lane] = end + h / 2;
+        end += h + gap;
+      }
+    }
+    return end;
+  }
+}
+
+int groupAt(int tick, int ppq, TimeSignature? time) {
+  if (time == null) return tick ~/ ppq * ppq;
+  final unit = 4 * ppq ~/ time.beatType;
+  final bar = unit * time.beats;
+  var start = tick ~/ bar * bar;
+  for (final group in time.groups) {
+    if (tick < start + unit * group) break;
+    start += group * unit;
+  }
+  return start;
+}
+
+/// Cache measurements for one reflow, in pixels or staff spaces.
+class ScoreTextMetrics {
+  ScoreTextMetrics([this.unit = 1]);
+  final double unit;
+  final _sizes = <(String, TextStyle, double), Size>{};
+
+  Size call(String text, TextStyle style, [double limit = double.infinity]) =>
+      _sizes.putIfAbsent((text, style, limit), () {
+        final painter = scoreTextPainter(text, style, limit * unit);
+        final size = painter.size / unit;
+        painter.dispose();
+        return size;
+      });
+}
+
+TextPainter scoreTextPainter(
+  String value,
+  TextStyle style,
+  double width, {
+  bool ellipsis = false,
+}) => TextPainter(
+  text: TextSpan(text: value, style: style),
+  textDirection: TextDirection.ltr,
+  textAlign: TextAlign.center,
+  maxLines: ellipsis ? 1 : null,
+  ellipsis: ellipsis ? '…' : null,
+)..layout(maxWidth: width);
+
+void paintScoreText(
+  Canvas canvas,
+  Offset center,
+  String text,
+  TextStyle style,
+  double width, {
+  bool ellipsis = false,
+}) {
+  final painter = scoreTextPainter(text, style, width, ellipsis: ellipsis);
+  painter.paint(canvas, center - painter.size.center(Offset.zero));
+  painter.dispose();
+}

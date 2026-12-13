@@ -21,7 +21,7 @@ class JianpuSystemPainter extends CustomPainter {
     }
 
     for (final label in system._labels) {
-      _center(
+      paintScoreText(
         canvas,
         label.center,
         label.text,
@@ -106,7 +106,7 @@ class JianpuSystemPainter extends CustomPainter {
         final mid = (a + b) / 2;
         path.lineTo(mid - gap, y - height);
         path.moveTo(mid + gap, y - height);
-        _center(
+        paintScoreText(
           canvas,
           Offset(mid, y - height),
           count,
@@ -135,25 +135,12 @@ class JianpuSystemPainter extends CustomPainter {
       system != oldDelegate.system;
 }
 
-void _center(
-  Canvas canvas,
-  Offset center,
-  String text,
-  TextStyle style,
-  double width, {
-  bool ellipsis = false,
-}) {
-  final painter = _textPainter(text, style, width, ellipsis: ellipsis);
-  painter.paint(canvas, center - painter.size.center(Offset.zero));
-  painter.dispose();
-}
-
 void _paintHit(Canvas canvas, _Fonts fonts, JianpuHit hit, [Color? color]) {
   final em = fonts.em;
   final c = hit.rect.center;
   final s = hit.symbol;
   if (s == null) {
-    _center(
+    paintScoreText(
       canvas,
       c,
       hit.note.lyrics[hit.lyricLine]!.text,
@@ -170,7 +157,7 @@ void _paintHit(Canvas canvas, _Fonts fonts, JianpuHit hit, [Color? color]) {
     );
     return;
   }
-  _center(
+  paintScoreText(
     canvas,
     c,
     s.digit,
@@ -247,40 +234,17 @@ void _accidental(
   canvas.restore();
 }
 
-class _PlayingPainter extends CustomPainter {
-  _PlayingPainter(this.system, this.timeline, this.position)
-    : super(repaint: position);
-  final JianpuSystem system;
-  final Timeline timeline;
-  final ValueListenable<Duration> position;
+class _PlayingPainter extends PlayingPainter<JianpuHit, JianpuSystem> {
+  _PlayingPainter(super.system, super.timeline, super.position);
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final active = timeline.activeAt(position.value);
-    final ids = {for (final e in active) e.note.id};
-    final words = {
-      for (final e in active) (e.lyricSourceId, timeline.lyricLineOf(e)),
-    };
+  void paintHit(Canvas canvas, JianpuHit hit) {
     final fonts = system._fonts;
     final color = fonts.style.highlight;
-    final wash = Paint()..color = color.withValues(alpha: .12);
-    for (final hit in system.hits) {
-      if (hit.symbol == null
-          ? !words.contains((hit.note.id, hit.lyricLine))
-          : !ids.contains(hit.note.id)) {
-        continue;
-      }
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(hit.rect, Radius.circular(fonts.em * .16)),
-        wash,
-      );
-      _paintHit(canvas, fonts, hit, color);
-    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(hit.rect, Radius.circular(fonts.em * .16)),
+      Paint()..color = color.withValues(alpha: .12),
+    );
+    _paintHit(canvas, fonts, hit, color);
   }
-
-  @override
-  bool shouldRepaint(_PlayingPainter oldDelegate) =>
-      oldDelegate.system != system ||
-      oldDelegate.timeline != timeline ||
-      oldDelegate.position != position;
 }

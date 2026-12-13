@@ -22,23 +22,49 @@ void main() {
     plan: PerformancePlan.verses(score, ['1', '2', '3']),
   );
 
-  testWidgets('Chinese headers distinguish lyrics and music in source order', (
+  testWidgets(
+    'Chinese credits use a left-aligned block with words above music',
+    (tester) async {
+      for (final (locale, credits) in [
+        (const Locale('zh'), '作词：孙静潜\n作曲：李振邦'),
+        (const Locale('zh', 'TW'), '作詞：孙静潜\n作曲：李振邦'),
+        (const Locale('en'), '孙静潜\n李振邦'),
+      ]) {
+        await tester.pumpWidget(
+          Localizations(
+            locale: locale,
+            delegates: const [DefaultWidgetsLocalizations.delegate],
+            child: JianpuView(score: score),
+          ),
+        );
+        final block = find.text(credits);
+        expect(block, findsOneWidget);
+        expect(tester.widget<Text>(block).textAlign, TextAlign.left);
+        expect(tester.getTopRight(block).dx, closeTo(800 - 16, .1));
+      }
+    },
+  );
+
+  testWidgets('staff credits align unequal names and normalize source labels', (
     tester,
   ) async {
-    for (final (locale, credits) in [
-      (const Locale('zh'), '孙静潜 词\n李振邦 曲'),
-      (const Locale('zh', 'TW'), '孙静潜 詞\n李振邦 曲'),
-      (const Locale('en'), '孙静潜\n李振邦'),
-    ]) {
-      await tester.pumpWidget(
-        Localizations(
-          locale: locale,
-          delegates: const [DefaultWidgetsLocalizations.delegate],
-          child: JianpuView(score: score),
-        ),
-      );
-      expect(find.text(credits), findsOneWidget);
-    }
+    final s = readMusicXml(
+      '''<score-partwise>
+      <identification><creator type="composer">李振邦 曲</creator>
+      <creator type="lyricist">作词：佚名</creator></identification>
+      <part id="P"><measure><attributes><divisions>1</divisions></attributes>
+      <note><rest/><duration>4</duration></note></measure></part></score-partwise>''',
+    );
+    await tester.pumpWidget(
+      Localizations(
+        locale: const Locale('zh'),
+        delegates: const [DefaultWidgetsLocalizations.delegate],
+        child: StaffView(score: s),
+      ),
+    );
+    final block = find.text('作词：佚名\n作曲：李振邦');
+    expect(tester.widget<Text>(block).textAlign, TextAlign.left);
+    expect(tester.getTopRight(block).dx, closeTo(800 - 16, .1));
   });
 
   testWidgets('an extended syllable highlights the right verse on each pass', (

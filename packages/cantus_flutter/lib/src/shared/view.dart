@@ -1,0 +1,256 @@
+import 'dart:math' as math;
+
+import 'package:cantus_core/cantus_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import 'system.dart';
+
+/// A single scroll/gesture implementation for measured score systems.
+abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
+    extends StatefulWidget {
+  const ScoreViewport({
+    super.key,
+    required this.score,
+    this.voices,
+    this.scale = 1,
+    this.onScaleChanged,
+    this.onTap,
+    this.timeline,
+    this.position,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+    this.scrollController,
+    this.showHeader = true,
+  }) : assert((timeline == null) == (position == null));
+
+  final Score score;
+  final Set<Voice>? voices;
+  final double scale;
+  final ValueChanged<double>? onScaleChanged;
+  final ValueChanged<H>? onTap;
+  final Timeline? timeline;
+  final ValueListenable<Duration>? position;
+  final EdgeInsets padding;
+  final ScrollController? scrollController;
+  final bool showHeader;
+
+  Object get layoutOptions;
+  List<S> buildSystems(double width, Set<Voice>? voices);
+  Widget header(double width);
+  CustomPainter painter(S system);
+  CustomPainter highlight(
+    S system,
+    Timeline timeline,
+    ValueListenable<Duration> position,
+  );
+
+  @override
+  State<ScoreViewport<H, S>> createState() => _ViewportState<H, S>();
+}
+
+class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
+    extends State<ScoreViewport<H, S>> {
+  List<S>? _cached;
+  final _ownScroll = ScrollController();
+  ScrollController get _scroll => widget.scrollController ?? _ownScroll;
+  final _heading = GlobalKey();
+  double _top = 0;
+
+  @override
+  void dispose() {
+    _ownScroll.dispose();
+    super.dispose();
+  }
+
+  // Keep the currently read measure on screen when width, zoom or the
+  // visible voices change. A split measure also needs the column tick.
+  ({int bar, int tick, double fraction})? _readingPosition() {
+    if (_cached == null || !_scroll.hasClients) return null;
+    var y = _scroll.offset - _top;
+    if (y <= 0) return null;
+    for (final row in _cached!) {
+      if (y < row.size.height) {
+        return (
+          bar: row.firstMeasure,
+          tick: row.firstTick,
+          fraction: y / row.size.height,
+        );
+      }
+      y -= row.size.height;
+    }
+    return null;
+  }
+
+  // On a notation switch, reveal the currently sung measure once. Subsequent
+  // clock updates only repaint the overlay and leave manual scrolling alone.
+  ({int bar, int tick, double fraction})? _playbackPosition() {
+    final timeline = widget.timeline;
+    final at = widget.position?.value;
+    if (timeline == null || at == null) return null;
+    final visit = timeline.visitAt(at);
+    // Time zero can be the beginning of a selected section far into the score.
+    if (visit == null || (at == Duration.zero && visit.measure == 0)) {
+      return null;
+    }
+    var tick = 0;
+    for (final event in timeline.activeAt(at)) {
+      if (_voices == null || _voices!.contains(event.note.voice)) {
+        tick = math.max(tick, event.note.start);
+      }
+    }
+    return (bar: visit.measure, tick: tick, fraction: 0.0);
+  }
+
+  void _restore(
+    List<S> layout,
+    ({int bar, int tick, double fraction})? anchor, {
+    required bool initial,
+  }) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _cached != layout || !_scroll.hasClients) return;
+      _top = _heading.currentContext?.size?.height ?? 0;
+      final target = initial ? _playbackPosition() : anchor;
+      if (target == null) return;
+      var y = _top;
+      for (final row in layout) {
+        if (row.lastMeasure > target.bar ||
+            (row.lastMeasure == target.bar && row.lastTick >= target.tick)) {
+          if (initial &&
+              y >= _scroll.offset &&
+              (row == layout.first ||
+                  y + row.size.height <=
+                      _scroll.offset + _scroll.position.viewportDimension)) {
+            return;
+          }
+          y += row.size.height * target.fraction;
+          _scroll.jumpTo(y.clamp(0.0, _scroll.position.maxScrollExtent));
+          return;
+        }
+        y += row.size.height;
+      }
+    });
+  }
+
+  double? _width;
+  Set<Voice>? _voices;
+  final _touches = <int, Offset>{};
+  double? _initialDistance;
+  double _initialScale = 1;
+  bool _suppressTap = false;
+
+  @override
+  void didUpdateWidget(ScoreViewport<H, S> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.score != widget.score ||
+        oldWidget.scrollController != widget.scrollController) {
+      _cached = null;
+    }
+    if (oldWidget.score != widget.score ||
+        oldWidget.layoutOptions != widget.layoutOptions ||
+        oldWidget.scale != widget.scale ||
+        oldWidget.padding != widget.padding ||
+        oldWidget.showHeader != widget.showHeader ||
+        !setEquals(_voices, widget.voices)) {
+      _width = null;
+    }
+  }
+
+  void _pointer(PointerEvent e) {
+    if (e is PointerUpEvent || e is PointerCancelEvent) {
+      _touches.remove(e.pointer);
+      _initialDistance = null;
+      return;
+    }
+    if (e is PointerDownEvent && _touches.isEmpty) _suppressTap = false;
+    _touches[e.pointer] = e.position;
+    if (_touches.length != 2) return;
+    // A short pinch can also qualify as a tap. Keep both releases suppressed
+    // until the next gesture starts, even across different systems.
+    _suppressTap = true;
+    if (widget.onScaleChanged == null) return;
+    final distance = (_touches.values.first - _touches.values.last).distance;
+    if (_initialDistance == null) {
+      _initialScale = widget.scale;
+      _initialDistance = math.max(distance, 1);
+    } else {
+      widget.onScaleChanged!(
+        (_initialScale * distance / _initialDistance!).clamp(.65, 2.5),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth - widget.padding.horizontal;
+      if (width <= 0) return const SizedBox.shrink();
+      if (_width != width || _cached == null) {
+        final initial = _cached == null;
+        final anchor = _readingPosition();
+        _width = width;
+        _voices = widget.voices?.toSet();
+        _cached = widget.buildSystems(width, _voices);
+        _restore(_cached!, anchor, initial: initial);
+      }
+      final layout = _cached!;
+      if (layout.isEmpty) return const SizedBox.shrink();
+      final padding = widget.padding;
+      return Listener(
+        onPointerDown: _pointer,
+        onPointerMove: _pointer,
+        onPointerUp: _pointer,
+        onPointerCancel: _pointer,
+        child: CustomScrollView(
+          controller: _scroll,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                key: _heading,
+                padding: padding.copyWith(bottom: 0),
+                child: widget.showHeader
+                    ? widget.header(width)
+                    : const SizedBox.shrink(),
+              ),
+            ),
+            SliverPadding(
+              padding: padding.copyWith(top: 0),
+              sliver: SliverVariedExtentList.builder(
+                itemCount: layout.length,
+                itemExtentBuilder: (i, _) =>
+                    i < layout.length ? layout[i].size.height : null,
+                itemBuilder: (context, i) => _system(layout[i]),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _system(S system) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTapUp: widget.onTap == null
+        ? null
+        : (e) {
+            if (_suppressTap) return;
+            final hit = system.hitTest(e.localPosition);
+            if (hit != null) widget.onTap!(hit);
+          },
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(child: CustomPaint(painter: widget.painter(system))),
+        if (widget.position != null)
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: widget.highlight(
+                system,
+                widget.timeline!,
+                widget.position!,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}

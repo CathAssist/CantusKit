@@ -27,6 +27,7 @@ Future<void> _load(String family, String path) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  const staff = bool.fromEnvironment('STAFF');
   final score = readMusicXml(
     File('../../testdata/advent-entrance/将临期进堂咏和声.musicxml').readAsStringSync(),
   );
@@ -34,16 +35,22 @@ void main() {
     Directory(_out).createSync(recursive: true);
     await _load('Numbers', _digits);
     await _load('Lyrics', _chinese);
+    if (staff) {
+      await _load(
+        'packages/cantus_flutter/Bravura',
+        'assets/bravura/Bravura.otf',
+      );
+    }
   });
 
-  const separate = bool.fromEnvironment('PER_VOICE');
+  const separate = !staff && bool.fromEnvironment('PER_VOICE');
   for (final width in [390.0, 820.0, 1024.0]) {
     for (final solo in [true, false]) {
       if (separate && solo) continue;
       final arrangement = separate
           ? 'choir-separate'
           : (solo ? 'melody' : 'choir');
-      final name = '$arrangement-${width.toInt()}';
+      final name = '${staff ? 'staff-' : ''}$arrangement-${width.toInt()}';
       testWidgets(name, (tester) async {
         final voices = solo ? {score.voices.first} : null;
         const style = JianpuStyle(noteFamily: 'Numbers', lyricFamily: 'Lyrics');
@@ -67,33 +74,59 @@ void main() {
               key: key,
               child: ColoredBox(
                 color: const Color(0xffffffff),
-                child: JianpuView(
-                  score: score,
-                  voices: voices,
-                  lyricMode: separate
-                      ? JianpuLyricMode.perVoice
-                      : JianpuLyricMode.shared,
-                  timeline: timeline,
-                  position: position,
-                  style: style,
-                  padding: padding,
-                  scrollController: scroll,
-                ),
+                child: staff
+                    ? StaffView(
+                        score: score,
+                        voices: voices,
+                        timeline: timeline,
+                        position: position,
+                        padding: padding,
+                        style: const StaffStyle(
+                          noteFamily: 'Numbers',
+                          lyricFamily: 'Lyrics',
+                        ),
+                        scrollController: scroll,
+                      )
+                    : JianpuView(
+                        score: score,
+                        voices: voices,
+                        lyricMode: separate
+                            ? JianpuLyricMode.perVoice
+                            : JianpuLyricMode.shared,
+                        timeline: timeline,
+                        position: position,
+                        style: style,
+                        padding: padding,
+                        scrollController: scroll,
+                      ),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
         final rows = find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is JianpuSystemPainter,
+          (w) =>
+              w is CustomPaint &&
+              (w.painter is JianpuSystemPainter ||
+                  w.painter is StaffSystemPainter),
         );
         final height = (tester.getBottomRight(rows.last).dy + padding.bottom)
             .ceilToDouble();
         final ranges = tester
             .widgetList<CustomPaint>(rows)
             .map((w) {
-              final row = (w.painter! as JianpuSystemPainter).system;
-              return '${row.firstMeasure + 1}-${row.lastMeasure + 1}';
+              final (first, last) = switch (w.painter!) {
+                StaffSystemPainter(:final system) => (
+                  system.firstMeasure,
+                  system.lastMeasure,
+                ),
+                JianpuSystemPainter(:final system) => (
+                  system.firstMeasure,
+                  system.lastMeasure,
+                ),
+                _ => throw StateError('Unexpected painter'),
+              };
+              return '${first + 1}-${last + 1}';
             })
             .join(', ');
         await tester.binding.setSurfaceSize(Size(width, height));
@@ -120,7 +153,7 @@ void main() {
         }
 
         await save(name);
-        if (width == 390 && !solo) {
+        if (width == 390 && (!solo || staff)) {
           await tester.binding.setSurfaceSize(const Size(390, 844));
           await tester.pumpAndSettle();
           await save('$name-screen');

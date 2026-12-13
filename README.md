@@ -67,6 +67,12 @@ tests explicitly request `PerformancePlan.verses(score, ['1', '2'])`.
 102 MIDI attacks and the last two syllables. Each syllable stays highlighted
 across two notes, including the two separate F4 attacks at the end.
 
+[梦开始的地方](testdata/dream/) is a 33-bar melody in C major. The
+`test/dream_test.dart` suites check the songwriter credits, 108 MIDI attacks
+and lyric timing. In bar 2 the two 想 characters have separate lyric anchors.
+A tie across bars 24–25 keeps 徨 highlighted through both written notes
+with a single E4 attack.
+
 ## Flutter score views
 
 Add both local packages to the app's `pubspec.yaml`. These paths assume
@@ -226,6 +232,8 @@ flutter test --no-pub tool/render_father.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_father.dart
 flutter test --no-pub tool/render_alleluia.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_alleluia.dart
+flutter test --no-pub tool/render_dream.dart
+flutter test --no-pub --dart-define=STAFF=true tool/render_dream.dart
 ```
 
 ## Local accompaniment

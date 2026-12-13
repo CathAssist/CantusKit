@@ -8,16 +8,17 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 ## 架构与依赖
 
-先检查实际文件和测试。当前有纯 Dart 包 `packages/cantus_core` 和依赖它的 Flutter 简谱包 `packages/cantus_jianpu`，入口分别为 `lib/cantus_core.dart`、`lib/cantus_jianpu.dart`。确有独立依赖和复用需求时再拆包，避免空包。保留现有调用方式，核心不依赖 Flutter、状态管理框架或平台插件。
+先检查实际文件和测试。当前有纯 Dart 核心包 `packages/cantus_core` 和展示包 `packages/cantus_flutter`，入口分别为 `lib/cantus_core.dart`、`lib/cantus_flutter.dart`。展示包依赖核心包。第三阶段增加独立的 `cantus_playback`，同样依赖核心包。展示与播放由上层应用组合，核心不依赖 Flutter、状态管理框架或平台插件。
 
-| 目标模块 | 职责 |
+| 包 | 职责 |
 | --- | --- |
-| `cantus_core` | 书面乐谱、节奏和音高、声部选择、演唱路线、时间查询 |
-| `cantus_musicxml` | 用 `xml` 读取源谱、规范化 ID、校验和报告不支持的结构 |
-| `cantus_jianpu` | 首调转换、共享节拍和起音位置、简谱排版 |
-| `cantus_staff` | 五线谱排版适配、图形与源音符 ID 的映射 |
-| `cantus_playback` | 音符调度、分声部混音、可替换的本地合成器和音色库 |
-| `cantus_flutter` | 对外组件及控制器、绘制、点按、滚动与动态高亮 |
+| `cantus_core` | 用 `xml` 读取和校验 MusicXML、规范化 ID，管理书面乐谱、声部选择、演唱路线和时间查询 |
+| `cantus_flutter` | 乐谱排版、绘制、点按、缩放、滚动与动态高亮，当前支持首调数字简谱 |
+| `cantus_playback`（计划） | 音符调度、分声部混音、可替换的本地合成器和音色库 |
+
+`cantus_flutter` 按谱式组织内部实现。简谱放在 `lib/src/jianpu/`，由 `lib/cantus_flutter.dart` 导出。应用、测试和预览工具统一导入 `package:cantus_flutter/cantus_flutter.dart`。后续在同一包内实现五线谱和纯歌词视图，出现实际复用需求时再提取公共布局或交互逻辑。
+
+重构时保持公开接口兼容。确有独立依赖和复用需求时再拆包，避免预建空模块。
 
 解析一次得到书面乐谱 `Score`。简谱与五线谱分别排版，通过源音符 ID 关联演奏事件。`PerformancePlan` 指定实际演唱顺序，`Timeline` 为歌词、高亮和未来的音频调度提供同一时间基准。改变字号、横竖屏、谱式或可见声部只更新排版。静音、独奏和音量只改变混音。跟唱声部独立选择，切换上述状态保持播放位置。
 
@@ -27,8 +28,8 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 1. **纯 Dart 核心**。补齐乐谱、乐器、谱表、节拍和记谱信息。完善 MusicXML 解析、诊断、变速和反复。支持按声部独立控制显示、混音和跟唱，按小节区间编排选段、固定副歌及前后奏。用样谱和边界测试验证时间与歌词。
 2. **数字简谱**。用 Flutter 实现多声部对齐、自动换行、缩放和点击定位。验证窄屏、长歌词、和弦、调号与复拍子。
-3. **本地伴奏及同步**。从统一时间轴调度音符，接入本地音色库和音频时钟，支持播放、暂停、定位、倍速、移调及混音。检查跨小节延音、歌词高亮、静音和真机延迟。
-4. **五线谱**。优先验证 Verovio 适配，评估目标平台、包体、许可、中文延唱线和重排后的音符定位。切换谱式不重新开始演唱。桌面试排不代表 Flutter 已接入。
+3. **本地伴奏及同步**。在 `cantus_playback` 中从统一时间轴调度音符，接入本地音色库和音频时钟，支持播放、暂停、定位、倍速、移调及混音。检查跨小节延音、歌词高亮、静音和真机延迟。
+4. **五线谱**。在 `cantus_flutter` 中增加五线谱展示。优先验证 Verovio 适配，评估目标平台、包体、许可、中文延唱线和重排后的音符定位。切换谱式不重新开始演唱。桌面试排不代表 Flutter 已接入。
 5. **性能与交付**。验证长谱、内存、离线资源和各平台打包。用多段歌词、四部人声加管风琴的曲目验收播放中切换谱式及声部、单独听伴奏、歌词同步。
 
 ## MusicXML 和模型
@@ -83,7 +84,7 @@ dart run example/main.dart
 从仓库根目录验证 Flutter 简谱。预览命令默认使用 macOS 本机字体，其他平台可用 `--dart-define=DIGITS=...` 和 `--dart-define=CJK=...` 指定字体文件。
 
 ```sh
-cd packages/cantus_jianpu
+cd packages/cantus_flutter
 flutter pub get
 dart format --output=none --set-exit-if-changed lib test tool
 flutter analyze --no-pub
@@ -92,4 +93,4 @@ flutter test --no-pub tool/render_advent.dart
 flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
 ```
 
-[将临期进堂咏](testdata/advent-entrance/) 是项目方提供的真实回归样谱。单声部和四声部共用同一份 MusicXML。核心包与两份 MIDI 逐音比对。简谱包的回归测试使用从 PDF 人工核对的逐小节记谱及歌词。修改排版后查看 `build/previews/` 内的真实 Flutter 渲染，检查窄屏、宽屏、跨行连线和错拍歌词。参考 PDF 的分页与换行不作为屏幕排版约束。保留原始文件，MIDI、PDF 只用于验证。
+[将临期进堂咏](testdata/advent-entrance/) 是项目方提供的真实回归样谱。单声部和四声部共用同一份 MusicXML。核心包与两份 MIDI 逐音比对。展示包的简谱回归测试使用从 PDF 人工核对的逐小节记谱及歌词。修改排版后查看 `packages/cantus_flutter/build/previews/` 内的真实 Flutter 渲染，检查窄屏、宽屏、跨行连线和错拍歌词。参考 PDF 的分页与换行不作为屏幕排版约束。保留原始文件，MIDI、PDF 只用于验证。

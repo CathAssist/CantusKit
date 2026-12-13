@@ -1,4 +1,4 @@
-part of '../cantus_jianpu.dart';
+part of 'jianpu.dart';
 
 /// How written lyrics are assigned to a group of staves.
 enum JianpuLyricMode {

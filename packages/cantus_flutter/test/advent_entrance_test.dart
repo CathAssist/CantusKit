@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:cantus_core/cantus_core.dart';
-import 'package:cantus_jianpu/cantus_jianpu.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Independently transcribed from the two reference PDFs. A caret or comma

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:cantus_core/cantus_core.dart';
-import 'package:cantus_jianpu/cantus_jianpu.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

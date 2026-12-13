@@ -1,4 +1,4 @@
-part of '../cantus_jianpu.dart';
+part of 'jianpu.dart';
 
 typedef _Segment = ({double x, double end, double y});
 typedef _Arc = ({_Segment line, bool left, bool right, String? count});

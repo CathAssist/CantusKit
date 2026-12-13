@@ -21,14 +21,14 @@
 
 单声部取 `P1`。四声部默认分开排词，`P1` 在第 1 小节第 4 拍进入，`P4` 在第 2 小节第 1 拍进入。跟唱模式可把三段歌词放在整组音符下，只按所选声部的拍点显示。两种模式都保留原始歌词。屏幕宽度和字号决定换行位置。
 
-简谱包的 `test/advent_entrance_test.dart` 逐小节比对参考 PDF 的数字、休止、八度、变音、附点、减时线、延音横线和三段歌词。连线形状、换行和多声部对齐另做视觉检查。第 6 至 7 小节 `P2` 的外层连线缺少对应的 XML 起点，保留标记配对的内层连线。
+展示包的[简谱回归测试](../../packages/cantus_flutter/test/advent_entrance_test.dart)逐小节比对参考 PDF 的数字、休止、八度、变音、附点、减时线、延音横线和三段歌词。连线形状、换行和多声部对齐另做视觉检查。第 6 至 7 小节 `P2` 的外层连线缺少对应的 XML 起点，保留标记配对的内层连线。
 
 在仓库根目录运行以下命令，依次检查两份 MIDI、简谱和真实绘制结果。预览脚本默认输出单声部和共享歌词版，添加 `PER_VOICE=true` 输出分声部歌词版。
 
 ```sh
 cd packages/cantus_core
 dart test test/advent_entrance_test.dart
-cd ../cantus_jianpu
+cd ../cantus_flutter
 flutter test test/advent_entrance_test.dart
 flutter test tool/render_advent.dart
 flutter test --dart-define=PER_VOICE=true tool/render_advent.dart

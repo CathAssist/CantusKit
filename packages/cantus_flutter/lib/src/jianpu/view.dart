@@ -1,4 +1,4 @@
-part of '../cantus_jianpu.dart';
+part of 'jianpu.dart';
 
 /// Vertically scrolling, responsive numbered score. Pass [scale] from the
 /// host, and optionally update it from [onScaleChanged] for pinch-to-zoom.

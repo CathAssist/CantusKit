@@ -1,4 +1,4 @@
-part of '../cantus_jianpu.dart';
+part of 'jianpu.dart';
 
 /// Paint one measured group. Consumers with a custom scroll view can reuse
 /// the same system and hit testing as [JianpuView].

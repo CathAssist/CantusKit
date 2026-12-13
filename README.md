@@ -4,12 +4,25 @@
 
 CantusKit is a client-side score engine for Flutter.
 [cantus_core](packages/cantus_core) reads MusicXML and builds a performance
-timeline in pure Dart. [cantus_jianpu](packages/cantus_jianpu) renders
-responsive numbered notation and lyrics in Flutter.
+timeline in pure Dart. [cantus_flutter](packages/cantus_flutter) uses that
+score and timeline to display responsive numbered notation and lyrics.
 
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
 当前支持选声部、选段、反复、变速、简谱自适应排版、双指缩放、点击定位和歌词高亮。
 五线谱绘制、平台音频和伴奏合成留在后续阶段。
+
+## Package structure
+
+- `cantus_core` owns MusicXML parsing, score data, voice selection and
+  performance timing. It runs independently of Flutter.
+- `cantus_flutter` groups views by notation. The [numbered notation module](packages/cantus_flutter/lib/src/jianpu/)
+  contains layout, painting, gestures and highlighting. The package
+  [entry point](packages/cantus_flutter/lib/cantus_flutter.dart) exports
+  the public `Jianpu*` types. Staff notation and a lyrics-only view are
+  planned for this package.
+- A separate `cantus_playback` package is planned for synthesis and mixing.
+  It will consume the same core timeline. The host app will connect the
+  playback clock to the view.
 
 ## Try it locally
 
@@ -44,9 +57,26 @@ read the MIDI files.
 
 ## Flutter numbered notation
 
-Add both local packages to a Flutter app. Import `package:cantus_core/cantus_core.dart`
-and `package:cantus_jianpu/cantus_jianpu.dart`. Create the controller once per
-score and performance plan. Use this widget inside a bounded viewport.
+Add both local packages to the app's `pubspec.yaml`. These paths assume
+the app and CantusKit are sibling directories.
+
+```yaml
+dependencies:
+  cantus_core:
+    path: ../CantusKit/packages/cantus_core
+  cantus_flutter:
+    path: ../CantusKit/packages/cantus_flutter
+```
+
+Run `flutter pub get` in the app and import the two public libraries.
+
+```dart
+import 'package:cantus_core/cantus_core.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
+```
+
+Create the controller once per score and performance plan. Use this widget
+inside a bounded viewport.
 
 ```dart
 // In a State with a CantusController, a ValueNotifier<Duration> named
@@ -91,12 +121,12 @@ and position are optional for static reading.
   spelling and complete MusicXML engraving are outside this version.
 
 Run from the repository root to test and render the sample at 390, 820 and
-1024 logical pixels. PNGs go to `packages/cantus_jianpu/build/previews/`.
+1024 logical pixels. PNGs go to `packages/cantus_flutter/build/previews/`.
 The export tool uses macOS fonts by default. Pass font paths with
 `--dart-define=DIGITS=...` and `--dart-define=CJK=...` on other systems.
 
 ```sh
-cd packages/cantus_jianpu
+cd packages/cantus_flutter
 flutter pub get
 dart format --output=none --set-exit-if-changed lib test tool
 flutter analyze --no-pub

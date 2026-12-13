@@ -7,11 +7,11 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-part 'src/notation.dart';
-part 'src/layout.dart';
-part 'src/system.dart';
-part 'src/painter.dart';
-part 'src/view.dart';
+part 'notation.dart';
+part 'layout.dart';
+part 'system.dart';
+part 'painter.dart';
+part 'view.dart';
 
 /// Default sizes are logical pixels. The view's scale changes the notation
 /// size and reflows measures, keeping the screen width fixed.

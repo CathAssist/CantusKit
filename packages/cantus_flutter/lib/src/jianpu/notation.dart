@@ -1,4 +1,4 @@
-part of '../cantus_jianpu.dart';
+part of 'jianpu.dart';
 
 /// Octave dots are positive above the digit and negative below. A dash
 /// sustains a note for another quarter. Rests repeat zero instead.

@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -45,7 +46,10 @@ final class CantusRenderer {
   late final List<PlaybackNote> notes;
   late final int frameCount;
   late final int _release = (sampleRate * .34).round();
+  late final _tail = _releaseCurve(_release);
   final _latest = <int>[];
+  final _tones = _ToneCache();
+  bool _centered = true;
   final _boundaries = <int, Duration>{};
 
   CantusRenderer(
@@ -159,6 +163,7 @@ final class CantusRenderer {
       final start = frameAt(sound.attack.start);
       final end = frameAt(sound.end);
       if (start >= end) continue;
+      if (pan != 0) _centered = false;
       longest = math.max(longest, end + _release);
       _latest.add(longest);
       yield PlaybackNote._(
@@ -195,8 +200,7 @@ final class CantusRenderer {
       }
     }
 
-    final mono = Float64List(count);
-    final attack = sampleRate * .003;
+    Float64List? scratch;
     for (var index = lo; index < notes.length; index++) {
       final n = notes[index];
       if (n.startFrame >= start + count) break;
@@ -205,39 +209,133 @@ final class CantusRenderer {
       if (from >= to || n.velocity == 0) continue;
       final gain = controller.gain(n.voice) * n.velocity / 127 * .58;
       if (gain == 0) continue;
-      final len = to - from;
-      mono.fillRange(0, len, 0);
-      n._instrument.render(
-        Float64List.sublistView(mono, 0, len),
-        sampleRate,
-        n.hz,
-        from - n.startFrame,
-        n.velocity,
-      );
-      for (int i = 0; i < len; i++) {
-        final at = from + i;
-        var sample = mono[i] * gain;
-        if (at - n.startFrame < attack) sample *= (at - n.startFrame) / attack;
-        if (at >= n.endFrame) {
-          final t = 1 - (at - n.endFrame) / _release;
-          sample *= t * t * t * t;
+      final instrument = n._instrument;
+      if (instrument is Piano || instrument is PipeOrgan) {
+        // Only the built-in oscillators are known to be pure. Gain, pan,
+        // note duration and the room state are never part of a cached tone.
+        for (var at = from; at < to;) {
+          final offset = at - n.startFrame;
+          final first = offset % _ToneCache.frames;
+          final len = math.min(to - at, _ToneCache.frames - first);
+          final samples = _tones.page(n, sampleRate, offset - first);
+          _mix(result, samples, first, n, gain, start, at, len);
+          at += len;
         }
-        final j = (at - start) * 2;
-        result[j] += sample * n._left;
-        result[j + 1] += sample * n._right;
+      } else {
+        final len = to - from;
+        scratch ??= Float64List(count);
+        scratch.fillRange(0, len, 0);
+        instrument.render(
+          Float64List.sublistView(scratch, 0, len),
+          sampleRate,
+          n.hz,
+          from - n.startFrame,
+          n.velocity,
+        );
+        _mix(result, scratch, 0, n, gain, start, from, len);
+      }
+    }
+    if (_centered) {
+      // With no panning, accumulate once into the first half of the
+      // output. Expand backwards before applying the stereo reflections.
+      for (var i = count - 1; i >= 0; i--) {
+        result[i * 2 + 1] = result[i * 2] = result[i];
       }
     }
     room?.mix(result, ambience);
     // Preserve headroom when several voices meet in unison. Fade only
     // the last few milliseconds of scores that end on a sounding tone.
     final fade = sampleRate * .006;
-    for (int i = 0; i < count; i++) {
-      final gain =
-          masterGain * math.min(1.0, (frameCount - start - i - 1) / fade);
+    final edge = (frameCount - start - fade.ceil()).clamp(0, count);
+    for (var i = 0; i < edge * 2; i++) {
+      result[i] = _limit(result[i] * masterGain);
+    }
+    for (var i = edge; i < count; i++) {
+      final gain = masterGain * ((frameCount - start - i - 1) / fade);
       result[2 * i] = _limit(result[2 * i] * gain);
       result[2 * i + 1] = _limit(result[2 * i + 1] * gain);
     }
     return result;
+  }
+
+  static Float64List _releaseCurve(int count) {
+    final curve = Float64List(count);
+    for (var i = 0; i < count; i++) {
+      final t = 1 - i / count;
+      curve[i] = t * t * t * t;
+    }
+    return curve;
+  }
+
+  void _mix(
+    Float32List stereo,
+    Float64List mono,
+    int first,
+    PlaybackNote n,
+    double gain,
+    int start,
+    int from,
+    int len,
+  ) {
+    final attack = sampleRate * .003;
+    final offset = from - n.startFrame;
+    final release = n.endFrame - from;
+    final left = n._left, right = n._right;
+    final step = _centered ? 1 : 2;
+    var j = (from - start) * step;
+    final end = math.min(release, len);
+    var i = 0;
+    // A short note may have overlapping attack and release.
+    for (; i < len && i + offset < attack; i++, j += step) {
+      var x = mono[first + i] * gain * ((i + offset) / attack);
+      if (i >= release) x *= _tail[i - release];
+      stereo[j] += x * left;
+      if (step == 2) stereo[j + 1] += x * right;
+    }
+    if (step == 1) {
+      final level = gain * left;
+      for (; i < end; i++, j++) {
+        stereo[j] += mono[first + i] * level;
+      }
+      if (i == len) return;
+      final tail = _tail;
+      for (; i < len; i++, j++) {
+        stereo[j] += mono[first + i] * level * tail[i - release];
+      }
+    } else {
+      for (; i < len; i++, j += 2) {
+        var x = mono[first + i] * gain;
+        if (i >= release) x *= _tail[i - release];
+        stereo[j] += x * left;
+        stereo[j + 1] += x * right;
+      }
+    }
+  }
+}
+
+// Absolute offsets keep the oscillator phase independent of callback size
+// and seek history. Bound the sample storage to 16 MiB per renderer.
+final class _ToneCache {
+  static const frames = 1024;
+  static const capacity = (16 << 20) ~/ (frames * Float64List.bytesPerElement);
+  final _pages = <(bool, double, int, int), Float64List>{};
+  final _order = Queue<(bool, double, int, int)>();
+
+  Float64List page(PlaybackNote n, int rate, int offset) {
+    final piano = n._instrument is Piano;
+    final key = (piano, n.hz, piano ? n.velocity : 0, offset);
+    final hit = _pages[key];
+    if (hit != null) return hit;
+    final Float64List data;
+    if (_pages.length == capacity) {
+      data = _pages.remove(_order.removeFirst())!;
+      data.fillRange(0, frames, 0);
+    } else {
+      data = Float64List(frames);
+    }
+    n._instrument.render(data, rate, n.hz, offset, n.velocity);
+    _order.addLast(key);
+    return _pages[key] = data;
   }
 }
 
@@ -312,43 +410,117 @@ final class PcmReader {
 // Eight decorrelated reflections with damped, energy-preserving feedback.
 // Keep the delay state across blocks, never across a discontinuous seek.
 final class _Room {
-  final List<Float64List> _lines;
-  final _head = Int32List(8);
-  final _damped = Float64List(8);
-  _Room(int rate)
-    : _lines = [
-        for (final seconds in [
-          .0179,
-          .0217,
-          .0262,
-          .0293,
-          .0331,
-          .0377,
-          .0413,
-          .0439,
-        ])
-          Float64List((seconds * rate).round()),
-      ];
+  _Room(this.rate);
+  final int rate;
+  // A fresh reader cannot hear any reflection before the shortest delay.
+  // Save its input only once and allocate the network if playback continues.
+  Float64List? _initial;
+  int _filled = 0;
+  bool _started = false;
+  late final _head = Int32List(8);
+  late final _damped = Float64List(8);
+  late final _lines = [
+    for (final seconds in [
+      .0179,
+      .0217,
+      .0262,
+      .0293,
+      .0331,
+      .0377,
+      .0413,
+      .0439,
+    ])
+      Float64List((seconds * rate).round()),
+  ];
 
   void mix(Float32List stereo, double amount) {
-    for (int i = 0; i < stereo.length; i += 2) {
-      var sum = 0.0;
-      for (int k = 0; k < 8; k++) {
-        final sample = _lines[k][_head[k]];
-        _damped[k] += (sample - _damped[k]) * .67;
-        sum += _damped[k];
+    if (!_started) {
+      final frames = stereo.length ~/ 2;
+      final delay = (.0179 * rate).round();
+      if (_filled + frames <= delay) {
+        final buffer = _initial ??= Float64List(delay);
+        for (var i = 0; i < frames; i++) {
+          buffer[_filled + i] = (stereo[2 * i] + stereo[2 * i + 1]) * .5;
+        }
+        _filled += frames;
+        return;
       }
-      final input = (stereo[i] + stereo[i + 1]) * .5;
-      for (int k = 0; k < 8; k++) {
-        final line = _lines[k];
-        final at = _head[k];
-        line[at] = input + .76 * (_damped[k] - sum * .25);
-        _head[k] = at + 1 == line.length ? 0 : at + 1;
+      if (_initial != null) {
+        for (var k = 0; k < 8; k++) {
+          _lines[k].setRange(0, _filled, _initial!);
+          _head[k] = _filled == _lines[k].length ? 0 : _filled;
+        }
+        _initial = null;
       }
-      stereo[i] +=
-          amount * .36 * (_damped[0] + _damped[2] - _damped[4] + _damped[6]);
-      stereo[i + 1] +=
-          amount * .36 * (_damped[1] - _damped[3] + _damped[5] + _damped[7]);
+      _started = true;
     }
+    // Run to the next wrap of any delay. The eight taps stay in registers
+    // through the inner loop instead of indexing nested lists per sample.
+    final wet = amount * .36;
+    final head = _head, damped = _damped;
+    final l0 = _lines[0];
+    final l1 = _lines[1];
+    final l2 = _lines[2];
+    final l3 = _lines[3];
+    final l4 = _lines[4];
+    final l5 = _lines[5];
+    final l6 = _lines[6];
+    final l7 = _lines[7];
+    var d0 = damped[0];
+    var d1 = damped[1];
+    var d2 = damped[2];
+    var d3 = damped[3];
+    var d4 = damped[4];
+    var d5 = damped[5];
+    var d6 = damped[6];
+    var d7 = damped[7];
+    for (int i = 0; i < stereo.length;) {
+      var run = (stereo.length - i) ~/ 2;
+      for (var k = 0; k < 8; k++) {
+        run = math.min(run, _lines[k].length - head[k]);
+      }
+      final p0 = head[0];
+      final p1 = head[1];
+      final p2 = head[2];
+      final p3 = head[3];
+      final p4 = head[4];
+      final p5 = head[5];
+      final p6 = head[6];
+      final p7 = head[7];
+      for (var j = 0; j < run; j++, i += 2) {
+        d0 += (l0[p0 + j] - d0) * .67;
+        d1 += (l1[p1 + j] - d1) * .67;
+        d2 += (l2[p2 + j] - d2) * .67;
+        d3 += (l3[p3 + j] - d3) * .67;
+        d4 += (l4[p4 + j] - d4) * .67;
+        d5 += (l5[p5 + j] - d5) * .67;
+        d6 += (l6[p6 + j] - d6) * .67;
+        d7 += (l7[p7 + j] - d7) * .67;
+        final sum = (d0 + d1 + d2 + d3 + d4 + d5 + d6 + d7) * .25;
+        final input = (stereo[i] + stereo[i + 1]) * .5;
+        l0[p0 + j] = input + .76 * (d0 - sum);
+        l1[p1 + j] = input + .76 * (d1 - sum);
+        l2[p2 + j] = input + .76 * (d2 - sum);
+        l3[p3 + j] = input + .76 * (d3 - sum);
+        l4[p4 + j] = input + .76 * (d4 - sum);
+        l5[p5 + j] = input + .76 * (d5 - sum);
+        l6[p6 + j] = input + .76 * (d6 - sum);
+        l7[p7 + j] = input + .76 * (d7 - sum);
+        stereo[i] += wet * (d0 + d2 - d4 + d6);
+        stereo[i + 1] += wet * (d1 - d3 + d5 + d7);
+      }
+      for (var k = 0; k < 8; k++) {
+        final next = head[k] + run;
+        head[k] = next == _lines[k].length ? 0 : next;
+      }
+    }
+    damped[0] = d0;
+    damped[1] = d1;
+    damped[2] = d2;
+    damped[3] = d3;
+    damped[4] = d4;
+    damped[5] = d5;
+    damped[6] = d6;
+    damped[7] = d7;
   }
 }

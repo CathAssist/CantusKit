@@ -69,6 +69,73 @@ abstract class ScoreSystem<H extends ScoreHit> {
   }
 }
 
+// Share one selection across all mounted rows. A lyric can start on a
+// different row from its current note, so keep both kinds of source ID.
+class _Selection {
+  _Selection(Timeline timeline, List<Occurrence> events)
+    : notes = {for (final e in events) e.note.id},
+      words = {
+        for (final e in events)
+          if (e.lyricSourceId != null)
+            (e.lyricSourceId, timeline.lyricLineOf(e)),
+      };
+  final Set<String> notes;
+  final Set<(String?, String?)> words;
+}
+
+class HighlightClock extends ValueNotifier<Duration> {
+  HighlightClock(this.timeline, this.clock) : super(clock.value) {
+    _refresh(value);
+    clock.addListener(_update);
+  }
+
+  final Timeline timeline;
+  final ValueListenable<Duration> clock;
+  List<Occurrence>? _active;
+  _Selection? _selection;
+  _Selection get _current => _selection ??= _Selection(timeline, _active!);
+  late Duration _from;
+  Duration? _until;
+
+  void _update() {
+    final at = clock.value;
+    // No allocations or timeline queries before the next attack or release.
+    // A seek before the sampled interval always takes the full path.
+    if (at >= _from && (_until == null || at < _until!)) return;
+    _refresh(at);
+  }
+
+  void _refresh(Duration at) {
+    final active = timeline.activeAt(at);
+    final events = timeline.events;
+    var lo = 0, hi = events.length;
+    while (lo < hi) {
+      final mid = (lo + hi) ~/ 2;
+      if (events[mid].start <= at) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    var next = lo == events.length ? null : events[lo].start;
+    for (final e in active) {
+      if (next == null || e.end < next) next = e.end;
+    }
+    _from = at;
+    _until = next;
+    if (listEquals(_active, active)) return;
+    _active = active;
+    _selection = null;
+    value = at;
+  }
+
+  @override
+  void dispose() {
+    clock.removeListener(_update);
+    super.dispose();
+  }
+}
+
 abstract class PlayingPainter<H extends ScoreHit, S extends ScoreSystem<H>>
     extends CustomPainter {
   PlayingPainter(this.system, this.timeline, this.position)
@@ -79,16 +146,15 @@ abstract class PlayingPainter<H extends ScoreHit, S extends ScoreSystem<H>>
 
   @override
   void paint(Canvas canvas, Size size) {
-    final active = timeline.activeAt(position.value);
-    final ids = {for (final e in active) e.note.id};
-    final words = {
-      for (final e in active) (e.lyricSourceId, timeline.lyricLineOf(e)),
-    };
+    final clock = position;
+    final active = clock is HighlightClock && clock.timeline == timeline
+        ? clock._current
+        : _Selection(timeline, timeline.activeAt(clock.value));
     for (final hit in system.hits) {
       final line = hit.lyricLine;
       final selected = line == null
-          ? ids.contains(hit.note.id)
-          : words.contains((hit.note.id, line));
+          ? active.notes.contains(hit.note.id)
+          : active.words.contains((hit.note.id, line));
       if (selected) paintHit(canvas, hit);
     }
   }

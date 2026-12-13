@@ -1,0 +1,163 @@
+import 'package:cantus_core/cantus_core.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:cantus_flutter/src/shared/cache.dart';
+import 'package:cantus_flutter/src/shared/reflow.dart';
+import 'package:cantus_flutter/src/shared/system.dart' show HighlightClock;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Score _repeated({bool full = false}) {
+  // An unpaired stop has no visible output, but needs the full link pass.
+  final marks = full ? '<notations><slur type="stop"/></notations>' : '';
+  final xml = StringBuffer('<score-partwise><part id="P">');
+  for (var bar = 0; bar < 36; bar++) {
+    final fifths = (bar % 6 == 3) ? 1 : 0;
+    xml.write(
+      '''<measure number="M$bar">
+      <attributes><divisions>2</divisions><key><fifths>$fifths</fifths></key>
+      <time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+      <harmony><root><root-step>G</root-step></root><kind>major</kind></harmony>''',
+    );
+    for (var n = 0; n < 8; n++) {
+      final sharp = n == 0 && bar % 3 == 0 ? 1 : 0;
+      final word = bar % 6 == 2 ? 'long word' : 'a';
+      xml.write('''<note id="n${bar}_$n">
+        <pitch><step>F</step><alter>$sharp</alter><octave>4</octave></pitch>
+        <duration>1</duration><type>eighth</type>
+        ${n == 0 && bar == 0 ? marks : ''}
+        <lyric number="1"><text>$word</text></lyric>
+        <lyric number="2"><text>b</text></lyric></note>''');
+    }
+    xml.write('</measure>');
+  }
+  return readMusicXml((xml..write('</part></score-partwise>')).toString());
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final score = _repeated();
+  final full = _repeated(full: true);
+  for (final staff in [false, true]) {
+    test(
+      'deferred ${staff ? "staff" : "numbered"} rows match full engraving',
+      () {
+        expect(measurePatterns(score), isNotNull);
+        expect(measurePatterns(full), isNull);
+        final timeline = Timeline(score);
+        for (final width in [140.0, 630.0]) {
+          List<ScoreSystem> layout(Score s) => staff
+              ? StaffLayout(s, width: width).systems
+              : JianpuLayout(s, width: width).systems;
+          final rows = layout(score);
+          final reference = layout(full);
+          final index = SystemIndex(rows);
+          expect(index.metrics, SystemIndex(reference).metrics);
+          expect(() => rows.clear(), throwsUnsupportedError);
+          // Materialize out of order, as after a late seek and a scroll up.
+          for (var i = rows.length - 1; i >= 0; i--) {
+            final row = rows[i];
+            expect(row, same(rows[i]));
+            expect(row.size, reference[i].size);
+            expect(
+              row.harmonies.map((h) => (h.rect, h.measure, h.tick, h.text)),
+              reference[i].harmonies.map(
+                (h) => (h.rect, h.measure, h.tick, h.text),
+              ),
+            );
+            final expected = reference[i].hits;
+            expect(row.hits.length, expected.length);
+            for (var j = 0; j < row.hits.length; j++) {
+              final h = row.hits[j], e = expected[j];
+              Object? symbol(ScoreHit h) => switch (h) {
+                StaffHit(:final symbol) => symbol,
+                JianpuHit(:final symbol) => symbol,
+                _ => throw StateError('Missing notation'),
+              };
+              expect(
+                (h.rect, h.note.id, h.measure, h.tick, h.lyricLine, symbol(h)),
+                (e.rect, e.note.id, e.measure, e.tick, e.lyricLine, symbol(e)),
+              );
+              if (h.lyricLine == null) {
+                expect(h.positionIn(timeline), isNotNull);
+              }
+            }
+          }
+        }
+      },
+    );
+  }
+
+  test('clock sees releases without attacks, gaps, and backward seeks', () {
+    final s = readMusicXml(
+      '''<score-partwise><part id="P"><measure>
+      <attributes><divisions>1</divisions></attributes><sound tempo="60"/>
+      <note><rest/><duration>1</duration></note><forward><duration>1</duration></forward>
+      <note><rest/><duration>1</duration></note></measure></part></score-partwise>''',
+    );
+    final timeline = Timeline(s);
+    final input = ValueNotifier(Duration.zero);
+    final clock = HighlightClock(timeline, input);
+    final changes = <int>[];
+    clock.addListener(() => changes.add(clock.value.inMilliseconds));
+    for (final ms in [
+      500,
+      999,
+      1000,
+      1300,
+      2000,
+      2300,
+      1200,
+      100,
+      3000,
+      4000,
+      2200,
+    ]) {
+      input.value = Duration(milliseconds: ms);
+    }
+    expect(changes, [1000, 2000, 1200, 100, 3000, 2200]);
+    clock.dispose();
+    input.dispose();
+  });
+
+  testWidgets(
+    'view reuses only matching layouts and releases them on pressure',
+    (tester) async {
+      Future<JianpuSystem> show({
+        double scale = 1,
+        JianpuStyle style = const JianpuStyle(),
+      }) async {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: JianpuView(score: score, scale: scale, style: style),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final painter = tester
+            .widgetList<CustomPaint>(find.byType(CustomPaint))
+            .map((w) => w.painter)
+            .whereType<JianpuSystemPainter>()
+            .first;
+        return painter.system;
+      }
+
+      final original = await show();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: StaffView(score: score),
+        ),
+      );
+      expect(await show(), same(original));
+      final large = await show(scale: 1.4);
+      expect(large, isNot(same(original)));
+      expect(await show(), same(original));
+      expect(
+        await show(style: const JianpuStyle(octaveShift: 1)),
+        isNot(same(original)),
+      );
+      ScoreRenderCache.instance.didHaveMemoryPressure();
+      expect(await show(), isNot(same(original)));
+    },
+  );
+}

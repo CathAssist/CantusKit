@@ -134,6 +134,14 @@ measure wraps at shared beat groups when possible, then at individual
 columns. The host owns the clock and disposes its notifier. The timeline
 and position are optional for static reading.
 
+Keep the same score and style objects across rebuilds. The viewport keeps
+the two most recent layouts for each live score and reuses static vector
+drawings for up to 32 systems (approximately 4 MiB). Playback selection
+and scrolling stay local to each view. A font change or memory pressure
+clears the shared caches. For repeated passages without cross-note links,
+the view measures each distinct pattern and defers drawing and hit targets
+until a system is requested. It still breaks lines across the whole score.
+
 Both views place the credits at the right with the lines left-aligned.
 Chinese headers put 作词 (作詞) before 作曲 and label the names using the
 MusicXML creator types. Other locales keep the original creator text and order.
@@ -303,6 +311,10 @@ if (target != null) player.seek(target);
   `SampleInstrument` patches or custom `PlaybackInstrument` implementations.
   The first instrument ID, volume, pan, numeric dynamics and simple dynamic
   marks are supported. The renderer does not implement the full GM library.
+- Each renderer reuses up to 16 MiB of piano and organ samples in 1,024-frame
+  pages. The cache grows on demand. Custom patches always receive the
+  requested range. Gain, attack, release, pan and room reflections are
+  applied at read time. Each reader has its own room state.
 - Native device output uses Audio Unit on macOS/iOS and AAudio on
   Android 8.0 or newer. Dart build hooks use the platform C toolchain.
   Hosts can also implement `AudioOutput`. The clock counts frames pulled by

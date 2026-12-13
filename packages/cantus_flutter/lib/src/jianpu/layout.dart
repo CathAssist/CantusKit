@@ -95,7 +95,7 @@ class JianpuLayout {
     final fonts = _Fonts(style, math.min(style.size * scale, width / 6));
     final shared = _sharedSource(score, visible, lyricMode, lyricVoice);
     final book = _Book(score, visible, fonts, width, shared);
-    return JianpuLayout._(List.unmodifiable(book.build()), visible, shared);
+    return JianpuLayout._(book.build(), visible, shared);
   }
 }
 
@@ -123,7 +123,7 @@ class _Book {
   double gutter = 0;
   double get space => width - gutter;
   double get lyricWidth => math.min(space * .62, em * 7);
-  final pieces = <_Piece>[];
+  late final patterns = measurePatterns(score);
   int _nextColumn = 0;
 
   void _names() {
@@ -136,7 +136,7 @@ class _Book {
     gutter = math.min(width * .22, gutter);
   }
 
-  void _bar(int index) {
+  List<_Piece> _bar(int index) {
     final bar = score.measures[index];
     final ppq = score.ticksPerQuarter;
     final keys = <Voice, _Key>{};
@@ -197,7 +197,7 @@ class _Book {
           left = math.max(left, half + em * .41 * s.accidental.length);
           right = math.max(right, half + em * .25 * s.dots);
           if (t.note.start != col.tick) continue;
-          spans.read(t.note, t.details, col.index);
+          if (patterns == null) spans.read(t.note, t.details, col.index);
           if (shared != null && shared != t.note.voice) continue;
           for (final lyric in t.note.lyrics.values) {
             if (lyric.text.isEmpty) continue;
@@ -231,38 +231,36 @@ class _Book {
     if (meters.length > 1) meters.remove(null);
     bool isBeat(int tick) => meters.every((m) => groupAt(tick, ppq, m) == tick);
 
-    pieces.addAll(
-      splitBar(
-        cols,
-        width: space,
-        pad: pad,
-        naturalUnit: em * 2.35,
-        isBeat: isBeat,
-        prefix: prefix,
-      ),
-    );
+    return splitBar(
+      cols,
+      width: space,
+      pad: pad,
+      naturalUnit: em * 2.35,
+      isBeat: isBeat,
+      prefix: prefix,
+    ).toList();
   }
 
   List<JianpuSystem> build() {
     _names();
-    for (int i = 0; i < score.measures.length; i++) {
-      _bar(i);
-    }
-    final next = systemBreaks(pieces, space);
-    return [
-      for (final (group, active) in spans.systems(pieces, next))
-        _SystemBuilder(this, group).place(
-          <_Span>{
-            // A tie and a lyric extension may share a single numbered arc.
-            for (final link in active)
-              (
-                voice: link.voice,
-                from: link.from,
-                to: link.to,
-                count: link.count,
-              ),
-          }.toList(),
-        ),
-    ];
+    return reflow<_Column, JianpuSystem>(
+      length: score.measures.length,
+      patterns: patterns,
+      measure: _bar,
+      links: spans,
+      breaks: (pieces) => systemBreaks(pieces, space),
+      place: (group, active) => _SystemBuilder(this, group).place(
+        <_Span>{
+          // A tie and a lyric extension may share a single numbered arc.
+          for (final link in active)
+            (
+              voice: link.voice,
+              from: link.from,
+              to: link.to,
+              count: link.count,
+            ),
+        }.toList(),
+      ),
+    );
   }
 }

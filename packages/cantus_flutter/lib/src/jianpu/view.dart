@@ -60,7 +60,8 @@ class JianpuView extends ScoreViewport<JianpuHit, JianpuSystem> {
   }
 
   @override
-  CustomPainter painter(JianpuSystem system) => JianpuSystemPainter(system);
+  CustomPainter painter(JianpuSystem system) =>
+      JianpuSystemPainter._cached(system);
 
   @override
   CustomPainter highlight(

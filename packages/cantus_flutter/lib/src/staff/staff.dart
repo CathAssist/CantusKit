@@ -7,10 +7,12 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../shared/cache.dart';
 import '../shared/harmony.dart';
 import '../shared/header.dart';
 import '../shared/layout.dart';
 import '../shared/links.dart';
+import '../shared/reflow.dart';
 import '../shared/system.dart';
 import '../shared/view.dart';
 
@@ -112,7 +114,8 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
   Widget header(double width) => ScoreHeader(score, style, width);
 
   @override
-  CustomPainter painter(StaffSystem system) => StaffSystemPainter(system);
+  CustomPainter painter(StaffSystem system) =>
+      StaffSystemPainter._cached(system);
 
   @override
   CustomPainter highlight(

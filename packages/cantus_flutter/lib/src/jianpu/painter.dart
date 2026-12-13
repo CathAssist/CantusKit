@@ -3,11 +3,21 @@ part of 'jianpu.dart';
 /// Paint one measured group. Consumers with a custom scroll view can reuse
 /// the same system and hit testing as [JianpuView].
 class JianpuSystemPainter extends CustomPainter {
-  const JianpuSystemPainter(this.system);
+  const JianpuSystemPainter(this.system) : _cached = false;
+  const JianpuSystemPainter._cached(this.system) : _cached = true;
+  final bool _cached;
   final JianpuSystem system;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (_cached) {
+      ScoreRenderCache.instance.paint(system, canvas, _draw);
+    } else {
+      _draw(canvas);
+    }
+  }
+
+  void _draw(Canvas canvas) {
     paintHarmonies(canvas, system.harmonies);
     final fonts = system._fonts;
     final em = fonts.em;

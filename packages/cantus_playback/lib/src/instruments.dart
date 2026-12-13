@@ -110,7 +110,50 @@ void _partial(
   final r2 = r * r;
   var a = level * math.sin(angle);
   var b = level * r * math.sin(angle + radians);
-  for (int i = 0; i < mono.length; i++) {
+  // On native Dart, advance aligned blocks in eight interleaved streams
+  // of doubles. Web and short/unaligned buffers use the scalar recurrence.
+  // Bound the interval between exact phase seeds for near-resonant tones.
+  if (!const bool.fromEnvironment('dart.library.js_interop') &&
+      mono.length >= 128 &&
+      mono.length <= 4096 &&
+      mono.length % 16 == 0 &&
+      mono.offsetInBytes % 16 == 0) {
+    final data = Float64x2List.sublistView(mono);
+    // Doubling the step takes (c, r²) to (c² - 2r², r⁴).
+    final c2 = c * c - 2 * r2, r4 = r2 * r2;
+    final c4 = c2 * c2 - 2 * r4, r8 = r4 * r4;
+    final c8 = Float64x2.splat(c4 * c4 - 2 * r8);
+    final r16 = Float64x2.splat(r8 * r8);
+    final third = c * b - r2 * a;
+    var x0 = Float64x2(a, b);
+    var x1 = Float64x2(third, c * third - r2 * b);
+    var x2 = x1.scale(c2) - x0.scale(r4);
+    var x3 = x2.scale(c2) - x1.scale(r4);
+    var x4 = x2.scale(c4) - x0.scale(r8);
+    var x5 = x3.scale(c4) - x1.scale(r8);
+    var x6 = x4.scale(c4) - x2.scale(r8);
+    var x7 = x5.scale(c4) - x3.scale(r8);
+    for (var i = 0; i < data.length; i += 8) {
+      data[i] += x0;
+      x0 = c8 * x4 - r16 * x0;
+      data[i + 1] += x1;
+      x1 = c8 * x5 - r16 * x1;
+      data[i + 2] += x2;
+      x2 = c8 * x6 - r16 * x2;
+      data[i + 3] += x3;
+      x3 = c8 * x7 - r16 * x3;
+      data[i + 4] += x4;
+      x4 = c8 * x0 - r16 * x4;
+      data[i + 5] += x5;
+      x5 = c8 * x1 - r16 * x5;
+      data[i + 6] += x6;
+      x6 = c8 * x2 - r16 * x6;
+      data[i + 7] += x7;
+      x7 = c8 * x3 - r16 * x7;
+    }
+    return;
+  }
+  for (var i = 0; i < mono.length; i++) {
     mono[i] += a;
     final next = c * b - r2 * a;
     a = b;

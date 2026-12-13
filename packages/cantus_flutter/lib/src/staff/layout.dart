@@ -27,7 +27,7 @@ class StaffLayout {
       return StaffLayout._(const [], visible);
     }
     final book = _Book(score, visible, width, style, scale);
-    return StaffLayout._(List.unmodifiable(book.build()), visible);
+    return StaffLayout._(book.build(), visible);
   }
 }
 
@@ -81,9 +81,10 @@ class _Book {
   final changes = <int>{};
   final links = WrittenLinks();
   var _previous = <Voice, _Accidentals>{};
+  final _after = <int, Map<Voice, _Accidentals>>{};
   var _tied = <(Voice, Pitch)>{};
   final endpoints = <String, ({_Chord chord, _Head head})>{};
-  final pieces = <_Piece>[];
+  late final patterns = measurePatterns(score);
   final labels = <Voice, String>{};
   int _next = 0;
   double gutter = 0;
@@ -119,6 +120,12 @@ class _Book {
   void _prepare() {
     double widest = 0;
     for (final (i, bar) in score.measures.indexed) {
+      final original = patterns?[i] ?? i;
+      if (original != i) {
+        signatures.add(signatures[original]);
+        widths.add(widths[original]);
+        continue;
+      }
       final map = <Voice, _Prefix>{};
       for (final voice in voices) {
         final s = _Signature(bar.staffFor(voice));
@@ -151,14 +158,17 @@ class _Book {
     lyricLimit = math.min(12.0, (total - widest - gutter) * .58);
   }
 
-  void _bar(int i) {
+  List<_Piece> _bar(int i) {
     final bar = score.measures[i];
     final ppq = score.ticksPerQuarter;
+    final pattern = patterns;
+    if (pattern != null && i > 0) _previous = _after[pattern[i - 1]]!;
     final states = {
       for (final v in voices)
         v: _Accidentals(signatures[i][v]!.signature, _previous[v]),
     };
     _previous = states;
+    if (pattern != null && pattern[i] == i) _after[i] = states;
     final starts = <(Voice, Pitch)>{};
     final anchors = score.columns(
       i,
@@ -215,7 +225,7 @@ class _Book {
       for (final chord in col.chords.values) {
         for (final h in chord.heads) {
           final marks = score.notation[h.note.id];
-          links.read(h.note, marks, col.index);
+          if (patterns == null) links.read(h.note, marks, col.index);
           if (marks != null &&
               (marks.slurs.isNotEmpty ||
                   marks.tied.isNotEmpty ||
@@ -288,16 +298,14 @@ class _Book {
       );
     }
     final meters = {for (final s in states.values) s.signature.meter};
-    pieces.addAll(
-      splitBar(
-        cols,
-        width: available,
-        continuationWidth: continuation,
-        pad: pad,
-        naturalUnit: 4.25,
-        isBeat: (t) => meters.every((m) => groupAt(t, ppq, m) == t),
-      ),
-    );
+    return splitBar(
+      cols,
+      width: available,
+      continuationWidth: continuation,
+      pad: pad,
+      naturalUnit: 4.25,
+      isBeat: (t) => meters.every((m) => groupAt(t, ppq, m) == t),
+    ).toList();
   }
 
   double _pad(int i) =>
@@ -305,18 +313,18 @@ class _Book {
 
   List<StaffSystem> build() {
     _prepare();
-    for (var i = 0; i < score.measures.length; i++) {
-      _bar(i);
-    }
-    final next = systemBreaks(
-      pieces,
-      total - gutter,
-      inset: prefixWidth,
-      newLine: (p) => p.startBar && changes.contains(p.measure),
+    return reflow<_Column, StaffSystem>(
+      length: score.measures.length,
+      patterns: patterns,
+      measure: _bar,
+      links: links,
+      breaks: (pieces) => systemBreaks(
+        pieces,
+        total - gutter,
+        inset: prefixWidth,
+        newLine: (p) => p.startBar && changes.contains(p.measure),
+      ),
+      place: (group, active) => _SystemBuilder(this, group).build(active),
     );
-    return [
-      for (final (group, active) in links.systems(pieces, next))
-        _SystemBuilder(this, group).build(active),
-    ];
   }
 }

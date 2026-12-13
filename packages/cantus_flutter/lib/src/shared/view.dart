@@ -4,6 +4,8 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'cache.dart';
+import 'reflow.dart';
 import 'system.dart';
 
 /// A single scroll/gesture implementation for measured score systems.
@@ -48,32 +50,6 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
   State<ScoreViewport<H, S>> createState() => _ViewportState<H, S>();
 }
 
-// One subscription for the viewport. Do not repaint all mounted systems at
-// audio buffer frequency when they still show exactly the same occurrences.
-class _HighlightClock extends ValueNotifier<Duration> {
-  _HighlightClock(this.timeline, this.clock) : super(clock.value) {
-    _active = timeline.activeAt(value);
-    clock.addListener(_update);
-  }
-
-  final Timeline timeline;
-  final ValueListenable<Duration> clock;
-  late List<Occurrence> _active;
-
-  void _update() {
-    final next = timeline.activeAt(clock.value);
-    if (listEquals(_active, next)) return;
-    _active = next;
-    value = clock.value;
-  }
-
-  @override
-  void dispose() {
-    clock.removeListener(_update);
-    super.dispose();
-  }
-}
-
 // Extrapolating from a few mounted rows can put the scroll limit several
 // measures before the actual end. Use the full height known at layout time.
 class _SystemDelegate extends SliverChildBuilderDelegate {
@@ -92,31 +68,35 @@ class _SystemDelegate extends SliverChildBuilderDelegate {
 
 class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     extends State<ScoreViewport<H, S>> {
-  List<S>? _cached;
-  double _height = 0;
-  final _ownScroll = ScrollController();
-  ScrollController get _scroll => widget.scrollController ?? _ownScroll;
+  SystemIndex<S>? _cached;
+  ScrollController? _ownScroll;
+  ScrollController get _scroll =>
+      widget.scrollController ?? (_ownScroll ??= ScrollController());
   final _heading = GlobalKey();
   double _top = 0;
-  _HighlightClock? _highlight;
+  HighlightClock? _highlight;
 
   void _bindClock() {
     _highlight?.dispose();
     _highlight = widget.position == null
         ? null
-        : _HighlightClock(widget.timeline!, widget.position!);
+        : HighlightClock(widget.timeline!, widget.position!);
   }
 
   @override
   void initState() {
     super.initState();
     _bindClock();
+    PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
   }
+
+  void _fontsChanged() => setState(() => _width = null);
 
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
     _highlight?.dispose();
-    _ownScroll.dispose();
+    _ownScroll?.dispose();
     super.dispose();
   }
 
@@ -124,19 +104,17 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
   // visible voices change. A split measure also needs the column tick.
   ({int bar, int tick, double fraction})? _readingPosition() {
     if (_cached == null || !_scroll.hasClients) return null;
-    var y = _scroll.offset - _top;
+    final y = _scroll.offset - _top;
     if (y <= 0) return null;
-    for (final row in _cached!) {
-      if (y < row.size.height) {
-        return (
-          bar: row.firstMeasure,
-          tick: row.firstTick,
-          fraction: y / row.size.height,
-        );
-      }
-      y -= row.size.height;
-    }
-    return null;
+    final index = _cached!;
+    final i = index.find((i) => index.offsets[i + 1] <= y);
+    if (i == index.metrics.length) return null;
+    final row = index.metrics[i];
+    return (
+      bar: row.first,
+      tick: row.tick,
+      fraction: (y - index.offsets[i]) / row.height,
+    );
   }
 
   // On a notation switch, reveal the currently sung measure once. Subsequent
@@ -159,33 +137,58 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     return (bar: visit.measure, tick: tick, fraction: 0.0);
   }
 
+  // On remount the previous heading measurement lets us start at the
+  // correct system, skipping an entire frame painting the start of the
+  // piece. The normal post-frame restore still checks actual dimensions.
+  void _startAtPlayback(SystemIndex<S> index, double viewport) {
+    final heading = index.headerHeight;
+    if (widget.scrollController != null ||
+        _ownScroll != null ||
+        heading == null ||
+        !viewport.isFinite) {
+      return;
+    }
+    final target = _playbackPosition();
+    if (target == null) return;
+    final i = index.atPosition(target.bar, target.tick);
+    if (i == 0 ||
+        i == index.metrics.length ||
+        heading + index.offsets[i + 1] <= viewport) {
+      return;
+    }
+    final max = heading + index.offsets.last + widget.padding.bottom - viewport;
+    _ownScroll = ScrollController(
+      initialScrollOffset: math.min(heading + index.offsets[i], max),
+    );
+  }
+
   void _restore(
-    List<S> layout,
+    SystemIndex<S> layout,
     ({int bar, int tick, double fraction})? anchor, {
     required bool initial,
   }) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _cached != layout || !_scroll.hasClients) return;
       _top = _heading.currentContext?.size?.height ?? 0;
+      layout.headerHeight = _top;
       final target = initial ? _playbackPosition() : anchor;
       if (target == null) return;
-      var y = _top;
-      for (final row in layout) {
-        if (row.lastMeasure > target.bar ||
-            (row.lastMeasure == target.bar && row.lastTick >= target.tick)) {
-          if (initial &&
-              y >= _scroll.offset &&
-              (row == layout.first ||
-                  y + row.size.height <=
-                      _scroll.offset + _scroll.position.viewportDimension)) {
-            return;
-          }
-          y += row.size.height * target.fraction;
-          _scroll.jumpTo(y.clamp(0.0, _scroll.position.maxScrollExtent));
-          return;
-        }
-        y += row.size.height;
+      final i = layout.atPosition(target.bar, target.tick);
+      if (i == layout.metrics.length) return;
+      final y = _top + layout.offsets[i];
+      final height = layout.metrics[i].height;
+      if (initial &&
+          y >= _scroll.offset &&
+          (i == 0 ||
+              y + height <=
+                  _scroll.offset + _scroll.position.viewportDimension)) {
+        return;
       }
+      final offset = (y + height * target.fraction).clamp(
+        0.0,
+        _scroll.position.maxScrollExtent,
+      );
+      if (offset != _scroll.offset) _scroll.jumpTo(offset);
     });
   }
 
@@ -251,11 +254,24 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
         final anchor = _readingPosition();
         _width = width;
         _voices = widget.voices?.toSet();
-        _cached = widget.buildSystems(width, _voices);
-        _height = _cached!.fold(0.0, (y, row) => y + row.size.height);
+        _cached = ScoreRenderCache.instance.systems<S>(
+          widget.score,
+          (
+            widget.runtimeType,
+            width,
+            widget.scale,
+            widget.layoutOptions,
+            widget.padding.top,
+            widget.showHeader,
+          ),
+          _voices,
+          () => widget.buildSystems(width, _voices),
+        );
+        if (initial) _startAtPlayback(_cached!, constraints.maxHeight);
         _restore(_cached!, anchor, initial: initial);
       }
-      final layout = _cached!;
+      final layout = _cached!.systems;
+      final metrics = _cached!.metrics;
       if (layout.isEmpty) return const SizedBox.shrink();
       final padding = widget.padding;
       return Listener(
@@ -280,11 +296,11 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
               sliver: SliverVariedExtentList(
                 delegate: _SystemDelegate(
                   (context, i) => _system(layout[i]),
-                  _height,
+                  _cached!.offsets.last,
                   childCount: layout.length,
                 ),
                 itemExtentBuilder: (i, _) =>
-                    i < layout.length ? layout[i].size.height : null,
+                    i < metrics.length ? metrics[i].height : null,
               ),
             ),
           ],

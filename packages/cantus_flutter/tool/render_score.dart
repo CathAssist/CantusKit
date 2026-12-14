@@ -25,6 +25,8 @@ Future<void> _load(String family, String path) async {
 }
 
 /// Run from a sample's flutter test entrypoint. A null selection shows all voices.
+/// For long scores, [screenBars] captures individual viewports at the first
+/// visit to each one-based bar instead of creating a single oversized bitmap.
 void renderPreviews(
   Score score, {
   required Map<String, Set<Voice>?> arrangements,
@@ -33,6 +35,7 @@ void renderPreviews(
   JianpuLyricMode lyricMode = JianpuLyricMode.automatic,
   PerformancePlan? plan,
   Duration highlightAt = const Duration(milliseconds: 3500),
+  List<int> screenBars = const [],
 }) {
   TestWidgetsFlutterBinding.ensureInitialized();
   final timeline = Timeline(score, plan: plan);
@@ -47,11 +50,19 @@ void renderPreviews(
     );
   });
 
-  for (final width in [390.0, 820.0, 1024.0]) {
+  final previews = [
+    for (final width in [390.0, 820.0, 1024.0])
+      if (screenBars.isEmpty)
+        (width, null)
+      else
+        for (final bar in screenBars) (width, bar),
+  ];
+  for (final (width, bar) in previews) {
     for (final entry in arrangements.entries) {
       final arrangement = entry.key;
       final voices = entry.value;
-      final name = '${staff ? 'staff-' : ''}$arrangement-${width.toInt()}';
+      final prefix = '${staff ? 'staff-' : ''}$arrangement-${width.toInt()}';
+      final name = bar == null ? prefix : '$prefix-m$bar';
       testWidgets(name, (tester) async {
         final style = JianpuStyle(
           octaveShift: octaveShift,
@@ -63,12 +74,18 @@ void renderPreviews(
           vertical: width > 600 ? 32 : 20,
         );
         final key = GlobalKey();
-        final position = ValueNotifier(timeline.duration);
+        final position = ValueNotifier(
+          bar == null
+              ? timeline.duration
+              : timeline.visits.firstWhere((v) => v.measure == bar - 1).start,
+        );
         addTearDown(position.dispose);
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.binding.setSurfaceSize(Size(width, 6000));
+        final screenHeight = width > 600 ? 1100.0 : 844.0;
+        final viewport = Size(width, bar == null ? 6000 : screenHeight);
+        await tester.binding.setSurfaceSize(viewport);
         await tester.pumpWidget(
           Localizations(
             locale: const Locale('zh'),
@@ -111,30 +128,37 @@ void renderPreviews(
               (w.painter is JianpuSystemPainter ||
                   w.painter is StaffSystemPainter),
         );
-        final height = (tester.getBottomRight(rows.last).dy + padding.bottom)
-            .ceilToDouble();
-        final ranges = tester
-            .widgetList<CustomPaint>(rows)
-            .map((w) {
-              final (first, last) = switch (w.painter!) {
-                StaffSystemPainter(:final system) => (
-                  system.firstMeasure,
-                  system.lastMeasure,
-                ),
-                JianpuSystemPainter(:final system) => (
-                  system.firstMeasure,
-                  system.lastMeasure,
-                ),
-                _ => throw StateError('Unexpected painter'),
-              };
-              return '${first + 1}-${last + 1}';
-            })
-            .join(', ');
-        await tester.binding.setSurfaceSize(Size(width, height));
-        await tester.pumpAndSettle();
-        expect(scroll.position.maxScrollExtent, closeTo(0, 1));
+        final ranges = <String>[];
+        var targetVisible = false;
+        for (final row in tester.widgetList<CustomPaint>(rows)) {
+          final ScoreSystem<ScoreHit> system = switch (row.painter!) {
+            StaffSystemPainter(:final system) => system,
+            JianpuSystemPainter(:final system) => system,
+            _ => throw StateError('Unexpected painter'),
+          };
+          final first = system.firstMeasure + 1, last = system.lastMeasure + 1;
+          ranges.add('$first-$last');
+          if (bar != null && first <= bar && bar <= last) {
+            final bounds = tester.getRect(find.byWidget(row));
+            targetVisible |= bounds.overlaps(Offset.zero & viewport);
+          }
+        }
+        var height = viewport.height;
+        if (bar == null) {
+          height = (tester.getBottomRight(rows.last).dy + padding.bottom)
+              .ceilToDouble();
+          await tester.binding.setSurfaceSize(Size(width, height));
+          await tester.pumpAndSettle();
+          expect(scroll.position.maxScrollExtent, closeTo(0, 1));
+        } else {
+          expect(
+            targetVisible,
+            isTrue,
+            reason: 'bar $bar is outside the viewport',
+          );
+        }
         expect(tester.takeException(), isNull);
-        debugPrint('$name ${width}x$height    $ranges');
+        debugPrint('$name ${width}x$height    ${ranges.join(', ')}');
         Future<void> save(String file) async {
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -154,7 +178,7 @@ void renderPreviews(
         }
 
         await save(name);
-        if (width == 390 && (voices == null || staff)) {
+        if (bar == null && width == 390 && (voices == null || staff)) {
           await tester.binding.setSurfaceSize(const Size(390, 844));
           await tester.pumpAndSettle();
           await save('$name-screen');

@@ -102,6 +102,12 @@ and lyric timing. In bar 2 the two 想 characters have separate lyric anchors.
 A tie across bars 24–25 keeps 徨 highlighted through both written notes
 with a single E4 attack.
 
+[坚定信心吧，我已经战胜了世界](testdata/victory/) uses two voices per
+part across 122 bars. The `test/victory_test.dart` suites cover staggered
+lyrics, the change to E-flat major and the transition to 6/8. The fixture
+notes list differences from the MIDI performance and commands for rendering
+selected bars at three screen widths.
+
 ## Flutter score views
 
 Add both local packages to the app's `pubspec.yaml`. These paths assume

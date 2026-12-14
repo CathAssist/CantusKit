@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -10,14 +11,15 @@ typedef ReferenceNote = ({
 });
 
 /// Read only the fixed reference exports in testdata. They have one tempo track,
-/// explicit status bytes and one monophonic channel per following track.
+/// explicit status bytes and one channel per following track.
 /// Fail on other encodings instead of silently dropping reference events.
 final class ReferenceMidi {
   final int ppq;
-  final int microsPerQuarter;
+  final Map<int, int> tempos;
+  int get microsPerQuarter => tempos.values.single;
   final List<List<ReferenceNote>> tracks;
 
-  ReferenceMidi._(this.ppq, this.microsPerQuarter, this.tracks);
+  ReferenceMidi._(this.ppq, this.tempos, this.tracks);
 
   factory ReferenceMidi(File file) {
     final data = ByteData.sublistView(file.readAsBytesSync());
@@ -46,65 +48,81 @@ final class ReferenceMidi {
       throw const FormatException('Expected MIDI format 1');
     }
     final count = unsigned(2), ppq = unsigned(2);
-    int? tempo;
+    final tempos = <int, int>{};
     final tracks = <List<ReferenceNote>>[];
     for (var i = 0; i < count; i++) {
       if (chunk() != 'MTrk') throw const FormatException('Expected track');
       final length = unsigned(4);
       final limit = offset + length;
       final notes = <ReferenceNote>[];
-      int tick = 0, start = 0;
-      int? pitch, program;
-      int strike = 0;
+      final active = <int, Queue<({int start, int velocity})>>{};
+      int tick = 0;
+      int? channel, program;
       while (offset < limit) {
         tick += delta();
         final status = byte();
+        if (status < 0xf0) {
+          channel ??= status & 15;
+          if (channel != (status & 15)) {
+            throw const FormatException('Multiple channels per track');
+          }
+        }
         if (status == 0xff) {
           final type = byte(), size = delta();
           if (type == 0x51) {
-            if (tick != 0 || size != 3 || tempo != null) {
-              throw const FormatException('Expected a single initial tempo');
+            if (i != 0 || size != 3 || tempos.containsKey(tick)) {
+              throw const FormatException('Invalid tempo map');
             }
-            tempo = unsigned(size);
+            tempos[tick] = unsigned(size);
           } else {
             offset += size;
           }
+        } else if (status >> 4 == 0xb && tick == 0) {
+          // Sibelius sets initial volume, pan, reverb and resets pedals.
+          final controller = byte(), value = byte();
+          if (!const {7, 10, 91}.contains(controller) &&
+              !(const {64, 121}.contains(controller) && value == 0)) {
+            throw const FormatException('Unexpected initial controller');
+          }
         } else if (status >> 4 == 0xc) {
-          if (pitch != null) throw const FormatException('Mid-note program');
+          if (active.isNotEmpty) {
+            throw const FormatException('Mid-note program');
+          }
           program = byte();
         } else if (status >> 4 == 9 || status >> 4 == 8) {
           final key = byte(), velocity = byte();
           if (status >> 4 == 9 && velocity > 0) {
-            if (pitch != null) throw const FormatException('Overlapping notes');
-            strike = velocity;
-            pitch = key;
-            start = tick;
+            // Simultaneous unisons share a key. Retain every attack. MIDI
+            // doesn't identify which singer releases first, so use FIFO.
+            (active[key] ??= Queue()).add((start: tick, velocity: velocity));
           } else {
-            if (key != pitch) {
+            final pending = active[key];
+            if (pending == null) {
               throw const FormatException('Unexpected note off');
             }
             if (program == null) throw const FormatException('Missing program');
+            final attack = pending.removeFirst();
+            if (pending.isEmpty) active.remove(key);
             notes.add((
-              start: start,
+              start: attack.start,
               end: tick,
               pitch: key,
-              velocity: strike,
+              velocity: attack.velocity,
               program: program,
             ));
-            pitch = null;
           }
         } else {
           throw FormatException('Unexpected MIDI status $status');
         }
       }
-      if (offset != limit || pitch != null || (i == 0) != notes.isEmpty) {
+      if (offset != limit || active.isNotEmpty || (i == 0) != notes.isEmpty) {
         throw FormatException('Malformed reference track $i');
       }
       if (i > 0) tracks.add(notes);
     }
-    if (offset != data.lengthInBytes || tempo == null) {
+    if (offset != data.lengthInBytes || !tempos.containsKey(0)) {
       throw const FormatException('Invalid reference export');
     }
-    return ReferenceMidi._(ppq, tempo, tracks);
+    return ReferenceMidi._(ppq, tempos, tracks);
   }
 }

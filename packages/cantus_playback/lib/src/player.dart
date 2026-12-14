@@ -33,6 +33,7 @@ final class CantusPlayer {
   Duration get duration => controller.timeline.duration;
   Map<Voice, int> get programs => _renderer.programs;
   double get speed => _renderer.speed;
+  double get metronomeGain => _renderer.metronomeGain;
   int get transpose => _renderer.transpose;
   PlaybackState get state => _state;
   Stream<PlaybackState> get states => _states.stream;
@@ -199,7 +200,14 @@ final class CantusPlayer {
   /// so a rejected setting cannot interrupt a playing score.
   /// [programs] replaces all per-voice overrides. Pass an empty map to
   /// restore the score, or omit it to keep the current selection.
-  void configure({double? speed, int? transpose, Map<Voice, int>? programs}) {
+  /// Changing only [metronomeGain] updates the next block without reopening
+  /// the device or discarding queued audio. Use zero to switch it off.
+  void configure({
+    double? speed,
+    int? transpose,
+    Map<Voice, int>? programs,
+    double? metronomeGain,
+  }) {
     _check();
     if ((speed == null || speed == this.speed) &&
         (transpose == null || transpose == this.transpose) &&
@@ -208,12 +216,14 @@ final class CantusPlayer {
                 programs.entries.every(
                   (e) => this.programs[e.key] == e.value,
                 )))) {
+      if (metronomeGain != null) _renderer.metronomeGain = metronomeGain;
       return;
     }
     final next = _renderer.withSettings(
       speed: speed,
       transpose: transpose,
       programs: programs,
+      metronomeGain: metronomeGain,
     );
     final running = _device != null;
     _cursor = position;

@@ -75,6 +75,15 @@ void main() {
       );
       final t = Timeline(s);
       expect(t.duration, const Duration(milliseconds: 3500));
+      expect(t.beats.map((b) => b.start.inMilliseconds), [
+        0,
+        500,
+        1500,
+        1750,
+        2250,
+        3250,
+      ]);
+      expect(t.beats.map((b) => b.visit.pass), [1, 1, 1, 2, 2, 2]);
       for (final visit in t.visits) {
         for (final (ms, tick) in [
           (0, 0.0),
@@ -101,6 +110,91 @@ void main() {
             .inMilliseconds,
         1500,
       );
+    },
+  );
+
+  test(
+    'a manually constructed score cannot truncate fractional beat units',
+    () {
+      final score = Score(3, 1, [
+        Measure(
+          9,
+          120,
+          [],
+          staves: {
+            (part: 'P', staff: '1'): StaffAttributes(time: TimeSignature(6, 8)),
+          },
+        ),
+      ]);
+      // At three ticks per quarter, 6/8 would click at 0, 3 and 6 instead of
+      // 0 and 4.5. MusicXML imports automatically raise the resolution.
+      expect(() => Timeline(score).beats.toList(), throwsArgumentError);
+      expect(() => score.columns(0, 200), throwsArgumentError);
+    },
+  );
+
+  test('beats follow meter groups, gaps, tempo offsets and section order', () {
+    final score = readMusicXml('''
+      <score-partwise><part id="P">
+        <measure><attributes><divisions>2</divisions>
+          <time><beats>6</beats><beat-type>8</beat-type></time>
+        </attributes>
+        <sound tempo="60"><offset>1</offset></sound>
+        <forward><duration>6</duration></forward></measure>
+        <measure><attributes>
+          <time><beats>2+3</beats><beat-type>8</beat-type></time>
+        </attributes>
+        <note><rest/><duration>5</duration></note></measure>
+      </part></score-partwise>
+    ''');
+    final t = Timeline(
+      score,
+      plan: PerformancePlan(const [
+        PerformanceSection(1, 2),
+        PerformanceSection(0, 2),
+      ]),
+    );
+    expect(t.beats.map((b) => (b.visit.measure, b.tick, b.downbeat)), [
+      (1, 0, true),
+      (1, 2, false),
+      (0, 0, true),
+      (0, 3, false),
+      (1, 0, true),
+      (1, 2, false),
+    ]);
+    expect(t.beats.map((b) => b.start.inMilliseconds), [
+      0,
+      1000,
+      2500,
+      3750,
+      5250,
+      6250,
+    ]);
+    for (final beat in t.beats) {
+      expect(t.visitAt(beat.start), beat.visit);
+      expect(t.writtenPositionAt(beat.start), (
+        measure: beat.visit.measure,
+        tick: beat.tick.toDouble(),
+      ));
+    }
+  });
+
+  test(
+    'a whole beat of pickup is weak and a short final bar starts strong',
+    () {
+      final score = readMusicXml('''
+      <score-partwise><part id="P">
+        <measure number="0"><attributes><divisions>1</divisions>
+          <time><beats>3</beats><beat-type>4</beat-type></time>
+        </attributes><note><rest/><duration>1</duration></note></measure>
+        <measure><note><rest/><duration>2</duration></note></measure>
+      </part></score-partwise>
+    ''');
+      expect(Timeline(score).beats.map((b) => b.downbeat), [
+        false,
+        true,
+        false,
+      ]);
     },
   );
 

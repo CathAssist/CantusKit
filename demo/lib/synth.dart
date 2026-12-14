@@ -9,6 +9,8 @@ class Sound {
   double ambience = .16;
   double speed = 1;
   double volume = .8;
+  bool metronome = false;
+  double metronomeVolume = .6;
 
   CantusRenderer renderer(CantusController control, {bool export = false}) {
     return CantusRenderer(
@@ -17,7 +19,8 @@ class Sound {
       programs: programs,
       ambience: ambience,
       transpose: transpose,
-      // just_audio applies rate and gain live to the preview.
+      // just_audio applies rate and gain live to the preview. Its separate
+      // practice click stays out of both voice tracks and WAV exports.
       speed: export ? speed : 1,
       masterGain: export ? volume : 1,
     );

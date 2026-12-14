@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'beat_grid.dart';
 import 'model.dart';
 import 'notation.dart';
 import 'performance.dart';
@@ -31,8 +32,13 @@ typedef MeasureVisit = ({
   Duration end,
 });
 
+/// A beat group in a performed measure. `tick` is relative to the bar,
+/// `start` is absolute score time, before the player's speed adjustment.
+typedef Beat = ({MeasureVisit visit, int tick, Duration start, bool downbeat});
+
 /// Compile once and query with an absolute position, independently of the UI.
 final class Timeline {
+  final Score _score;
   final List<Occurrence> events;
   final List<SoundingNote> soundingNotes;
   final List<MeasureVisit> visits;
@@ -45,6 +51,7 @@ final class Timeline {
   final Map<int, List<(int, int)>> _ranges;
 
   Timeline._(
+    this._score,
     this.events,
     this.soundingNotes,
     this.visits,
@@ -154,6 +161,7 @@ final class Timeline {
       elapsed = clock.micros(bar.length);
     }
     return Timeline._(
+      score,
       List.unmodifiable(events),
       List.unmodifiable(ties.notes),
       List.unmodifiable(visits),
@@ -163,6 +171,34 @@ final class Timeline {
       lines,
       ranges,
     );
+  }
+
+  /// One pulse per beat group, even through sustained notes and silent gaps.
+  /// Use the first available staff meter, or quarters if none is specified.
+  /// Compute lazily so readers that only need notes pay no expansion cost.
+  Iterable<Beat> get beats sync* {
+    var count = 0;
+    for (final (index, visit) in visits.indexed) {
+      final bar = _score.measures[visit.measure];
+      final meter = bar.staves.values.map((s) => s.time).nonNulls.firstOrNull;
+      final grid = beatGrid(
+        meter,
+        _score.ticksPerQuarter,
+        bar.length,
+        pickup: visit.measure == 0 && (bar.implicit || bar.number == '0'),
+      );
+      for (final beat in grid) {
+        if (++count > 1000000) {
+          throw UnsupportedError('Excessive beat expansion');
+        }
+        yield (
+          visit: visit,
+          tick: beat.tick,
+          start: _clocks[index].at(beat.tick),
+          downbeat: beat.downbeat,
+        );
+      }
+    }
   }
 
   /// Events for all visits to one zero-based written measure in performance

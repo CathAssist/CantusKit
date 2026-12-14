@@ -79,6 +79,8 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 ## 本地伴奏与同步
 
 - `CantusRenderer` 以同一 `CantusController.timeline.soundingNotes` 编排起音和松键，按绝对位置换算采样帧。反查谱面时间时保留小节及书面音符的起止位置，避免帧取整导致换字时仍高亮前一个字。声部按 part、staff、voice 区分。转调使用实际发声音高加半音偏移，变速只改变时值。调整倍速或移调须保留当前谱面位置。
+- `Timeline.beats` 按实际小节访问和分段速度惰性生成拍点。每小节取首个有拍号的谱表，按 `TimeSignature.groups` 分组，缺拍号时按四分音符。标为 `implicit="yes"` 或编号为 0 的不足拍首小节按弱起靠后对齐。每小节最多 4096 拍，全程最多 100 万拍。手动构造的乐谱要能用整数刻度表示拍号分母对应的时值，避免拍点和排版列因取整漂移。
+- 随谱节拍器由 `CantusRenderer.metronomeGain` 或 `CantusPlayer.configure(metronomeGain: ...)` 控制，范围 0 至 1，默认 0 关闭。按绝对帧混入干声，首拍加重，受总音量控制，独立于声部、移调和混响。只改节拍音量时不重启设备。演示用一条独立等长预览轨，不把节拍声混入各声部或导出的 WAV。
 - `InstrumentBank` 使用 MusicXML 的一基编号，由播放库的 `BuiltInTone.values` 提供钢琴 1、柔音钢琴 3、电钢琴 5、八音盒 11、管风琴 20、尼龙吉他 25、竖琴 47、弦乐 49、合唱 53、长笛 74 和暖音垫 90。未注册的编号默认回退到钢琴。演示层只负责本地化名称和切换。用 `CantusRenderer.withSettings(programs: ...)` 或 `CantusPlayer.configure(programs: ...)` 替换声部音色映射，省略时保持原选择，传空映射恢复原谱。可注入 `PlaybackInstrument` 或加载本地归一化单声道 PCM 构造 `SampleInstrument`。音色要能从任意采样位置继续演奏，避免拖动到延音中间重新起音。按谱中写出的声部合成，不自动编配和声。
 - `CantusPlayer` 和 `renderWave` 通过相同的 `PcmReader` 读取交错双声道 PCM。设备回调只搬运采样，缓冲不足时补静音并计数，补入的帧不推进谱面。定时器只补充缓冲和发布位置。用 `player.positions` 更新两种谱式共用的 `ValueNotifier<Duration>`。释放页面时取消订阅并调用 `player.dispose()`。
 - 内置音色按乐器、频率、力度和绝对位置缓存纯音色采样，单个渲染器上限 16 MiB。混音、包络和混响在读取时计算，自定义音色按调用方要求的范围渲染。保持纯 Dart 合成和宿主音频输出解耦。

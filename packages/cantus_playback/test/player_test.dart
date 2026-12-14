@@ -66,6 +66,35 @@ void main() {
   });
   tearDown(() => player.dispose());
 
+  test('metronome changes affect the next block without restarting output', () {
+    fakeAsync((time) {
+      for (final v in choir.voices) {
+        control.setMuted(v, true);
+      }
+      player.seek(const Duration(milliseconds: 400));
+      player.play();
+      final device = devices.single;
+      expect(device.last!.every((x) => x == 0), isTrue);
+      device.played = 1200;
+      player.configure(metronomeGain: .7);
+      expect(player.position, const Duration(milliseconds: 450));
+      expect(() => player.configure(metronomeGain: -1), throwsArgumentError);
+      expect(player.metronomeGain, .7);
+      time.elapse(const Duration(milliseconds: 15));
+      expect(device.last!.any((x) => x != 0), isTrue);
+      expect(devices.single.closed, isFalse);
+      player.configure(speed: 2);
+      expect(player.metronomeGain, .7);
+      expect(player.position, const Duration(milliseconds: 450));
+      player.seek(const Duration(seconds: 5));
+      expect(devices.last.last!.any((x) => x != 0), isTrue);
+      player.configure(metronomeGain: 0);
+      player.seek(const Duration(seconds: 5));
+      expect(devices.last.last!.every((x) => x == 0), isTrue);
+      player.stop();
+    });
+  });
+
   test(
     'prefill and timer ticks do not advance the clock, pause discards ahead',
     () {

@@ -33,13 +33,8 @@ Map<int, double> _columns(
   if (meters.length > 1) meters.remove(null);
   if (meters.isEmpty) meters.add(null);
   for (final meter in meters) {
-    final groups = meter?.groups ?? const [1];
-    final unit = ppq * 4 ~/ (meter?.beatType ?? 4);
-    if (unit < 1) throw ArgumentError('Insufficient resolution for meter');
-    for (int i = 0, t = 0; t < bar.length; i++) {
-      if (i >= 4096) throw UnsupportedError('Too many beats in measure');
-      ticks.add(t);
-      t += unit * groups[i % groups.length];
+    for (final beat in beatGrid(meter, ppq, bar.length)) {
+      ticks.add(beat.tick);
     }
   }
   final sorted = ticks.toList()..sort();

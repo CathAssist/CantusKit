@@ -44,6 +44,10 @@ void main() {
     final t = Timeline(score, plan: PerformancePlan.verses(score, ['1', '2']));
     expect(t.duration, const Duration(milliseconds: 72750));
     expect(t.soundingNotes, hasLength(124));
+    // The opening half beat is before the first downbeat on both passes.
+    expect(t.beats, hasLength(96));
+    expect(t.beats.first.start, const Duration(milliseconds: 375));
+    expect(t.beats.elementAt(48).start, const Duration(milliseconds: 36750));
     for (final pass in [1, 2]) {
       final notes = t.events
           .where((e) => e.pass == pass && e.note.pitch != null)

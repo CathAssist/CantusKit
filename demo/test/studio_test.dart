@@ -140,6 +140,8 @@ void main() {
     expect(header.getUint32(24, Endian.little), 44100);
     expect(wave.length, 44 + 44100 * 4 * 5);
     expect(wave.skip(44).any((b) => b != 0), isTrue);
+    // The practice click is preview-only, even with every voice muted.
+    s.sound.metronome = true;
     expect((await s.exportWave())!.skip(44).every((b) => b == 0), isTrue);
     expect(await waveBytes(renderer, () => true), isNull);
   });
@@ -329,6 +331,50 @@ void main() {
       );
     },
   );
+
+  testWidgets('phone metronome controls keep the playhead and volume', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 740);
+    addTearDown(tester.view.reset);
+    final s = studio('choir');
+    addTearDown(s.dispose);
+    final p = s.player;
+    const at = Duration(milliseconds: 5320);
+    s.seek(at);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Workspace(s)),
+      ),
+    );
+    await tester.tap(find.byTooltip('控制面板'));
+    await tester.pumpAndSettle();
+    final toggle = find.bySemanticsLabel('节拍器');
+    final volume = find.bySemanticsLabel('节拍器音量');
+    expect(s.sound.metronome, isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(s.sound.metronome, isTrue);
+    await tester.tapAt(tester.getCenter(volume) - const Offset(22, 0));
+    await tester.pumpAndSettle();
+    final level = s.sound.metronomeVolume;
+    expect(level, inExclusiveRange(0, .5));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(s.sound.metronome, isFalse);
+    await tester.tapAt(const Offset(12, 12));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('控制面板'));
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(s.sound.metronomeVolume, level);
+    expect(s.player, same(p));
+    expect(p.position.value, at);
+    expect(p.current.value.$1!.pass, 2);
+  });
 
   testWidgets('follow switch stays in sync across notations on a phone', (
     tester,

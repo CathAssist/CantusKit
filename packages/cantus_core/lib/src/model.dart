@@ -1,3 +1,4 @@
+import 'beat_grid.dart';
 import 'notation.dart';
 
 part 'layout.dart';

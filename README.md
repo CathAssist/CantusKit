@@ -11,7 +11,7 @@ and exposes the playback position for highlighting.
 
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
 当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、和弦标记、双指缩放、点击定位、播放游标、自动滚动和歌词高亮。
-本地伴奏支持播放、暂停、定位、倍速、移调、声部混音和 WAV 导出。
+本地伴奏支持播放、暂停、定位、倍速、移调、随谱节拍器、声部混音和 WAV 导出。
 
 ## Interactive demo
 
@@ -358,6 +358,17 @@ if (target != null) player.seek(target);
   The next rendered block uses the updated mix. Up to 100 ms of audio
   may already be queued. A hidden voice can still sound and a muted voice
   can still supply lyrics. The engine plays the parts written in the score.
+- Enable the metronome with `player.configure(metronomeGain: .6)`. Set the
+  gain to zero to turn it off (the default). The range is 0–1. Changing only
+  this gain updates the next block without restarting playback. Downbeats
+  have a higher, louder click. Pulses follow the performance plan, meter,
+  tempo, speed and seeks. They bypass voice controls, pitch changes and
+  reverb, and follow the master gain. They add no notes or extra time.
+- `CantusRenderer(control, metronomeGain: .6)` also works with the portable
+  synthesis entry point. Open readers share the renderer's live
+  `metronomeGain`. `renderWave` includes the selected gain. For a clean export
+  use `renderWave(renderer.withSettings(metronomeGain: 0))`. The demo keeps
+  its practice click in the preview only.
 - `InstrumentBank` includes piano (1), soft electric grand (3), electric
   piano (5), music box (11), pipe organ (20), nylon guitar (25), harp (47),
   strings (49), choir (53), flute (74) and warm pad (90). These synthesized
@@ -442,6 +453,18 @@ void inspect(String musicXml) {
   `visitAt` and `activeAt` use half-open intervals. Active notes include rests.
   During a melisma the note ID changes while `lyricSourceId` and
   `timeline.lyricLineOf(event)` identify the printed syllable.
+- `timeline.beats` lazily yields one `Beat` per performed beat group with
+  its `visit`, written `tick`, absolute `start` and `downbeat` flag. The first
+  staff with a meter supplies the grouping for each bar. Without one, pulses
+  fall on quarter notes. For example, 6/8 has two dotted-quarter beats,
+  and 2+3/8 has a two-eighth group followed by a three-eighth group.
+  A short opening measure marked `implicit="yes"` or numbered `0` aligns
+  to the end of its nominal bar on every visit. A partial beat before the
+  first pulse is silent. Limits are 4,096 groups per bar and one million
+  pulses per performance. For manually constructed scores choose enough
+  ticks per quarter to represent the meter's denominator exactly. Otherwise
+  beat enumeration and column layout throw `ArgumentError`. MusicXML imports
+  select a suitable resolution automatically.
 - `timeline.eventsInMeasure(index)` yields the events for all visits to one
   zero-based written measure in performance order. It returns an empty
   iterable for a skipped measure. Both views use these ranges for taps.

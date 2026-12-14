@@ -6,6 +6,8 @@ import 'package:cantus_core/cantus_core.dart';
 
 import 'instruments.dart';
 
+part 'metronome.dart';
+
 /// A sounding attack scheduled on the device grid. End is the key release,
 /// exclusive of the short acoustic decay. Program numbers are one-based.
 final class PlaybackNote {
@@ -43,6 +45,8 @@ final class CantusRenderer {
   final int defaultVelocity;
   final double masterGain;
   final double ambience;
+  _Metronome? _metronome;
+  double _metronomeGain = 0;
   late final List<PlaybackNote> notes;
   late final int frameCount;
   late final int _release = (sampleRate * .34).round();
@@ -60,6 +64,7 @@ final class CantusRenderer {
     this.defaultVelocity = 72,
     this.masterGain = 1,
     this.ambience = .16,
+    double metronomeGain = 0,
     InstrumentBank? bank,
     Map<Voice, int> programs = const {},
   }) : bank = bank ?? InstrumentBank(),
@@ -85,6 +90,7 @@ final class CantusRenderer {
     }
     final timeline = controller.timeline;
     frameCount = frameAt(timeline.duration);
+    this.metronomeGain = metronomeGain;
     // Rounding a frame back to microseconds can land just before a lyric
     // change. Include rests, written tie continuations and empty measures.
     // When several changes share a frame, the last one takes effect.
@@ -104,6 +110,17 @@ final class CantusRenderer {
     notes = List.unmodifiable(_schedule());
   }
 
+  /// Live click volume in [0, 1], independent of voice mute and solo.
+  /// Zero disables the metronome. New readers and open readers share the mix.
+  double get metronomeGain => _metronomeGain;
+  set metronomeGain(double value) {
+    if (!value.isFinite || value < 0 || value > 1) {
+      throw ArgumentError.value(value, 'metronomeGain', 'Expected 0 to 1');
+    }
+    if (value > 0) _metronome ??= _Metronome(this);
+    _metronomeGain = value;
+  }
+
   /// Map absolute positions, never a sum of individually rounded durations.
   int frameAt(Duration position) =>
       (position.inMicroseconds * (sampleRate / (1000000 * speed))).round();
@@ -120,6 +137,7 @@ final class CantusRenderer {
     double? speed,
     int? transpose,
     Map<Voice, int>? programs,
+    double? metronomeGain,
   }) => CantusRenderer(
     controller,
     sampleRate: sampleRate,
@@ -128,6 +146,7 @@ final class CantusRenderer {
     defaultVelocity: defaultVelocity,
     masterGain: masterGain,
     ambience: ambience,
+    metronomeGain: metronomeGain ?? this.metronomeGain,
     speed: speed ?? this.speed,
     transpose: transpose ?? this.transpose,
   );
@@ -246,6 +265,8 @@ final class CantusRenderer {
       }
     }
     room?.mix(result, ambience);
+    // Keep clicks dry, centered and subject to the same master and limiter.
+    if (_metronomeGain > 0) _metronome!.mix(result, start, _metronomeGain);
     // Preserve headroom when several voices meet in unison. Fade only
     // the last few milliseconds of scores that end on a sounding tone.
     final fade = sampleRate * .006;

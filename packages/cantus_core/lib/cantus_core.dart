@@ -7,4 +7,4 @@ export 'src/musicxml.dart' show readMusicXml, readMusicXmlDocument;
 export 'src/notation.dart';
 export 'src/performance.dart' show PerformancePlan, PerformanceSection;
 export 'src/timeline.dart'
-    show Timeline, Occurrence, MeasureVisit, SoundingNote;
+    show Timeline, Occurrence, MeasureVisit, SoundingNote, Beat;

@@ -110,6 +110,11 @@ class _Mixer extends StatelessWidget {
             ),
           ],
         ),
+        ListenableBuilder(
+          listenable: s.player,
+          builder: (_, _) => _metronome(),
+        ),
+        const Divider(),
         for (final (i, v) in voices.indexed) ...[
           _voice(i, v, visible.contains(v)),
           const Divider(),
@@ -195,6 +200,62 @@ class _Mixer extends StatelessWidget {
             onChanged: (v) => s.mix(() => s.sound.volume = v),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _metronome() {
+    final sound = s.sound;
+    final warning = s.player.metronomeError;
+    final available = warning == null && s.player.error == null;
+    final enabled = available && sound.metronome;
+    return Column(
+      children: [
+        Row(
+          children: [
+            const ExcludeSemantics(child: Text('节拍器', style: dim)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: MergeSemantics(
+                child: Semantics(
+                  label: '节拍器音量',
+                  child: Slider(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 16,
+                    ),
+                    value: sound.metronomeVolume,
+                    onChanged: enabled
+                        ? (v) => s.mix(() => sound.metronomeVolume = v)
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 45,
+              child: ExcludeSemantics(
+                child: Text(
+                  '${(sound.metronomeVolume * 100).round()}%',
+                  style: dim.copyWith(fontSize: 12),
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Semantics(
+              container: true,
+              label: '节拍器',
+              child: Switch(
+                value: enabled,
+                onChanged: available
+                    ? (on) => s.mix(() => sound.metronome = on)
+                    : null,
+              ),
+            ),
+          ],
+        ),
+        if (warning != null) Text(warning, style: dim),
       ],
     );
   }

@@ -10,10 +10,16 @@ import 'synth.dart';
 typedef LocalUrl = ({Uri uri, Future<void> Function() revoke});
 typedef MakeUrl = FutureOr<LocalUrl> Function(Uint8List bytes, String mime);
 
-/// One pre-rendered WAV per voice, including leading/trailing silence. Every
-/// transport command applies to all players, even when their gain is zero.
+/// Equal-length WAVs for the voices and a separate metronome. Every transport
+/// command applies to all players, even when their gain is zero.
 class Playback extends ChangeNotifier {
-  Playback(this.control, this.route, this.sound, this.makeUrl) {
+  Playback(
+    this.control,
+    this.route,
+    this.sound,
+    this.makeUrl, {
+    this.createTrack = AudioPlayer.new,
+  }) {
     position.addListener(_selection);
     _selection();
   }
@@ -22,6 +28,7 @@ class Playback extends ChangeNotifier {
   final RouteSpec route;
   final Sound sound;
   final MakeUrl makeUrl;
+  final AudioPlayer Function() createTrack;
   final position = ValueNotifier(Duration.zero);
   // The notation watches position directly. The inspector needs an update
   // only on a change of measure or active notes, including rests and gaps.
@@ -39,17 +46,20 @@ class Playback extends ChangeNotifier {
     }
   }
 
-  final _tracks = <Voice, AudioPlayer>{};
+  // The null key is the practice click. It never joins the score's voices.
+  final _tracks = <Voice?, AudioPlayer>{};
   final _urls = <Future<LocalUrl>>[];
   final _subscriptions = <StreamSubscription>[];
   Timeline get timeline => control.timeline;
   Duration get duration => timeline.duration;
   bool _disposed = false;
   Future<void>? _closing;
+  Future<void>? _closingMetronome;
   bool ready = false;
   bool playing = false;
   bool waiting = false;
   String? error;
+  String? metronomeError;
   int _seekId = 0;
   int _startId = 0;
 
@@ -63,26 +73,49 @@ class Playback extends ChangeNotifier {
       if (voices.isEmpty || renderer.frameCount == 0) {
         throw UnsupportedError('当前路线没有可播放的音符。');
       }
-      if (renderer.frameCount * 4 * voices.length > maxWaveBytes) {
+      final trackBytes = renderer.frameCount * 4;
+      if (trackBytes * voices.length > maxWaveBytes) {
         throw UnsupportedError('分轨音频超过 128 MiB，请缩短演唱路线。');
       }
-      for (final v in voices) {
-        if (_disposed || error != null) return;
-        isolated.setSolo(v, true);
+
+      Future<void> renderTrack(Voice? voice) async {
         final wave = await waveBytes(
           renderer,
           () => _disposed || error != null,
         );
         if (_disposed || wave == null) return;
-        isolated.setSolo(v, false);
         // Own the file even if the window closes while it is being written.
         final pending = Future<LocalUrl>.sync(() => makeUrl(wave, 'audio/wav'));
         _urls.add(pending);
         final url = await pending;
         if (_disposed || error != null) return;
-        final track = _tracks[v] = AudioPlayer();
-        _subscriptions.add(track.errorStream.listen(_fail));
+        final track = _tracks[voice] = createTrack();
         await track.setAudioSource(AudioSource.uri(url.uri));
+        if (_disposed || error != null) return;
+        _subscriptions.add(
+          track.errorStream.listen((e) => _trackFailed(voice, e)),
+        );
+      }
+
+      for (final v in voices) {
+        if (_disposed || error != null) return;
+        isolated.setSolo(v, true);
+        await renderTrack(v);
+        isolated.setSolo(v, false);
+        isolated.setMuted(v, true);
+      }
+      if (_disposed || error != null) return;
+      // All voices are now muted on the isolated controller. Keep the first
+      // voice as clock and preserve playback if only the click won't fit.
+      if (trackBytes * (voices.length + 1) > maxWaveBytes) {
+        metronomeError = '加入节拍器会超过 128 MiB，请缩短演唱路线。';
+      } else {
+        try {
+          renderer.metronomeGain = 1;
+          await renderTrack(null);
+        } catch (e) {
+          _trackFailed(null, e);
+        }
       }
       if (_disposed || error != null) return;
       final clock = _tracks.values.first;
@@ -119,6 +152,31 @@ class Playback extends ChangeNotifier {
     }
   }
 
+  // The click follows transport even when muted. A failure of this optional
+  // player must never take the score or its position clock down with it.
+  void _trackFailed(Voice? voice, Object cause) {
+    if (voice != null) {
+      _fail(cause);
+      return;
+    }
+    if (_disposed || error != null || metronomeError != null) return;
+    metronomeError = '节拍器暂不可用，其他声部仍可播放。';
+    debugPrint('CantusKit metronome: $cause');
+    final track = _tracks.remove(null);
+    if (track != null) _closingMetronome = _cleanUp(track.dispose);
+    if (ready) notifyListeners();
+  }
+
+  Future<void> _forTracks(
+    Future<void> Function(Voice?, AudioPlayer) action,
+  ) async {
+    await Future.wait([
+      for (final entry in _tracks.entries)
+        Future<void>.sync(() => action(entry.key, entry.value))
+            .catchError((Object e) => _trackFailed(entry.key, e)),
+    ]);
+  }
+
   void _fail(Object e) {
     if (_disposed || error != null) return;
     error = e is UnsupportedError ? e.message : '音频输出失败 · $e';
@@ -129,38 +187,36 @@ class Playback extends ChangeNotifier {
 
   void syncMix() {
     if (!ready) return;
-    for (final entry in _tracks.entries) {
-      entry.value
-          .setVolume(sound.volume * control.gain(entry.key))
-          .catchError(_fail);
-    }
+    final click = sound.metronome ? sound.metronomeVolume : 0.0;
+    unawaited(
+      _forTracks((voice, track) {
+        final gain = voice == null ? click : control.gain(voice);
+        return track.setVolume(sound.volume * gain);
+      }),
+    );
   }
 
   void setSpeed(double speed) {
     sound.speed = speed;
-    for (final track in _tracks.values) {
-      track.setSpeed(speed).catchError(_fail);
-    }
+    unawaited(_forTracks((_, track) => track.setSpeed(speed)));
   }
 
   Future<void> seek(Duration target) async {
     position.value = target;
     if (!ready) return;
     final id = ++_seekId;
-    try {
-      await Future.wait(_tracks.values.map((p) => p.seek(target)));
-      if (!_disposed && id == _seekId && !playing) position.value = target;
-    } catch (e) {
-      _fail(e);
-    }
+    await _forTracks((_, track) => track.seek(target));
+    if (!_disposed && id == _seekId && !playing) position.value = target;
   }
 
   void pause() {
     playing = false;
     waiting = false;
-    for (final track in _tracks.values) {
-      if (track.playing) track.pause().catchError(_fail);
-    }
+    unawaited(
+      _forTracks((_, track) async {
+        if (track.playing) await track.pause();
+      }),
+    );
     notifyListeners();
   }
 
@@ -182,28 +238,27 @@ class Playback extends ChangeNotifier {
     if (_disposed || !ready || !waiting || id != _startId) return;
     waiting = false;
     playing = true;
-    for (final track in _tracks.values) {
-      // play() completes at pause/end. Start all tracks in the same turn.
-      track.play().catchError(_fail);
-    }
+    // play() completes at pause/end. Start all tracks in the same turn.
+    unawaited(_forTracks((_, track) => track.play()));
     notifyListeners();
   }
 
-  Future<void> _release() async {
-    Future<void> release(Future<void> Function() action) async {
-      try {
-        await action();
-      } catch (e) {
-        // One failed plugin operation must not strand the other tracks.
-        debugPrint('CantusKit audio cleanup: $e');
-      }
+  Future<void> _cleanUp(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      // One failed plugin operation must not strand the other tracks.
+      debugPrint('CantusKit audio cleanup: $e');
     }
+  }
 
+  Future<void> _release() async {
     // Windows can hold the WAV open until just_audio finishes disposing.
-    await Future.wait(_subscriptions.map((sub) => release(sub.cancel)));
-    await Future.wait(_tracks.values.map((track) => release(track.dispose)));
+    await Future.wait(_subscriptions.map((sub) => _cleanUp(sub.cancel)));
+    await Future.wait(_tracks.values.map((track) => _cleanUp(track.dispose)));
+    await _closingMetronome;
     await Future.wait(
-      _urls.map((url) => release(() async => (await url).revoke())),
+      _urls.map((url) => _cleanUp(() async => (await url).revoke())),
     );
     _tracks.clear();
     _urls.clear();

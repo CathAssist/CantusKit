@@ -41,7 +41,8 @@ void main() {
   );
 
   test('aligned double lanes match scalar synthesis at arbitrary offsets', () {
-    for (final instrument in [const Piano(), const PipeOrgan()]) {
+    for (final tone in BuiltInTone.values) {
+      final instrument = tone.instrument;
       for (final rate in [8000, 44100, 48000, 96000, 192000]) {
         for (final hz in [27.5, 220.0, 331.7, rate / 8]) {
           final block = Float64List(1024);
@@ -54,6 +55,66 @@ void main() {
           );
         }
       }
+    }
+  });
+
+  test(
+    'the default bank has distinct, seekable tones and allows overrides',
+    () {
+      final bank = InstrumentBank();
+      expect(bank.programs.keys, [1, 3, 5, 11, 20, 25, 47, 49, 53, 74, 90]);
+      expect(bank[128], isA<Piano>());
+      expect(BuiltInTone.fromProgram(128), isNull);
+      final custom = _Patch(const Piano());
+      expect(InstrumentBank(programs: {74: custom})[74], same(custom));
+
+      final others = <Float64List>[];
+      for (final tone in BuiltInTone.values) {
+        expect(BuiltInTone.fromProgram(tone.program), tone);
+        final patch = bank[tone.program];
+        expect(patch, same(tone.instrument));
+        final full = Float64List(8192);
+        final slice = Float64List(1536);
+        patch.render(full, 22050, 440, 0, 72);
+        patch.render(slice, 22050, 440, 4261, 72);
+        expect(
+          _error(slice, full.sublist(4261, 4261 + slice.length)),
+          lessThan(1e-6),
+        );
+        expect(slice.any((x) => x.abs() > .03), isTrue, reason: tone.name);
+        for (final other in others) {
+          expect(_error(full, other), greaterThan(.1), reason: tone.name);
+        }
+        others.add(full);
+      }
+    },
+  );
+
+  test('parallel voices on one pitch cache each instrument separately', () {
+    final unison = readMusicXml('''<score-partwise>
+      <part id="P"><measure><attributes><divisions>1</divisions></attributes>
+        <note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice></note>
+        <backup><duration>2</duration></backup>
+        <note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><voice>2</voice></note>
+      </measure></part></score-partwise>''');
+    final control = CantusController(unison);
+    final programs = {unison.voices.first: 3, unison.voices.last: 49};
+    final cached = CantusRenderer(control, programs: programs);
+    final raw = CantusRenderer(
+      control,
+      programs: programs,
+      bank: InstrumentBank(
+        programs: {
+          for (final id in programs.values) id: _Patch(cached.bank[id]),
+        },
+      ),
+    );
+    for (final voice in unison.voices) {
+      control.setSolo(voice, true);
+      final actual = cached.open(startFrame: 1261).read(8000);
+      final expected = raw.open(startFrame: 1261).read(8000);
+      expect(_error(actual, expected), lessThan(1e-5));
+      control.setSolo(voice, false);
     }
   });
 
@@ -105,11 +166,12 @@ void main() {
 
   test('mix changes and seeks agree with uncached host instruments', () {
     final controller = CantusController(score);
-    final piano = _Patch(const Piano()), organ = _Patch(const PipeOrgan());
+    final choir = _Patch(BuiltInTone.choir.instrument),
+        organ = _Patch(const PipeOrgan());
     final normal = CantusRenderer(controller);
     final reference = CantusRenderer(
       controller,
-      bank: InstrumentBank(fallback: piano, programs: {1: piano, 20: organ}),
+      bank: InstrumentBank(programs: {53: choir, 20: organ}),
     );
     final lead = score.voices.first;
     for (final start in [0, 17021, 32500, 0, 17021, 32500]) {
@@ -118,11 +180,11 @@ void main() {
       controller.setVolume(score.voices.last, muted ? .25 : 1);
       final a = normal.open(startFrame: start);
       final b = reference.open(startFrame: start);
-      final count = piano.calls + organ.calls;
+      final count = choir.calls + organ.calls;
       for (final n in [115, 711, 1025, 1957]) {
         expect(_error(a.read(n), b.read(n)), lessThan(1e-5));
       }
-      expect(piano.calls + organ.calls, greaterThan(count));
+      expect(choir.calls + organ.calls, greaterThan(count));
     }
   });
 }

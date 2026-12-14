@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_demo/components.dart';
+import 'package:cantus_demo/playback.dart';
 import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/studio.dart';
 import 'package:cantus_demo/synth.dart';
 import 'package:cantus_demo/workspace.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:cantus_playback/cantus_synthesis.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -186,6 +189,107 @@ void main() {
       );
       expect(find.text('显示全部声部'), findsNothing);
       expect(find.textContaining('没有音符或休止符'), findsOneWidget);
+    },
+  );
+
+  testWidgets('per-note instruments do not show a fixed tone for the part', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1280, 900);
+    addTearDown(tester.view.reset);
+    final doc = Document.read('mixed.musicxml', '''
+      <score-partwise>
+        <part-list><score-part id="P"><part-name>Mixed</part-name>
+          <midi-instrument id="A"><midi-program>3</midi-program></midi-instrument>
+          <midi-instrument id="B"><midi-program>74</midi-program></midi-instrument>
+        </score-part></part-list>
+        <part id="P"><measure><attributes><divisions>1</divisions></attributes>
+          <note><pitch><step>C</step><octave>4</octave></pitch>
+            <duration>1</duration><instrument id="A"/></note>
+          <note><pitch><step>D</step><octave>4</octave></pitch>
+            <duration>1</duration><instrument id="B"/></note>
+        </measure></part>
+      </score-partwise>
+    ''');
+    final s = Studio(doc, (_, _) => fail('Unexpected device access'));
+    addTearDown(s.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Workspace(s)),
+      ),
+    );
+    expect(find.text('跟随原谱'), findsOneWidget);
+    expect(s.sound.renderer(s.control).notes.map((n) => n.program), [3, 74]);
+    s.edit(() => s.sound.programs[doc.voices.single] = 47);
+    await tester.pump();
+    expect(find.text('竖琴'), findsOneWidget);
+    expect(s.sound.renderer(s.control).notes.map((n) => n.program), [47, 47]);
+  });
+
+  testWidgets(
+    'voice menu uses library tones and restores the original program',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      // Hold the track write until disposal to avoid opening a device.
+      final pending = Completer<LocalUrl>();
+      final s = Studio(
+        Document.read('morning.musicxml', fixture('morning')),
+        (_, _) => pending.future,
+      );
+      addTearDown(() {
+        s.dispose();
+        pending.complete((uri: Uri(), revoke: () async {}));
+      });
+      final lead = s.doc.voices.first;
+      final timeline = s.control.timeline;
+      const at = Duration(milliseconds: 320);
+      s.seek(at);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: studioTheme(),
+          home: Scaffold(body: Workspace(s)),
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      Future<void> select(String name) async {
+        await tester.tap(find.byTooltip('切换音色').first);
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(CheckedPopupMenuItem<int>),
+          findsNWidgets(BuiltInTone.values.length + 1),
+        );
+        await tester.tap(find.widgetWithText(CheckedPopupMenuItem<int>, name));
+        await tester.pumpAndSettle();
+        expect(s.control.timeline, same(timeline));
+        expect(s.player.position.value, at);
+      }
+
+      await select('柔音钢琴');
+      expect(s.sound.programs, {lead: 3});
+      expect(find.text('柔音钢琴'), findsOneWidget);
+      for (final export in [false, true]) {
+        final r = s.sound.renderer(s.control, export: export);
+        expect(r.notes.firstWhere((n) => n.voice == lead).program, 3);
+        expect(
+          r.notes.firstWhere((n) => n.voice == s.doc.voices.last).program,
+          20,
+        );
+      }
+      await select('跟随原谱');
+      expect(s.sound.programs, isEmpty);
+      expect(
+        s.sound
+            .renderer(s.control)
+            .notes
+            .firstWhere((n) => n.voice == lead)
+            .program,
+        53,
+      );
     },
   );
 

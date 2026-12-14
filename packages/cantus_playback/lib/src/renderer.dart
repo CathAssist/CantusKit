@@ -116,18 +116,21 @@ final class CantusRenderer {
         );
   }
 
-  CantusRenderer withSettings({double? speed, int? transpose}) =>
-      CantusRenderer(
-        controller,
-        sampleRate: sampleRate,
-        bank: bank,
-        programs: programs,
-        defaultVelocity: defaultVelocity,
-        masterGain: masterGain,
-        ambience: ambience,
-        speed: speed ?? this.speed,
-        transpose: transpose ?? this.transpose,
-      );
+  CantusRenderer withSettings({
+    double? speed,
+    int? transpose,
+    Map<Voice, int>? programs,
+  }) => CantusRenderer(
+    controller,
+    sampleRate: sampleRate,
+    bank: bank,
+    programs: programs ?? this.programs,
+    defaultVelocity: defaultVelocity,
+    masterGain: masterGain,
+    ambience: ambience,
+    speed: speed ?? this.speed,
+    transpose: transpose ?? this.transpose,
+  );
 
   Iterable<PlaybackNote> get audibleNotes => notes.where(
     (n) =>
@@ -210,7 +213,7 @@ final class CantusRenderer {
       final gain = controller.gain(n.voice) * n.velocity / 127 * .58;
       if (gain == 0) continue;
       final instrument = n._instrument;
-      if (instrument is Piano || instrument is PipeOrgan) {
+      if (instrument is BuiltInInstrument) {
         // Only the built-in oscillators are known to be pure. Gain, pan,
         // note duration and the room state are never part of a cached tone.
         for (var at = from; at < to;) {
@@ -318,12 +321,11 @@ final class CantusRenderer {
 final class _ToneCache {
   static const frames = 1024;
   static const capacity = (16 << 20) ~/ (frames * Float64List.bytesPerElement);
-  final _pages = <(bool, double, int, int), Float64List>{};
-  final _order = Queue<(bool, double, int, int)>();
+  final _pages = <(PlaybackInstrument, double, int, int), Float64List>{};
+  final _order = Queue<(PlaybackInstrument, double, int, int)>();
 
   Float64List page(PlaybackNote n, int rate, int offset) {
-    final piano = n._instrument is Piano;
-    final key = (piano, n.hz, piano ? n.velocity : 0, offset);
+    final key = (n._instrument, n.hz, n.velocity, offset);
     final hit = _pages[key];
     if (hit != null) return hit;
     final Float64List data;

@@ -31,6 +31,7 @@ final class CantusPlayer {
 
   CantusController get controller => _renderer.controller;
   Duration get duration => controller.timeline.duration;
+  Map<Voice, int> get programs => _renderer.programs;
   double get speed => _renderer.speed;
   int get transpose => _renderer.transpose;
   PlaybackState get state => _state;
@@ -196,13 +197,24 @@ final class CantusPlayer {
 
   /// Re-schedule around the consumed position. Compile and validate first,
   /// so a rejected setting cannot interrupt a playing score.
-  void configure({double? speed, int? transpose}) {
+  /// [programs] replaces all per-voice overrides. Pass an empty map to
+  /// restore the score, or omit it to keep the current selection.
+  void configure({double? speed, int? transpose, Map<Voice, int>? programs}) {
     _check();
     if ((speed == null || speed == this.speed) &&
-        (transpose == null || transpose == this.transpose)) {
+        (transpose == null || transpose == this.transpose) &&
+        (programs == null ||
+            (programs.length == this.programs.length &&
+                programs.entries.every(
+                  (e) => this.programs[e.key] == e.value,
+                )))) {
       return;
     }
-    final next = _renderer.withSettings(speed: speed, transpose: transpose);
+    final next = _renderer.withSettings(
+      speed: speed,
+      transpose: transpose,
+      programs: programs,
+    );
     final running = _device != null;
     _cursor = position;
     _release();

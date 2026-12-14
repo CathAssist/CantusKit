@@ -1,28 +1,7 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_playback/cantus_synthesis.dart';
-
-// A short, looped waveform demonstrates the sample bank alongside the
-// built-in piano and organ. One 100-frame cycle at 44.1 kHz is A = 441 Hz.
-final _bank = InstrumentBank(
-  programs: {
-    74: SampleInstrument(
-      Float32List.fromList(
-        List.generate(100, (i) {
-          final t = 2 * math.pi * i / 100;
-          return .76 * math.sin(t) +
-              .14 * math.sin(2 * t) +
-              .06 * math.sin(3 * t);
-        }),
-      ),
-      sampleRate: 44100,
-      rootHz: 441,
-      loopStart: 0,
-    ),
-  },
-);
 
 class Sound {
   final Map<Voice, int> programs = {};
@@ -35,7 +14,6 @@ class Sound {
     return CantusRenderer(
       control,
       sampleRate: export ? 44100 : 22050,
-      bank: _bank,
       programs: programs,
       ambience: ambience,
       transpose: transpose,

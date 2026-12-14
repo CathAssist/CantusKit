@@ -1,11 +1,28 @@
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:cantus_playback/cantus_synthesis.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'components.dart';
 import 'routes.dart';
 import 'details.dart';
 import 'studio.dart';
+
+extension on BuiltInTone {
+  String get label => switch (this) {
+    BuiltInTone.piano => '钢琴',
+    BuiltInTone.softGrand => '柔音钢琴',
+    BuiltInTone.electricPiano => '电钢琴',
+    BuiltInTone.musicBox => '八音盒',
+    BuiltInTone.pipeOrgan => '管风琴',
+    BuiltInTone.nylonGuitar => '尼龙吉他',
+    BuiltInTone.harp => '竖琴',
+    BuiltInTone.strings => '弦乐',
+    BuiltInTone.choir => '合唱',
+    BuiltInTone.flute => '长笛',
+    BuiltInTone.warmPad => '暖音垫',
+  };
+}
 
 class Inspector extends StatelessWidget {
   const Inspector(this.s, {super.key});
@@ -186,7 +203,14 @@ class _Mixer extends StatelessWidget {
       Color(0xffbf5280),
     ][i % 5];
     final part = s.doc.score.parts[v.part]!;
-    final program = part.instruments.values.firstOrNull?.program;
+    final selected = s.sound.programs[v] ?? 0;
+    // A part can select different instruments on individual notes.
+    final program = selected == 0
+        ? part.instruments.values.singleOrNull?.program
+        : selected;
+    final label = selected == 0 && part.instruments.length > 1
+        ? '跟随原谱'
+        : (BuiltInTone.fromProgram(program) ?? BuiltInTone.piano).label;
     final volume = c.volume(v);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
@@ -222,8 +246,9 @@ class _Mixer extends StatelessWidget {
                     ),
                     PopupMenuButton<int>(
                       tooltip: '切换音色',
-                      initialValue: s.sound.programs[v] ?? 0,
+                      initialValue: selected,
                       onSelected: (id) {
+                        if (id == selected) return;
                         if (id == 0) {
                           s.sound.programs.remove(v);
                         } else {
@@ -231,22 +256,25 @@ class _Mixer extends StatelessWidget {
                         }
                         s.renderAgain();
                       },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 0, child: Text('跟随原谱')),
-                        PopupMenuItem(value: 1, child: Text('钢琴')),
-                        PopupMenuItem(value: 20, child: Text('管风琴')),
-                        PopupMenuItem(value: 74, child: Text('长笛采样')),
+                      itemBuilder: (_) => [
+                        for (final (id, name) in [
+                          (0, '跟随原谱'),
+                          for (final option in BuiltInTone.values)
+                            (option.program, option.label),
+                        ])
+                          CheckedPopupMenuItem(
+                            value: id,
+                            checked: id == selected,
+                            height: 44,
+                            child: Text(name),
+                          ),
                       ],
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(
                             child: Text(
-                              switch (s.sound.programs[v] ?? program) {
-                                20 => '管风琴',
-                                74 => '长笛采样',
-                                _ => '钢琴',
-                              },
+                              label,
                               style: dim.copyWith(fontSize: 12),
                               overflow: TextOverflow.ellipsis,
                             ),

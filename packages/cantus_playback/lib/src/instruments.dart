@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+part 'tones.dart';
+
 /// Write a mono tone at an absolute sample offset from its attack. Implementors
 /// must support random access: playback can resume in the middle of a tie.
 /// The mixer applies velocity, panning, voice gain and the release envelope.
@@ -14,8 +16,40 @@ abstract interface class PlaybackInstrument {
   );
 }
 
-/// Program numbers follow MusicXML (1–128). Only the two patches below
-/// are built in. An app can supply local samples or its own renderer.
+/// Built-in oscillators are deterministic and can share cached samples.
+sealed class BuiltInInstrument implements PlaybackInstrument {
+  const BuiltInInstrument();
+}
+
+/// The default palette in menu order. Program numbers are one-based, as
+/// in MusicXML. Hosts can localize the names without maintaining a bank.
+enum BuiltInTone {
+  piano(1, Piano()),
+  softGrand(3, _SoftGrand()),
+  electricPiano(5, _ElectricPiano()),
+  musicBox(11, _MusicBox()),
+  pipeOrgan(20, PipeOrgan()),
+  nylonGuitar(25, _Plucked(harp: false)),
+  harp(47, _Plucked(harp: true)),
+  strings(49, _Ensemble(pad: false)),
+  choir(53, _Choir()),
+  flute(74, _Flute()),
+  warmPad(90, _Ensemble(pad: true));
+
+  const BuiltInTone(this.program, this.instrument);
+  final int program;
+  final BuiltInInstrument instrument;
+
+  /// Null for unspecified or unsupported programs.
+  static BuiltInTone? fromProgram(int? program) {
+    for (final tone in values) {
+      if (tone.program == program) return tone;
+    }
+    return null;
+  }
+}
+
+/// Local samples and custom instruments take priority over built-in tones.
 final class InstrumentBank {
   final Map<int, PlaybackInstrument> programs;
   final PlaybackInstrument fallback;
@@ -24,8 +58,7 @@ final class InstrumentBank {
     Map<int, PlaybackInstrument> programs = const {},
     this.fallback = const Piano(),
   }) : programs = Map.unmodifiable({
-         1: const Piano(),
-         20: const PipeOrgan(),
+         for (final tone in BuiltInTone.values) tone.program: tone.instrument,
          ...programs,
        }) {
     for (final program in programs.keys) {
@@ -163,7 +196,7 @@ void _partial(
 
 /// A struck string model with slightly stretched partials, paired strings,
 /// a short hammer transient and two-stage decay. No external samples.
-final class Piano implements PlaybackInstrument {
+final class Piano extends BuiltInInstrument {
   const Piano();
   static const _levels = [
     1.0,
@@ -244,7 +277,7 @@ final class Piano implements PlaybackInstrument {
 }
 
 /// A sustained open pipe with an octave rank and a soft onset.
-final class PipeOrgan implements PlaybackInstrument {
+final class PipeOrgan extends BuiltInInstrument {
   const PipeOrgan();
   static const _levels = [.68, .32, .135, .092, .054, .032, .017, .009];
   @override

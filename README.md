@@ -331,14 +331,22 @@ if (target != null) player.seek(target);
   The next rendered block uses the updated mix. Up to 100 ms of audio
   may already be queued. A hidden voice can still sound and a muted voice
   can still supply lyrics. The engine plays the parts written in the score.
-- `InstrumentBank` supplies a synthesized piano (MusicXML program 1) and
-  pipe organ (20). Use one-based program numbers from 1 to 128. Unassigned
-  programs fall back to piano. Override programs by
-  voice with `CantusRenderer(programs: ...)` or provide a bank of local
-  `SampleInstrument` patches or custom `PlaybackInstrument` implementations.
+- `InstrumentBank` includes piano (1), soft electric grand (3), electric
+  piano (5), music box (11), pipe organ (20), nylon guitar (25), harp (47),
+  strings (49), choir (53), flute (74) and warm pad (90). These synthesized
+  tones work offline without sample downloads. Choir sustains a vowel.
+  Enumerate `BuiltInTone.values` or look up a one-based MusicXML program
+  with `BuiltInTone.fromProgram`. Unknown programs default to piano.
+  Local `SampleInstrument` patches or custom `PlaybackInstrument` entries in
+  `InstrumentBank(programs: ...)` override built-ins.
+- Set per-voice overrides with `CantusRenderer(programs: ...)`. For example,
+  `player.configure(programs: {...player.programs, lead: BuiltInTone.softGrand.program})`
+  changes the lead while preserving the playhead and other voices.
+  Both `configure` and `renderer.withSettings` replace the override map when
+  supplied. Omit it to keep the selection or pass `const {}` to follow the score.
   The first instrument ID, volume, pan, numeric dynamics and simple dynamic
   marks are supported. The renderer does not implement the full GM library.
-- Each renderer reuses up to 16 MiB of piano and organ samples in 1,024-frame
+- Each renderer reuses up to 16 MiB of built-in tone samples in 1,024-frame
   pages. The cache grows on demand. Custom patches always receive the
   requested range. Gain, attack, release, pan and room reflections are
   applied at read time. Each reader has its own room state.

@@ -57,7 +57,10 @@ class WrittenLinks {
           count: details.timeModification?.actual.toString(),
         );
       }
-      if (details.chordRootId != null) return;
+      if (details.chordRootId != null ||
+          details.grace != null && note.lyrics.isEmpty) {
+        return;
+      }
     }
     final last = _last[voice];
     if (last != null) {

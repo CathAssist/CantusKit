@@ -92,6 +92,10 @@ melody and all four voices against the reference MIDI exports. Two numbered
 PDFs and a four-part staff PDF provide the reference notes and lyrics for
 Flutter tests. The app only needs the MusicXML score.
 
+[Four OpenScore originals](testdata/grace/) exercise grace groups and
+mid-measure clef changes. Run `test/grace_test.dart` in each package to check
+timing, voice alignment, layout, hit testing and synthesized attacks.
+
 [父亲啊父亲](testdata/father/) exercises a half-beat pickup, 26 chord symbols
 and two verses with a common ending that starts mid-measure. Each package has
 a `test/father_test.dart`. The reference MIDI plays one pass. The two-verse
@@ -249,7 +253,9 @@ StaffView(
   ledger lines, rests, whole through 256th notes, up to four dots, repeat
   bars, ties, slurs and explicit lyric extensions. It respects explicit
   stems and beams and infers missing groups from meter. Signature changes
-  start a new system. Microtones, unsupported clefs or durations, and an
+  at bar boundaries start a new system. An inline clef applies from its
+  written tick and carries over to subsequent fragments and measures.
+  Microtones, unsupported clefs or durations, and an
   indivisible column wider than the available space raise `UnsupportedError`.
   Multiple voices overlaid on one staff, ending brackets and detailed
   expression marks are outside this version.
@@ -407,7 +413,10 @@ void inspect(String musicXml) {
   renderer and use its `score` for timing.
   Generated IDs use source part, measure and note order. Give notes explicit
   IDs if they must stay linked across edits.
-- `measure.staffFor(voice)` includes inherited key, time, clef and transposition.
+- `measure.staffFor(voice)` returns the initial key, time, clef and transposition.
+  `measure.clefChanges` stores later changes by staff in tick order.
+  `measure.staffAt(voice, tick)` includes changes at that tick. Clefs affect
+  staff positions only. Sounding pitch and Jianpu degrees are unchanged.
   `measure.soundingMidi(note)` returns sounding pitch in semitones, including
   fractional alterations. MIDI channel, bank and program keep MusicXML numbering.
 - `score.columns(index, width, voices: control.visibleVoices)` returns shared
@@ -493,6 +502,21 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
 - Title, creators, part names, instruments, MIDI settings, traditional keys,
   single-denominator meters (including `3+2/8`), clefs and transposition.
   Meter groups default to threes for compound meters and ones otherwise.
+- Pitched [grace notes](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/grace/)
+  have `NoteNotation.grace`, their own IDs and zero written length. Both
+  views place smaller targets before the principal column. The staff view
+  also draws the optional slash. Missing grace types default to eighths.
+  Unsupported grace types use the same fallback with a `grace-type` diagnostic.
+- Grace groups divide borrowed time equally between attacks. Chord tones
+  sound together. The group honors `steal-time-previous` and
+  `steal-time-following` percentages within one voice and measure.
+  Without percentages, it takes up to 60 ms per attack and at most 25% of the
+  following note (or the previous note for a trailing group). A front grace
+  with no lyric can highlight its principal syllable. Tapping that syllable
+  starts at the first leading grace. Tapping a notehead starts at its own
+  attack. Grace chords inherit the syllable on the root only.
+  Other voices and measure boundaries keep their times. Conflicting percentages, missing donors, or
+  insufficient time for positive durations are rejected when building the timeline.
 - Written type, dots, accidentals, stems, beams, tuplets, time modification,
   ties, slurs, dynamics, lyric syllables, elisions and extensions. A bare
   tied continuation inherits the active syllable. A slur alone does not
@@ -518,9 +542,9 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
 
 Inspect `score.diagnostics` for recognized omissions such as ornaments,
 articulations or instrument changes. Invalid semantic data raises
-`FormatException`. Unsupported timing and navigation such as grace and cue notes,
+`FormatException`. Unsupported timing and navigation such as grace `make-time`, cue notes,
 nested repeats, complex endings, D.C./D.S., cross-division backups, and
-mid-measure key, meter or clef changes raise `UnsupportedError`. This
+mid-measure key, meter or transposition changes raise `UnsupportedError`. This
 subset does not validate the entire schema. Other markings can be ignored.
 Compressed MXL, complete engraving and MIDI export are outside this phase.
 

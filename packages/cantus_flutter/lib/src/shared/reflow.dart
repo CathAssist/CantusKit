@@ -25,6 +25,7 @@ List<int> _match(Score score) {
   var previous = -1;
   for (var i = 0; i < bars.length; i++) {
     final bar = bars[i];
+    if (bar.hasGraceNotes || bar.clefChanges.isNotEmpty) return const [];
     var hash = Object.hash(
       bar.length,
       bar.notes.length,

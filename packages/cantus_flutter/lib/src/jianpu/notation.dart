@@ -76,6 +76,9 @@ String _signature(Measure bar, Voice voice) {
   return '1=${key.name}${meter == null ? '' : '  ${meter.beats}/${meter.beatType}'}';
 }
 
+const _graceScale = .67;
+const _graceRise = .56;
+
 class _Tone {
   _Tone(this.note, this.symbol, this.beat, this.details);
   final ScoreNote note;
@@ -119,7 +122,9 @@ Iterable<(int, _Tone)> _symbols(
     '256th': 6,
   };
   var lines = reductions[notation?.type] ?? 0;
-  if (notation?.type == null) {
+  if (notation?.grace != null && notation?.type == null) {
+    lines = 1;
+  } else if (notation?.type == null) {
     while (nominal * (1 << lines) < 1 && lines < 6) {
       lines++;
     }

@@ -8,6 +8,7 @@ typedef Pitch = ({String step, int octave, double alter});
 typedef Lyric = ({String text, String? extend, Set<int>? passes});
 
 /// Written coordinates are measure-relative integer ticks. Null pitch is a rest.
+/// Grace notes have zero written length and independent performed durations.
 typedef ScoreNote = ({
   String id,
   Voice voice,
@@ -38,6 +39,8 @@ final class Measure {
   final List<HarmonyMark> harmonies;
   final Map<Staff, StaffAttributes> staves;
   final List<ScoreNote> notes;
+  final List<ClefChange> clefChanges;
+  late final bool hasGraceNotes = notes.any((n) => n.length == 0);
 
   Measure(
     this.length,
@@ -46,11 +49,15 @@ final class Measure {
     this.number,
     this.implicit = false,
     Map<Staff, StaffAttributes> staves = const {},
+    Iterable<ClefChange> clefChanges = const [],
     Iterable<TempoChange> tempoChanges = const [],
     Iterable<DynamicMark> dynamics = const [],
     Iterable<HarmonyMark> harmonies = const [],
   }) : notes = _ordered(notes, (note) => note.start),
        staves = Map.unmodifiable(staves),
+       clefChanges = clefChanges.isEmpty
+           ? const []
+           : _ordered(clefChanges, (c) => c.tick),
        tempoChanges = List.unmodifiable(tempoChanges),
        dynamics = _ordered(dynamics, (mark) => mark.tick),
        harmonies = _ordered(harmonies, (mark) => mark.tick) {
@@ -58,9 +65,16 @@ final class Measure {
         !tempo.isFinite ||
         tempo <= 0 ||
         this.notes.any(
-          (n) => n.start < 0 || n.length <= 0 || n.length > length - n.start,
+          (n) =>
+              n.start < 0 ||
+              n.length < 0 ||
+              n.length == 0 && n.pitch == null ||
+              n.length > length - n.start,
         )) {
       throw ArgumentError('Invalid measure');
+    }
+    if (this.clefChanges.any((c) => c.tick <= 0 || c.tick > length)) {
+      throw ArgumentError('Invalid clef change');
     }
     if (this.harmonies.any(
       (h) => h.tick < 0 || h.tick >= length || h.text.trim().isEmpty,
@@ -102,6 +116,19 @@ final class Measure {
 
   StaffAttributes staffFor(Voice voice) =>
       staves[(part: voice.part, staff: voice.staff)] ?? const StaffAttributes();
+
+  /// Effective attributes at a written tick, including a clef on that tick.
+  StaffAttributes staffAt(Voice voice, int tick) {
+    final initial = staffFor(voice);
+    for (final c in clefChanges.reversed) {
+      if (c.tick <= tick &&
+          c.staff.part == voice.part &&
+          c.staff.staff == voice.staff) {
+        return initial.withClef(c.clef);
+      }
+    }
+    return initial;
+  }
 
   /// Sounding pitch in MIDI semitones, preserving fractional alterations.
   double? soundingMidi(ScoreNote note) {

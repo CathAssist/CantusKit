@@ -89,10 +89,11 @@ class Details extends StatelessWidget {
         Text('导入诊断  ·  ${score.diagnostics.length}', style: bold),
         if (score.diagnostics.isEmpty) const Text('未报告问题', style: dim),
         for (final d in score.diagnostics)
-          _item(
-            '${d.part} / ${d.measure + 1}',
-            d.feature == 'duplicate-lyric-number' ? '已重新编号重复歌词行' : d.feature,
-          ),
+          _item('${d.part} / ${d.measure + 1}', switch (d.feature) {
+            'duplicate-lyric-number' => '已重新编号重复歌词行',
+            'grace-type' => '不支持的倚音时值，按八分音符显示',
+            _ => d.feature,
+          }),
       ],
     );
   }
@@ -101,13 +102,14 @@ class Details extends StatelessWidget {
     final n = e.note;
     final pitch = n.pitch;
     final detail = s.doc.score.notation[n.id]!;
-    final staff = m.staffFor(n.voice);
+    final staff = m.staffAt(n.voice, n.start);
     final line = s.control.timeline.lyricLineOf(e);
     final labels = [
       if (pitch == null)
         '休止'
       else
         '${pitch.step}${pitch.octave}${pitch.alter == 0 ? '' : ' (${number(pitch.alter)})'} · MIDI ${number(m.soundingMidi(n)!)}',
+      if (detail.grace != null) '倚音',
       ?detail.type,
       if (detail.dots > 0) '附点 × ${detail.dots}',
       if (detail.dynamics != null) '力度 ${number(detail.dynamics!)}%',

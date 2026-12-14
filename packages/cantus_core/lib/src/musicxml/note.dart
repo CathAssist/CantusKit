@@ -150,6 +150,26 @@ _lyrics(XmlElement e, void Function(String) report) {
   return (lines: Map<String, Lyric>.unmodifiable(lines), syllables: syllables);
 }
 
+Grace? _grace(XmlElement? g) {
+  if (g == null) return null;
+  if (g.getAttribute('make-time') != null) {
+    throw UnsupportedError('Grace make-time changes the measure duration');
+  }
+  double? percent(String key) {
+    final value = g.getAttribute(key);
+    if (value == null) return null;
+    final n = _decimal(value, min: 0, max: 100);
+    if (n == 100) throw UnsupportedError('Grace consumes an entire note');
+    return n;
+  }
+
+  return (
+    slash: g.getAttribute('slash') == 'yes',
+    stealPrevious: percent('steal-time-previous'),
+    stealFollowing: percent('steal-time-following'),
+  );
+}
+
 NoteNotation _notation(
   XmlElement e,
   String? chordRootId,
@@ -191,8 +211,27 @@ NoteNotation _notation(
     }
     ties.add((type: type!, passes: _passes(tie)));
   }
+  final grace = _grace(e.getElement('grace'));
+  var type = _text(e, 'type');
+  if (grace != null &&
+      type != null &&
+      !const {
+        'whole',
+        'half',
+        'quarter',
+        'eighth',
+        '16th',
+        '32nd',
+        '64th',
+        '128th',
+        '256th',
+      }.contains(type)) {
+    report('grace-type');
+    type = 'eighth';
+  }
   return NoteNotation(
-    type: _text(e, 'type'),
+    grace: grace,
+    type: type,
     dots: e.findElements('dot').length,
     accidental: _text(e, 'accidental'),
     stem: _text(e, 'stem'),

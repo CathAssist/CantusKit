@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_demo/components.dart';
+import 'package:cantus_demo/details.dart';
 import 'package:cantus_demo/playback.dart';
 import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/studio.dart';
@@ -29,6 +30,43 @@ void main() {
     await (FontLoader(
       'DemoSans',
     )..addFont(rootBundle.load('assets/DemoSans.otf'))).load();
+  });
+
+  testWidgets('details follow the active grace note and mid-bar clef', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final s = Studio(
+      Document.read(
+        'fuer-elise.musicxml',
+        File('../testdata/grace/fuer-elise.musicxml').readAsStringSync(),
+      ),
+      (_, _) => fail('Unexpected device access'),
+    );
+    addTearDown(s.dispose);
+    final timeline = s.control.timeline;
+    s.seek(timeline.events.firstWhere((e) => e.note.length == 0).start);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Details(s)),
+      ),
+    );
+    expect(find.textContaining('倚音'), findsOneWidget);
+    for (final tick in [12, 30]) {
+      final e = timeline
+          .eventsInMeasure(13)
+          .firstWhere((e) => e.note.voice.staff == '2' && e.note.start == tick);
+      s.seek(e.start);
+      await tester.pump();
+      final label = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((t) => t.data ?? '')
+          .firstWhere((text) => text.startsWith('E4 · MIDI 64'));
+      expect(label, contains(tick == 12 ? 'F 谱号' : 'G 谱号'));
+    }
   });
 
   test('all bundled scores parse, normalize, engrave and schedule locally', () {

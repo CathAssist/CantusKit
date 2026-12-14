@@ -32,7 +32,7 @@ class StaffSystemPainter extends CustomPainter {
       canvas.restore();
       final shift = Offset(0, row.y);
       for (final mark in row.marks) {
-        music.glyph(mark.code, (mark.origin + shift) * unit);
+        music.glyph(mark.code, (mark.origin + shift) * unit, mark.scale);
       }
       for (final label in row.labels) {
         paintScoreText(
@@ -63,16 +63,16 @@ class _Music {
   final Canvas canvas;
   final double unit;
   final Color color;
-  final _cache = <int, TextPainter>{};
-  void glyph(int code, Offset origin) {
+  final _cache = <(int, double), TextPainter>{};
+  void glyph(int code, Offset origin, double scale) {
     final p = _cache.putIfAbsent(
-      code,
+      (code, scale),
       () => scoreTextPainter(
         String.fromCharCode(code),
         TextStyle(
           fontFamily: 'Bravura',
           package: 'cantus_flutter',
-          fontSize: unit * 4,
+          fontSize: unit * 4 * scale,
           color: color,
         ),
         double.infinity,
@@ -90,7 +90,11 @@ class _Music {
   void hit(StaffSystem system, StaffHit hit, {bool active = false}) {
     final symbol = hit.symbol;
     if (symbol != null) {
-      glyph(_glyph(symbol), hit.rect.centerLeft);
+      glyph(
+        _glyph(symbol),
+        hit.rect.centerLeft,
+        hit.note.length == 0 ? _graceScale : 1,
+      );
     } else {
       paintScoreText(
         canvas,

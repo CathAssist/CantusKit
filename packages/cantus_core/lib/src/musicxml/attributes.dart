@@ -92,7 +92,13 @@ final class _PartAttributes {
     }
   }
 
-  void read(XmlElement e, int ppq, int cursor, void Function(String) report) {
+  void read(
+    XmlElement e,
+    int ppq,
+    int cursor,
+    void Function(String) report,
+    void Function(String, Clef) changeClef,
+  ) {
     for (final a in e.childElements) {
       final tag = a.name.local;
       if (tag == 'measure-style') {
@@ -118,7 +124,9 @@ final class _PartAttributes {
         unit = ppq ~/ _positive(a.innerText);
         continue;
       }
-      if (cursor != 0) throw UnsupportedError('Mid-measure $tag change');
+      if (cursor != 0 && tag != 'clef') {
+        throw UnsupportedError('Mid-measure $tag change');
+      }
       if (tag == 'staves') continue;
       final target = a.getAttribute('number') ?? (tag == 'clef' ? '1' : null);
       if (target != null && !staves.containsKey(target)) {
@@ -149,6 +157,10 @@ final class _PartAttributes {
               line: line == null ? null : _positive(line),
               octaveChange: _integer(_text(a, 'clef-octave-change') ?? '0'),
             );
+            if (cursor != 0) {
+              changeClef(staff, clef);
+              continue;
+            }
           case 'transpose':
             if (a.getElement('double') != null) {
               throw UnsupportedError('Octave doubling');

@@ -72,7 +72,16 @@ final class StaffAttributes {
   final Transposition? transpose;
 
   const StaffAttributes({this.key, this.time, this.clef, this.transpose});
+
+  StaffAttributes withClef(Clef value) =>
+      StaffAttributes(key: key, time: time, clef: value, transpose: transpose);
 }
+
+/// A change inside a measure, in score order even across backup/forward.
+typedef ClefChange = ({int tick, Staff staff, Clef clef});
+
+/// Percentages refer to the adjacent notes of the same voice.
+typedef Grace = ({bool slash, double? stealPrevious, double? stealFollowing});
 
 typedef TempoChange = ({int tick, double bpm});
 
@@ -107,6 +116,7 @@ final class NoteNotation {
   final String? accidental;
   final String? stem;
   final String? chordRootId;
+  final Grace? grace;
   final List<String> instrumentIds;
   final double? dynamics;
   final Set<int>? passes;
@@ -124,6 +134,7 @@ final class NoteNotation {
     this.accidental,
     this.stem,
     this.chordRootId,
+    this.grace,
     Iterable<String> instrumentIds = const [],
     this.dynamics,
     Set<int>? passes,

@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'model.dart';
 import 'notation.dart';
 import 'performance.dart';
+
+part 'grace.dart';
 
 /// One visit to a written note. The end is exclusive.
 typedef Occurrence = ({
@@ -102,21 +106,27 @@ final class Timeline {
         end: clock.at(bar.length),
       ));
       final first = events.length;
-      for (final note in bar.notes) {
+      final timing = bar.hasGraceNotes
+          ? _GraceTiming(score, bar, clock, pass, index)
+          : null;
+      for (final note in timing?.ordered ?? bar.notes) {
         final details = score.notation[note.id];
         if (!(details?.passes?.contains(pass) ?? true)) continue;
-        final start = clock.at(note.start);
+        final start = timing?.starts[note.id] ?? clock.at(note.start);
         final midi = bar.soundingMidi(note);
         final continuation = ties.match(note.voice, midi, start, details, pass);
-        var lyric = lyrics.read(
-          note,
-          index,
-          line,
-          pass,
-          details?.chordRootId != null,
-        );
+        final host = timing?.hosts[note.id];
+        var lyric = host != null && note.lyrics.isEmpty
+            ? lyrics.preview(host, index, line, pass)
+            : lyrics.read(
+                note,
+                index,
+                line,
+                pass,
+                details?.chordRootId != null,
+              );
         if (note.lyrics.isEmpty) lyric ??= continuation?.lyric;
-        final end = clock.at(note.start + note.length);
+        final end = timing?.ends[note.id] ?? clock.at(note.start + note.length);
         final event = (
           note: note,
           measure: index,
@@ -319,6 +329,19 @@ final class _LyricCursor {
   final _open = <Voice, _Syllable>{};
 
   void reset() => _open.clear();
+
+  // A front grace starts the syllable on the beat. Preview the principal
+  // note without consuming an extension or moving the lyric cursor twice.
+  _Syllable? preview(ScoreNote host, int measure, String? verse, int pass) {
+    final saved = _open[host.voice];
+    final result = read(host, measure, verse, pass, false);
+    if (saved == null) {
+      _open.remove(host.voice);
+    } else {
+      _open[host.voice] = saved;
+    }
+    return result;
+  }
 
   _Syllable? read(
     ScoreNote note,

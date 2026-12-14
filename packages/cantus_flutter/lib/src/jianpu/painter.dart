@@ -147,7 +147,7 @@ class JianpuSystemPainter extends CustomPainter {
 }
 
 void _paintHit(Canvas canvas, _Fonts fonts, JianpuHit hit, [Color? color]) {
-  final em = fonts.em;
+  final em = hit.note.length == 0 ? fonts.em * _graceScale : fonts.em;
   final c = hit.rect.center;
   final s = hit.symbol;
   if (s == null) {
@@ -172,7 +172,7 @@ void _paintHit(Canvas canvas, _Fonts fonts, JianpuHit hit, [Color? color]) {
     canvas,
     c,
     s.digit,
-    fonts.digit.copyWith(color: color),
+    fonts.digit.copyWith(color: color, fontSize: em),
     double.infinity,
   );
   for (int i = 0; i < s.octave.abs(); i++) {

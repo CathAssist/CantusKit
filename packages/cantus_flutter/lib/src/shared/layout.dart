@@ -28,9 +28,48 @@ abstract class ScoreColumn {
   ScoreColumn(this.measure, this.tick);
   final int measure;
   final int tick;
+  bool isGrace = false;
   late int index;
   late double left, right, weight;
   double get minimum => left + right;
+}
+
+/// Grace attacks occupy separate, closely spaced columns before the ordinary
+/// onset. Their written tick stays unchanged for harmony, lyrics and seeking.
+class GraceColumns<C extends ScoreColumn> {
+  GraceColumns(this.create);
+  final C Function(int, int) create;
+  final _at = <int, List<C>>{};
+  final _next = <(Voice, int), int>{};
+
+  C add(int measure, ScoreNote note, NoteNotation notation) {
+    final key = (note.voice, note.start);
+    var n = _next[key] ?? 0;
+    if (notation.chordRootId != null && n > 0) n--;
+    _next[key] = n + 1;
+    final columns = _at[note.start] ??= [];
+    if (columns.length == n) {
+      columns.add(create(measure, note.start)..isGrace = true);
+    }
+    return columns[n];
+  }
+
+  List<C> merge(List<C> ordinary) {
+    if (_at.isEmpty) return ordinary;
+    final ticks = _at.keys.toList()..sort();
+    final result = <C>[];
+    var i = 0;
+    for (final col in ordinary) {
+      while (i < ticks.length && ticks[i] <= col.tick) {
+        result.addAll(_at[ticks[i++]]!);
+      }
+      result.add(col);
+    }
+    while (i < ticks.length) {
+      result.addAll(_at[ticks[i++]]!);
+    }
+    return result;
+  }
 }
 
 class BarPiece<C extends ScoreColumn> {
@@ -78,7 +117,23 @@ Iterable<BarPiece<C>> splitBar<C extends ScoreColumn>(
     while (end < columns.length && columns[end].minimum <= budget + .001) {
       budget -= columns[end].minimum;
       end++;
-      if (end < columns.length && isBeat(columns[end].tick)) beat = end;
+      if (end < columns.length &&
+          columns[end - 1].tick != columns[end].tick &&
+          isBeat(columns[end].tick)) {
+        beat = end;
+      }
+    }
+    // Keep a grace group with its main attack whenever it fits on a line.
+    if (end < columns.length &&
+        end > start &&
+        columns[end - 1].isGrace &&
+        columns[end - 1].tick == columns[end].tick) {
+      var earlier = end;
+      while (earlier > start &&
+          columns[earlier - 1].tick == columns[end].tick) {
+        earlier--;
+      }
+      if (earlier > start) end = earlier;
     }
     if (end == start) {
       inset = math.max(0, available - 2 * pad - columns[start].minimum);
@@ -147,7 +202,7 @@ class SystemGrid {
     final weight = group
         .expand((p) => p.columns)
         .fold<double>(0, (sum, c) => sum + c.weight);
-    final extra = math.max(0.0, width - minimum) / weight;
+    final extra = weight == 0 ? 0.0 : math.max(0.0, width - minimum) / weight;
     var cursor = start;
     for (final p in group) {
       starts[p.measure] = cursor;

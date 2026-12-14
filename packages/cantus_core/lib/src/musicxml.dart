@@ -77,6 +77,7 @@ final class _Bar {
   final notes = <ScoreNote>[];
   final staves = <Staff, StaffAttributes>{};
   final tempos = SplayTreeMap<int, double>();
+  final clefChanges = <ClefChange>[];
   final dynamics = <DynamicMark>[];
   final harmonies = <HarmonyMark>[];
   final navigation = _Barlines();
@@ -101,6 +102,7 @@ final class _Bar {
       number: number,
       implicit: implicit,
       staves: staves,
+      clefChanges: clefChanges,
       dynamics: dynamics,
       harmonies: harmonies,
       tempoChanges: [
@@ -145,12 +147,19 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
         int divisionsStart = 0;
         bool closed = false;
         ScoreNote? chordRoot;
+        final clefs = <ClefChange>[];
         for (final e in m.childElements) {
           final tag = e.name.local;
           switch (tag) {
             case 'attributes':
               final previousUnit = attributes.unit;
-              attributes.read(e, ppq, cursor, report);
+              attributes.read(e, ppq, cursor, report, (staff, clef) {
+                clefs.add((
+                  tick: cursor,
+                  staff: (part: name, staff: staff),
+                  clef: clef,
+                ));
+              });
               if (attributes.unit != previousUnit) divisionsStart = cursor;
             case 'direction' || 'sound':
               _direction(e, bar, name, cursor, attributes.unit, report);
@@ -160,15 +169,21 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
               if (closed) {
                 throw UnsupportedError('Music after repeat or ending barline');
               }
-              if (e.getElement('grace') != null ||
-                  e.getElement('cue') != null) {
-                throw UnsupportedError('Grace or cue note');
+              if (e.getElement('cue') != null) {
+                throw UnsupportedError('Cue note');
+              }
+              final grace = e.getElement('grace') != null;
+              if (grace &&
+                  (tag != 'note' ||
+                      e.getElement('duration') != null ||
+                      e.getElement('rest') != null)) {
+                throw const FormatException('Invalid grace note');
               }
               final unit = attributes.unit;
               if (unit == null) {
                 throw const FormatException('Missing divisions');
               }
-              final length = _positive(_text(e, 'duration')) * unit;
+              final length = grace ? 0 : _positive(_text(e, 'duration')) * unit;
               if (tag != 'note') {
                 cursor += tag == 'backup' ? -length : length;
                 chordRoot = null;
@@ -183,6 +198,7 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
                 if (chord &&
                     (chordRoot == null ||
                         chordRoot.pitch == null ||
+                        grace != (chordRoot.length == 0) ||
                         length > chordRoot.length ||
                         e.getElement('rest') != null)) {
                   throw const FormatException('Invalid chord root or duration');
@@ -222,6 +238,19 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
         bar.length = end;
         for (final staff in attributes.staves.entries) {
           bar.staves[(part: name, staff: staff.key)] = staff.value;
+        }
+        // Multiple voices can return the cursor to an earlier tick. Only
+        // the last change in score order carries into the next measure.
+        if (clefs.isNotEmpty) {
+          final latest = <String, int>{};
+          for (final c in clefs) {
+            final key = c.staff.staff;
+            if (c.tick >= (latest[key] ?? 0)) {
+              attributes.staves[key] = attributes.staves[key]!.withClef(c.clef);
+              latest[key] = c.tick;
+            }
+          }
+          bar.clefChanges.addAll(clefs);
         }
       } on FormatException catch (error) {
         throw FormatException('$name/$i: ${error.message}');

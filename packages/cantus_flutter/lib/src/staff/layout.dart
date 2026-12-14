@@ -34,6 +34,7 @@ class StaffLayout {
 class _Column extends ScoreColumn {
   _Column(super.measure, super.tick);
   final chords = <Voice, _Chord>{};
+  Map<Voice, _Signature>? clefs;
 }
 
 typedef _Piece = BarPiece<_Column>;
@@ -129,7 +130,12 @@ class _Book {
       final map = <Voice, _Prefix>{};
       for (final voice in voices) {
         final s = _Signature(bar.staffFor(voice));
-        final prev = i == 0 ? null : signatures.last[voice]!.signature;
+        final prior = i == 0 ? null : score.measures[i - 1];
+        final prev = prior == null
+            ? null
+            : prior.clefChanges.isEmpty
+            ? signatures.last[voice]!.signature
+            : _Signature(prior.staffAt(voice, prior.length - 1));
         if (prev != null && !s.matches(prev)) changes.add(i);
         map[voice] = _Prefix(s, prev);
       }
@@ -180,15 +186,31 @@ class _Book {
     final marks = style.showHarmonies
         ? bar.harmoniesFor(selected)
         : const <HarmonyMark>[];
+    final grace = GraceColumns(_Column.new);
     final columns = <int, _Column>{0: _Column(i, 0)};
+    final clefs = <int, Map<Voice, _Signature>>{};
+    for (final change in bar.clefChanges) {
+      if (change.tick == bar.length) continue;
+      for (final v in voices) {
+        if (v.part != change.staff.part || v.staff != change.staff.staff) {
+          continue;
+        }
+        columns.putIfAbsent(change.tick, () => _Column(i, change.tick));
+        (clefs[change.tick] ??= {})[v] = _Signature(
+          bar.staffFor(v).withClef(change.clef),
+        );
+      }
+    }
     for (final mark in marks) {
       columns.putIfAbsent(mark.tick, () => _Column(i, mark.tick));
     }
     for (final note in bar.notes) {
       final state = states[note.voice];
       if (state == null) continue;
-      final col = columns.putIfAbsent(note.start, () => _Column(i, note.start));
       final detail = score.notation[note.id];
+      final col = detail?.grace != null
+          ? grace.add(i, note, detail!)
+          : columns.putIfAbsent(note.start, () => _Column(i, note.start));
       final chord = col.chords.putIfAbsent(
         note.voice,
         () => _Chord(col, detail, ppq, state.signature.meter),
@@ -207,7 +229,12 @@ class _Book {
       chord.heads.add(
         _Head(
           note,
-          pitch == null ? null : state.signature.step(pitch),
+          pitch == null
+              ? null
+              : (clefs.isEmpty
+                        ? state.signature
+                        : _Signature(bar.staffAt(note.voice, note.start)))
+                    .step(pitch),
           pitch == null ? null : state.read(pitch, detail, continuation),
           value.type,
           value.dots,
@@ -215,13 +242,17 @@ class _Book {
       );
     }
     _tied = starts;
-    final cols = [
-      for (final tick in anchors.keys)
+    final ticks = clefs.isEmpty
+        ? anchors.keys
+        : (columns.keys.toList()..sort());
+    final cols = grace.merge([
+      for (final tick in ticks)
         if (columns.containsKey(tick)) columns[tick]!,
-    ];
+    ]);
     // Read links in source order, before sorting chord tones by height.
     for (final col in cols) {
       col.index = _next++;
+      col.clefs = clefs.remove(col.tick);
       for (final chord in col.chords.values) {
         for (final h in chord.heads) {
           final marks = score.notation[h.note.id];
@@ -258,9 +289,11 @@ class _Book {
     }
     for (final (k, col) in cols.indexed) {
       final until = k + 1 < cols.length ? cols[k + 1].tick : bar.length;
-      col.weight = math.sqrt((until - col.tick) / ppq).clamp(.42, 2.0);
-      col.left = .78;
-      col.right = .78;
+      col.weight = col.isGrace
+          ? 0
+          : math.sqrt((until - col.tick) / ppq).clamp(.42, 2.0);
+      col.left = col.isGrace ? .58 : .78;
+      col.right = col.left;
       for (final chord in col.chords.values) {
         chord.arrange();
         for (final h in chord.heads) {
@@ -278,7 +311,7 @@ class _Book {
           }
         }
         if (chord.flags > 0 && chord.up && !chord.beamed) {
-          col.right = math.max(col.right, 1.91);
+          col.right = math.max(col.right, 1.91 * chord.scale);
         }
       }
     }
@@ -291,6 +324,9 @@ class _Book {
       firstWidth: available - 2 * pad,
       continuationWidth: continuation - 2 * pad,
     );
+    for (final col in cols) {
+      if (col.clefs != null) col.left += _clefWidth;
+    }
     if (cols.first.minimum + 2 * pad > available + .001 ||
         cols.any((c) => c.minimum + 2 * pad > continuation + .001)) {
       throw UnsupportedError(

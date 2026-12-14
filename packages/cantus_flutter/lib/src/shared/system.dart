@@ -26,14 +26,28 @@ abstract class ScoreHit {
   /// [near]. Tapping a verse outside the plan has no playback destination.
   Duration? positionIn(Timeline timeline, {Duration near = Duration.zero}) {
     Duration? best;
+    Occurrence? leading;
     for (final event in timeline.eventsInMeasure(measure)) {
-      if (event.note.id != note.id) continue;
+      // A lyric starts on its first highlighted grace. Noteheads still
+      // seek to their own attacks, including the delayed principal note.
+      if (event.note.id != note.id) {
+        if (lyricLine != null &&
+            event.note.length == 0 &&
+            event.note.start == note.start &&
+            event.lyricSourceId == note.id &&
+            timeline.lyricLineOf(event) == lyricLine &&
+            leading?.pass != event.pass) {
+          leading = event;
+        }
+        continue;
+      }
       if (lyricLine != null && timeline.lyricLineOf(event) != lyricLine) {
         continue;
       }
-      if (event.start <= near && near < event.end) return event.start;
-      if (best == null || (event.start - near).abs() < (best - near).abs()) {
-        best = event.start;
+      final start = leading?.pass == event.pass ? leading!.start : event.start;
+      if (start <= near && near < event.end) return start;
+      if (best == null || (start - near).abs() < (best - near).abs()) {
+        best = start;
       }
     }
     return best;

@@ -165,6 +165,7 @@ class _Book {
       voices: _selected,
       includeHarmonies: fonts.style.showHarmonies,
     );
+    final grace = GraceColumns(_Column.new);
     final byTick = {
       for (final tick in anchors.keys)
         if (tick < bar.length) tick: _Column(index, tick),
@@ -179,23 +180,30 @@ class _Book {
         keys[note.voice]!,
         bar.staffFor(note.voice).time,
       )) {
-        final col = byTick.putIfAbsent(tick, () => _Column(index, tick));
+        final col = notation?.grace != null
+            ? grace.add(index, note, notation!)
+            : byTick.putIfAbsent(tick, () => _Column(index, tick));
         (col.tones[note.voice] ??= []).add(tone);
       }
     }
-    final cols = byTick.values.toList()
-      ..sort((a, b) => a.tick.compareTo(b.tick));
+    final cols = grace.merge(
+      byTick.values.toList()..sort((a, b) => a.tick.compareTo(b.tick)),
+    );
     for (final (i, col) in cols.indexed) {
       col.index = _nextColumn++;
       final until = i + 1 < cols.length ? cols[i + 1].tick : bar.length;
-      col.weight = math.min(1.5, (until - col.tick) / ppq);
-      double left = em * .35, right = left;
+      col.weight = col.isGrace ? 0 : math.min(1.5, (until - col.tick) / ppq);
+      final factor = col.isGrace ? _graceScale : 1.0;
+      double left = em * .35 * factor, right = left;
       for (final stack in col.tones.values) {
         for (final t in stack) {
           final s = t.symbol;
           final half = measure(s.digit, fonts.digit).width / 2;
-          left = math.max(left, half + em * .41 * s.accidental.length);
-          right = math.max(right, half + em * .25 * s.dots);
+          left = math.max(
+            left,
+            (half + em * .41 * s.accidental.length) * factor,
+          );
+          right = math.max(right, (half + em * .25 * s.dots) * factor);
           if (t.note.start != col.tick) continue;
           if (patterns == null) spans.read(t.note, t.details, col.index);
           if (shared != null && shared != t.note.voice) continue;

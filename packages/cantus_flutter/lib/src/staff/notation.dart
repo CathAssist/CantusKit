@@ -2,6 +2,8 @@ part of 'staff.dart';
 
 // SMuFL glyph origins are on the reference staff line. Coordinates throughout
 // the engraver are in staff spaces, positive down from the top line.
+const _graceScale = .68;
+const _clefWidth = 2.85;
 const _letters = 'CDEFGAB';
 const _types = [
   'whole',
@@ -83,17 +85,16 @@ class _Signature {
 // sounding tie does not re-state the altered pitch at the next barline.
 class _Accidentals {
   _Accidentals(this.signature, _Accidentals? last)
-    : _previous =
-          last != null &&
-              last.signature.clef == signature.clef &&
-              last.signature.fifths == signature.fifths
+    : _previous = last != null && last.signature.fifths == signature.fifths
           ? last._active
           : const {};
   final Map<int, int> _previous;
   final _Signature signature;
   final _active = <int, int>{};
   int? read(Pitch pitch, NoteNotation? notation, bool incoming) {
-    final step = signature.step(pitch);
+    // Key by absolute letter and octave so a clef change cannot reset or
+    // transfer an accidental to a different pitch on the same staff line.
+    final step = 7 * pitch.octave + _letters.indexOf(pitch.step);
     final alter = pitch.alter;
     if (alter != alter.round() || alter.abs() > 2) {
       throw UnsupportedError('Staff alteration $alter');
@@ -114,7 +115,7 @@ class _Accidentals {
 }
 
 ({int type, int dots}) _duration(ScoreNote n, NoteNotation? detail, int ppq) {
-  final type = detail?.type;
+  final type = detail?.type ?? (detail?.grace != null ? 'eighth' : null);
   final dots = detail?.dots ?? 0;
   if (dots > 4) throw UnsupportedError('Too many dots for ${n.id}');
   if (type != null) {
@@ -142,7 +143,8 @@ class _Head {
   final int type, dots;
   double shift = 0, signOffset = 0;
   double get y => step == null ? (type == 0 ? 1 : 2) : 4 - step! / 2;
-  double get width => _headWidth(type, step == null);
+  double get width =>
+      _headWidth(type, step == null) * (note.length == 0 ? _graceScale : 1);
 }
 
 /// A stem and its chord tones. Beams are resolved after the line break.
@@ -163,7 +165,8 @@ class _Chord {
   final heads = <_Head>[];
   bool up = true, beamed = false;
   late double x, stemY;
-  double get stemX => x + (up ? .53 : -.53);
+  double get scale => column.isGrace ? _graceScale : 1;
+  double get stemX => x + (up ? .53 : -.53) * scale;
   double get high => heads.first.y;
   double get low => heads.last.y;
   bool get hasStem =>
@@ -190,7 +193,7 @@ class _Chord {
     _Head? prev;
     for (final h in sorted) {
       if (prev != null && (prev.y - h.y).abs() < 1 && prev.shift == 0) {
-        h.shift = up ? 1.06 : -1.06;
+        h.shift = (up ? 1.06 : -1.06) * scale;
       }
       prev = h;
     }
@@ -206,7 +209,7 @@ class _Chord {
       } else {
         columns[slot] = h.y;
       }
-      h.signOffset = left + .26 + 1.92 * slot + _signWidths[sign + 2];
+      h.signOffset = left + (.26 + 1.92 * slot + _signWidths[sign + 2]) * scale;
     }
   }
 }
@@ -214,6 +217,8 @@ class _Chord {
 bool _join(_Chord a, _Chord b, int level) {
   if (a.flags < level ||
       b.flags < level ||
+      a.column.isGrace != b.column.isGrace ||
+      b.column.clefs?.containsKey(b.heads.first.note.voice) == true ||
       a.column.measure != b.column.measure ||
       a.column.tick + a.heads.first.note.length != b.column.tick) {
     return false;

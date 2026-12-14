@@ -145,11 +145,14 @@ class _Row {
       double rise = 0;
       for (final t in c.tones[voice] ?? const <_Tone>[]) {
         final s = t.symbol;
-        final lower = .49 + s.lines * .14 + math.max(0, -s.octave) * .245;
-        final upper = .49 + math.max(0, s.octave) * .245;
+        final factor = c.isGrace ? _graceScale : 1.0;
+        final lower =
+            (.49 + s.lines * .14 + math.max(0, -s.octave) * .245) * factor;
+        final upper = (.49 + math.max(0, s.octave) * .245) * factor;
         if (rise > 0) rise += lower;
-        below = math.max(below, lower - rise);
-        above = math.max(above, rise + upper);
+        final offset = rise + (c.isGrace ? _graceRise : 0);
+        below = math.max(below, lower - offset);
+        above = math.max(above, offset + upper);
         notes.add((tone: t, column: c, rise: rise));
         rise += upper + .04;
       }
@@ -214,11 +217,18 @@ class _Row {
       final note = t.note;
       final c = p.column;
       final dx = group.x[c.index]!;
-      final center = Offset(dx, y - em * p.rise);
+      final center = Offset(
+        dx,
+        y - em * (p.rise + (c.isGrace ? _graceRise : 0)),
+      );
       final w = math.min(c.left, c.right) * 2;
       system._notes.add(
         JianpuHit._(
-          Rect.fromCenter(center: center, width: w, height: em),
+          Rect.fromCenter(
+            center: center,
+            width: w,
+            height: em * (c.isGrace ? _graceScale : 1),
+          ),
           note,
           c.measure,
           c.tick,
@@ -265,12 +275,17 @@ class _Row {
     for (int level = 1; level <= maxLines; level++) {
       double? from;
       double until = 0;
+      bool grace = false;
       void finish() {
         if (from == null) return;
         group.system._beams.add((
           x: from!,
           end: until,
-          y: y + em * (.49 + (level - 1) * .14),
+          y:
+              y +
+              em *
+                  ((.49 + (level - 1) * .14) * (grace ? _graceScale : 1) -
+                      (grace ? _graceRise : 0)),
         ));
         from = null;
       }
@@ -287,7 +302,8 @@ class _Row {
           final a = previous.tone;
           final beam = t.beam(level);
           final last = a.beam(level);
-          if (previous.column.measure != p.column.measure ||
+          if (previous.column.isGrace != p.column.isGrace ||
+              previous.column.measure != p.column.measure ||
               a.note.start + a.note.length != t.note.start ||
               beam == 'begin' ||
               last == 'end' ||
@@ -296,8 +312,10 @@ class _Row {
           }
         }
         final dx = group.x[p.column.index]!;
-        from ??= dx - .34 * em;
-        until = dx + (.34 + .24 * t.symbol.dots) * em;
+        grace = p.column.isGrace;
+        final size = em * (grace ? _graceScale : 1);
+        from ??= dx - .34 * size;
+        until = dx + (.34 + .24 * t.symbol.dots) * size;
         previous = p;
       }
       finish();

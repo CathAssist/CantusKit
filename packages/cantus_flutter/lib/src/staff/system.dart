@@ -1,6 +1,6 @@
 part of 'staff.dart';
 
-typedef _Mark = ({int code, Offset origin});
+typedef _Mark = ({int code, Offset origin, double scale});
 typedef _Label = ({String text, Offset center, double width, TextStyle style});
 
 /// One group of staves. The hit rectangles are in logical pixels. The
@@ -46,8 +46,8 @@ class _Drawing {
   final rules = Path();
   final shapes = <Path>[];
   double y = 0;
-  void mark(int code, double x, double y) =>
-      marks.add((code: code, origin: Offset(x, y)));
+  void mark(int code, double x, double y, [double scale = 1]) =>
+      marks.add((code: code, origin: Offset(x, y), scale: scale));
   void text(String text, double x, double y, double width, TextStyle style) =>
       labels.add((
         text: text,
@@ -147,6 +147,10 @@ class _Row {
   double place(double top) {
     _lines();
     for (final col in system.columns) {
+      final change = col.clefs?[voice];
+      if (change != null && col != system.columns.first) {
+        _clef(change, grid.x[col.index]! - col.left + .2, .78);
+      }
       final chord = col.chords[voice];
       if (chord == null) continue;
       chord.x = grid.x[col.index]!;
@@ -179,7 +183,14 @@ class _Row {
     final first = system.group.first;
     final last = system.group.last;
     final opening = book.signatures[first.measure][voice]!;
-    final s = opening.signature;
+    final s = first.startBar
+        ? opening.signature
+        : _Signature(
+            book.score.measures[first.measure].staffAt(
+              voice,
+              first.columns.first.tick,
+            ),
+          );
     // On subsequent fragments, only repeat the clef and current key.
     final prefix = first.startBar ? opening : _Prefix(s, s);
     final label = book.labels[voice];
@@ -190,28 +201,7 @@ class _Row {
     for (var i = 0; i < 5; i++) {
       drawing.horizontal(start, grid.right, i.toDouble(), .105);
     }
-    final y = 5.0 - s.line;
-    drawing.mark(s.glyph, start + .53, y);
-    final (above, below) = switch (s.clef.sign) {
-      'G' => (4.4, 2.64),
-      'F' => (1.06, 2.55),
-      _ => (2.04, 2.04),
-    };
-    high = math.min(high, y - above);
-    low = math.max(low, y + below);
-    if (s.clef.octaveChange != 0) {
-      final upper = s.clef.octaveChange > 0;
-      final pos = upper ? y - above - .6 : y + below + .6;
-      drawing.text(
-        s.clef.octaveChange.abs() == 1 ? '8' : '15',
-        start + 1.88,
-        pos,
-        2.5,
-        book.number,
-      );
-      high = math.min(high, pos - .75);
-      low = math.max(low, pos + .75);
-    }
+    _clef(s, start + .53, 1);
     var x = start + 3.68;
     for (final step in prefix.cancelled) {
       drawing.mark(0xe261, x, 4 - step / 2);
@@ -259,6 +249,31 @@ class _Row {
     }
   }
 
+  void _clef(_Signature s, double x, double scale) {
+    final y = 5.0 - s.line;
+    drawing.mark(s.glyph, x, y, scale);
+    final (above, below) = switch (s.clef.sign) {
+      'G' => (4.4, 2.64),
+      'F' => (1.06, 2.55),
+      _ => (2.04, 2.04),
+    };
+    high = math.min(high, y - above * scale);
+    low = math.max(low, y + below * scale);
+    if (s.clef.octaveChange != 0) {
+      final upper = s.clef.octaveChange > 0;
+      final pos = upper ? y - above * scale - .6 : y + below * scale + .6;
+      drawing.text(
+        s.clef.octaveChange.abs() == 1 ? '8' : '15',
+        x + 1.35 * scale,
+        pos,
+        2.5,
+        book.number,
+      );
+      high = math.min(high, pos - .75);
+      low = math.max(low, pos + .75);
+    }
+  }
+
   void _barline(
     double x, {
     bool forward = false,
@@ -295,7 +310,7 @@ class _Row {
         );
         system.hits.add(
           StaffHit._(
-            rect(c.x + h.shift, h.y, h.width, rest ? 2.1 : 1),
+            rect(c.x + h.shift, h.y, h.width, rest ? 2.1 : c.scale),
             h.note,
             c.column.measure,
             c.column.tick,
@@ -335,7 +350,7 @@ class _Row {
         low = math.max(low, h.y + .6);
         final sign = h.accidental;
         if (sign != null) {
-          drawing.mark(_signGlyphs[sign + 2], c.x - h.signOffset, h.y);
+          drawing.mark(_signGlyphs[sign + 2], c.x - h.signOffset, h.y, c.scale);
           high = math.min(high, h.y - 1.76);
           low = math.max(low, h.y + 1.4);
         }
@@ -356,7 +371,12 @@ class _Row {
       }
       for (var i = 0; i < h.dots; i++) {
         final y = step == null ? 1.5 : h.y - (step.isEven ? .5 : 0);
-        drawing.mark(0xe1e7, x + h.width / 2 + .33 + i * .59, y);
+        drawing.mark(
+          0xe1e7,
+          x + h.width / 2 + (.33 + i * .59) * c.scale,
+          y,
+          c.scale,
+        );
       }
     }
     for (final e in ledgers.entries) {
@@ -383,24 +403,41 @@ class _Row {
       final slope = beamed
           ? ((outer(group.last) - outer(c)) * .32).clamp(-.72, .72) / span
           : 0.0;
-      final length = 3.5 + math.max(0, levels - 2) * .69;
+      final scale = c.scale;
+      final length = (3.5 + math.max(0, levels - 2) * .69) * scale;
       var intercept = outer(c) + side * length;
       for (final n in group) {
         final y = outer(n) + side * length - slope * (n.stemX - start);
         intercept = up ? math.min(intercept, y) : math.max(intercept, y);
       }
-      if (c.forced == null) {
+      if (c.forced == null && !c.column.isGrace) {
         intercept = up ? math.min(2, intercept) : math.max(2, intercept);
       }
       double beamY(double x) => intercept + slope * (x - start);
       for (final n in group) {
         final x = n.stemX;
         final end = n.stemY = beamY(x);
-        drawing.vertical(x, up ? n.low - .17 : n.high + .17, end, .12);
+        drawing.vertical(x, up ? n.low - .17 : n.high + .17, end, .12 * scale);
+        if (n.details?.grace?.slash == true) {
+          final y = end - side * 1.15;
+          drawing.shapes.add(
+            Path()
+              ..moveTo(x - .55, y + .36)
+              ..lineTo(x + .62, y - .52)
+              ..lineTo(x + .62, y - .38)
+              ..lineTo(x - .55, y + .50)
+              ..close(),
+          );
+        }
         high = math.min(high, end - .14);
         low = math.max(low, end + .14);
         if (!beamed && n.flags > 0) {
-          drawing.mark(0xe240 + (n.flags - 1) * 2 + (up ? 0 : 1), x - .06, end);
+          drawing.mark(
+            0xe240 + (n.flags - 1) * 2 + (up ? 0 : 1),
+            x - .06 * scale,
+            end,
+            scale,
+          );
           final extra = math.max(0, levels - 2) * .8;
           high = math.min(high, end - extra);
           low = math.max(low, end + extra);
@@ -424,14 +461,14 @@ class _Row {
               right += 1.1;
             }
           }
-          final y1 = beamY(left) - side * (k - 1) * .77;
-          final y2 = beamY(right) - side * (k - 1) * .77;
+          final y1 = beamY(left) - side * (k - 1) * .77 * scale;
+          final y2 = beamY(right) - side * (k - 1) * .77 * scale;
           drawing.shapes.add(
             Path()
               ..moveTo(left, y1)
               ..lineTo(right, y2)
-              ..lineTo(right, y2 - side * .49)
-              ..lineTo(left, y1 - side * .49)
+              ..lineTo(right, y2 - side * .49 * scale)
+              ..lineTo(left, y1 - side * .49 * scale)
               ..close(),
           );
         }

@@ -10,9 +10,6 @@ import 'synth.dart';
 class Studio extends ChangeNotifier {
   Studio(this.doc, this.makeUrl) {
     if (doc.example && doc.name.startsWith('父亲')) octave = 1;
-    if (doc.example && doc.name.startsWith('将临')) {
-      lyrics = JianpuLyricMode.shared;
-    }
     player = Playback(route.build(doc.score), route, sound, makeUrl);
   }
 

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_demo/components.dart';
 import 'package:cantus_demo/details.dart';
+import 'package:cantus_demo/main.dart' show samples;
 import 'package:cantus_demo/playback.dart';
 import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/studio.dart';
@@ -70,15 +71,13 @@ void main() {
   });
 
   test('all bundled scores parse, normalize, engrave and schedule locally', () {
-    for (final name in [
-      'advent',
-      'morning',
-      'choir',
-      'father',
-      'dream',
-      'alleluia',
-    ]) {
-      final s = studio(name);
+    for (final entry in samples.entries) {
+      final name = '${entry.value.$1}.musicxml';
+      final s = Studio(
+        Document.read(name, fixture(entry.key), example: true),
+        (_, _) => fail('Unexpected device access'),
+      );
+      expect(s.lyrics, JianpuLyricMode.automatic, reason: name);
       final normalized = readMusicXml(s.doc.xml);
       expect(
         normalized.notation.keys,

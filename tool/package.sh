@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate the platform shell outside the packages. Keep the same relative
-# paths as tool/acceptance so all three package dependencies resolve locally.
+# paths as tool/acceptance so all package dependencies resolve locally.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target=${1:-}

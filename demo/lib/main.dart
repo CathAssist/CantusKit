@@ -144,7 +144,6 @@ class _DemoState extends State<Demo> {
         case _Output.pdf:
           final bytes = await scorePdf(
             s,
-            View.of(context),
             cancelled: () => !mounted || studio != s,
           );
           if (bytes == null || !mounted || studio != s) return;

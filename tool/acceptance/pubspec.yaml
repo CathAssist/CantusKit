@@ -1,13 +1,16 @@
 name: cantus_acceptance
-description: Offline acceptance host for the three CantusKit packages.
+description: Offline acceptance host for CantusKit score rendering, playback and PDF export.
 publish_to: none
 version: 1.0.0+1
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:
+  printing: ^5.15.1
   material_ui: ^1.1.0
   flutter:
     sdk: flutter
+  cantus_pdf:
+    path: ../../packages/cantus_pdf
   cantus_core:
     path: ../../packages/cantus_core
   cantus_flutter:

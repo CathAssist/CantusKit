@@ -28,9 +28,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await (FontLoader(
-      'DemoSans',
-    )..addFont(rootBundle.load('assets/DemoSans.otf'))).load();
+    await (FontLoader('packages/cantus_pdf/NotoSansDigits')..addFont(
+          rootBundle.load('packages/cantus_pdf/assets/NotoSansDigits.ttf'),
+        ))
+        .load();
   });
 
   testWidgets('details follow the active grace note and mid-bar clef', (

@@ -21,7 +21,7 @@ and exposes the playback position for highlighting.
 
 拖入 MusicXML 或 MXL 文件即可在浏览器中读谱，本地文件不会上传。也可以点击「从链接导入」粘贴乐谱直链，跨站读取需要来源服务器允许跨域访问。
 
-GitHub Pages 随 `main` 分支自动更新。要复现首个版本，请检出 [v0.1.0](https://github.com/CathAssist/CantusKit/releases/tag/v0.1.0) 的源码。三个 Dart / Flutter 包均使用仓库内的本地路径依赖。
+GitHub Pages 随 `main` 分支自动更新。要复现首个版本，请检出 [v0.1.0](https://github.com/CathAssist/CantusKit/releases/tag/v0.1.0) 的源码。各 Dart / Flutter 包均使用仓库内的本地路径依赖。
 
 ### Run the demo locally
 
@@ -55,11 +55,14 @@ mounted image and writes the DMG and SHA-256 file to `build/demo-macos/`.
   written links, gestures, hit testing and the playback overlay.
 - `cantus_playback` depends on the same core timeline and runs independently
   of the view. The host app connects its frame clock to the score.
+- [`cantus_pdf`](packages/cantus_pdf/) exports A4 scores with vector paths
+  and embedded music glyphs. Android 8+ and iOS use system outlines for
+  Chinese. Only the desktop and Web demo bundles a Chinese font subset.
 
 ## Delivery checks
 
 Run `tool/verify.sh` from the repository root with Flutter, Dart and Python 3 on PATH.
-It tests the packaging tools without signing credentials, checks all three
+It tests the packaging tools without signing credentials, checks all four
 packages and the demo, runs the [offline Flutter host](tool/acceptance/)
 with a controlled PCM sink and benchmarks a 1,024-measure score. Once the
 SDK and dependencies are cached, use `PUB_OFFLINE=1 tool/verify.sh`.
@@ -174,6 +177,13 @@ draws systems lazily. Pinching changes type size and line breaks. A long
 measure wraps at shared beat groups when possible, then at individual
 columns. The host owns the clock and disposes its notifier. The timeline
 and position are optional for static reading.
+
+For vector export, implement `ScoreCanvas` and call
+`JianpuSystemPainter.draw` or `StaffSystemPainter.draw` on each measured
+system. Coordinates are logical pixels from the upper left. Replay
+`ScorePath` with its original curves and consume each laid-out text painter
+synchronously. The [PDF canvas](packages/cantus_pdf/lib/src/pdf_canvas.dart) uses
+the same positions. The host handles saving, sharing or printing the bytes.
 
 Keep the same score and style objects across rebuilds. The viewport keeps
 the two most recent layouts for each live score and reuses static vector

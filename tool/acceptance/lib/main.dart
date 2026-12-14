@@ -3,9 +3,11 @@ import 'dart:async';
 
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:cantus_pdf/cantus_pdf.dart';
 import 'package:cantus_playback/cantus_playback.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +42,7 @@ class _RehearsalState extends State<Rehearsal> with WidgetsBindingObserver {
   late final StreamSubscription<Duration> updates;
   late final StreamSubscription<PlaybackState> states;
   bool staff = false, melody = false, preparing = false;
+  bool exporting = false;
   String? error;
 
   @override
@@ -89,6 +92,31 @@ class _RehearsalState extends State<Rehearsal> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _export(BuildContext anchor) async {
+    setState(() {
+      exporting = true;
+      error = null;
+    });
+    try {
+      final bytes = await renderScorePdf(
+        control,
+        staff: staff,
+        cancelled: () => !mounted,
+      );
+      if (bytes == null || !anchor.mounted) return;
+      final box = anchor.findRenderObject()! as RenderBox;
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'morning.pdf',
+        bounds: box.localToGlobal(Offset.zero) & box.size,
+      );
+    } catch (e) {
+      if (mounted) setState(() => error = 'PDF 导出失败 · $e');
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
   void _seek(ScoreHit hit) {
     if (preparing) return;
     try {
@@ -119,13 +147,26 @@ class _RehearsalState extends State<Rehearsal> with WidgetsBindingObserver {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('简谱')),
-                  ButtonSegment(value: true, label: Text('五线谱')),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('简谱')),
+                      ButtonSegment(value: true, label: Text('五线谱')),
+                    ],
+                    selected: {staff},
+                    onSelectionChanged: (v) => setState(() => staff = v.single),
+                  ),
+                  Builder(
+                    builder: (anchor) => IconButton(
+                      tooltip: '导出 PDF',
+                      onPressed: exporting ? null : () => _export(anchor),
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                    ),
+                  ),
                 ],
-                selected: {staff},
-                onSelectionChanged: (v) => setState(() => staff = v.single),
               ),
             ),
             Expanded(

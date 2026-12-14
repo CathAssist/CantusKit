@@ -23,7 +23,7 @@ class ScoreHeader extends StatelessWidget {
   final ScoreTypography style;
   final double width;
 
-  String _credits(Locale? locale) {
+  String credits(Locale? locale) {
     final authors = score.creators;
     if (locale == null || locale.languageCode != 'zh') {
       return authors.map((c) => c.name).join('\n');
@@ -124,7 +124,7 @@ class ScoreHeader extends StatelessWidget {
                 ),
                 if (score.creators.isNotEmpty)
                   Text(
-                    _credits(locale),
+                    credits(locale),
                     textAlign: TextAlign.left,
                     style: TextStyle(
                       color: style.secondary,

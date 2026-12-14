@@ -1,0 +1,33 @@
+name: cantus_pdf
+description: Offline vector PDF export for CantusKit numbered and staff notation.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  cantus_core:
+    path: ../cantus_core
+  cantus_flutter:
+    path: ../cantus_flutter
+  pdf: ^3.13.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: org.cantuskit.pdf
+        pluginClass: CantusPdfPlugin
+      ios:
+        pluginClass: CantusPdfPlugin
+  assets:
+    - assets/OFL.txt
+    - assets/CantusMusic.ttf
+  fonts:
+    - family: NotoSansDigits
+      fonts:
+        - asset: assets/NotoSansDigits.ttf

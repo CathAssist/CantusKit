@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/widgets.dart';
 
+import 'canvas.dart';
 import 'layout.dart';
 
 /// A printed chord symbol with system-local bounds in logical pixels.
@@ -101,7 +102,7 @@ class HarmonyLayout {
   }
 }
 
-void paintHarmonies(Canvas canvas, List<HarmonyLabel> labels) {
+void paintHarmonies(ScoreCanvas canvas, List<HarmonyLabel> labels) {
   if (labels.isEmpty) return;
   final pen = Paint()..style = PaintingStyle.stroke;
   for (final mark in labels) {

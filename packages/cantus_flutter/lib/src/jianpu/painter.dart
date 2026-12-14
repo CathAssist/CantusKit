@@ -17,7 +17,10 @@ class JianpuSystemPainter extends CustomPainter {
     }
   }
 
-  void _draw(Canvas canvas) {
+  void _draw(Canvas canvas) => draw(FlutterScoreCanvas(canvas));
+
+  /// Draw without the screen cache or playback overlays.
+  void draw(ScoreCanvas canvas) {
     paintHarmonies(canvas, system.harmonies);
     final fonts = system._fonts;
     final em = fonts.em;
@@ -70,7 +73,7 @@ class JianpuSystemPainter extends CustomPainter {
       stroke(x, first, x, last, .04);
       stroke(x - .22 * em, first, x - .22 * em, last, .13);
       for (final (y, s) in [(first, -1), (last, 1)]) {
-        final path = Path()
+        final path = ScorePath()
           ..moveTo(x - .28 * em, y)
           ..quadraticBezierTo(x, y, x + .13 * em, y + s * .16 * em)
           ..quadraticBezierTo(
@@ -99,7 +102,7 @@ class JianpuSystemPainter extends CustomPainter {
           ? 0.0
           : math.min(w * .35, em * (.1 + .28 * count.length));
       final radius = math.min((w / 2 - gap) * .96, em * .84);
-      final path = Path();
+      final path = ScorePath();
       if (arc.left) {
         path.moveTo(a, y);
         path.cubicTo(
@@ -146,7 +149,12 @@ class JianpuSystemPainter extends CustomPainter {
       system != oldDelegate.system;
 }
 
-void _paintHit(Canvas canvas, _Fonts fonts, JianpuHit hit, [Color? color]) {
+void _paintHit(
+  ScoreCanvas canvas,
+  _Fonts fonts,
+  JianpuHit hit, [
+  Color? color,
+]) {
   final em = hit.note.length == 0 ? fonts.em * _graceScale : fonts.em;
   final c = hit.rect.center;
   final s = hit.symbol;
@@ -203,7 +211,7 @@ void _paintHit(Canvas canvas, _Fonts fonts, JianpuHit hit, [Color? color]) {
 
 // Draw the signs as paths so they work even without a music font.
 void _accidental(
-  Canvas canvas,
+  ScoreCanvas canvas,
   Offset center,
   double em,
   String sign,
@@ -236,7 +244,7 @@ void _accidental(
       }
     case '♭':
       stroke(-.09, -.36, -.09, .23, .043);
-      final path = Path()
+      final path = ScorePath()
         ..moveTo(-.09, .01)
         ..cubicTo(.15, -.22, .3, .04, -.09, .23);
       pen.strokeWidth = .06;
@@ -257,6 +265,6 @@ class _PlayingPainter extends PlayingPainter<JianpuHit, JianpuSystem> {
       Paint()
         ..color = color.withValues(alpha: hit.lyricLine == null ? .05 : .18),
     );
-    _paintHit(canvas, fonts, hit, color);
+    _paintHit(FlutterScoreCanvas(canvas), fonts, hit, color);
   }
 }

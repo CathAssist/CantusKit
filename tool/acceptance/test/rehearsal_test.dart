@@ -74,6 +74,50 @@ void main() {
     },
   );
 
+  testWidgets(
+    'PDF button shares the selected notation without a Chinese font asset',
+    (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const outlines = MethodChannel('cantus_pdf/outlines');
+      const printing = MethodChannel('net.nfet.printing');
+      final files = <String>[];
+      messenger.setMockMethodCallHandler(
+        outlines,
+        (call) async => [
+          for (final _ in call.arguments as List) 'M0 0L800 0L800 800Z',
+        ],
+      );
+      messenger.setMockMethodCallHandler(printing, (call) async {
+        expect(call.method, 'sharePdf');
+        expect(call.arguments['name'], 'morning.pdf');
+        expect(call.arguments['w'], greaterThan(0));
+        files.add(latin1.decode(call.arguments['doc'] as Uint8List));
+        return 1;
+      });
+      addTearDown(() {
+        // Don't share a cached loadString future across fake clocks.
+        rootBundle.evict('assets/morning.musicxml');
+        messenger.setMockMethodCallHandler(outlines, null);
+        messenger.setMockMethodCallHandler(printing, null);
+      });
+      final player = await loadMorning(output: _Output.new);
+      await tester.pumpWidget(Rehearsal(player));
+      for (final staff in [false, true]) {
+        if (staff) {
+          await tester.tap(find.text('五线谱'));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byTooltip('导出 PDF'));
+        await tester.pumpAndSettle();
+        expect(files, hasLength(staff ? 2 : 1));
+        expect(files.last.startsWith('%PDF-'), isTrue);
+        expect(files.last.contains('CantusMusic'), staff);
+        expect(files.last.contains('NotoSansSC'), isFalse);
+      }
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('one audio clock drives both notations, solo and both verses', (
     tester,
   ) async {

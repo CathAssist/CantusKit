@@ -43,8 +43,8 @@ class StaffSystem extends ScoreSystem<StaffHit> {
 class _Drawing {
   final marks = <_Mark>[];
   final labels = <ScoreLabel>[];
-  final rules = Path();
-  final shapes = <Path>[];
+  final rules = ScorePath();
+  final shapes = <ScorePath>[];
   double y = 0;
   void mark(int code, double x, double y, [double scale = 1]) =>
       marks.add((code: code, origin: Offset(x, y), scale: scale));
@@ -456,7 +456,7 @@ class _Row {
         if (n.details?.grace?.slash == true) {
           final y = end - side * 1.15;
           drawing.shapes.add(
-            Path()
+            ScorePath()
               ..moveTo(x - .55, y + .36)
               ..lineTo(x + .62, y - .52)
               ..lineTo(x + .62, y - .38)
@@ -499,7 +499,7 @@ class _Row {
           final y1 = beamY(left) - side * (k - 1) * .77 * scale;
           final y2 = beamY(right) - side * (k - 1) * .77 * scale;
           drawing.shapes.add(
-            Path()
+            ScorePath()
               ..moveTo(left, y1)
               ..lineTo(right, y2)
               ..lineTo(right, y2 - side * .49 * scale)
@@ -608,7 +608,7 @@ class _Row {
       final u = x1 + length * .31, v = x2 - length * .31;
       final h = arch * sign;
       drawing.shapes.add(
-        Path()
+        ScorePath()
           ..moveTo(x1, start)
           ..cubicTo(u, start + h, v, end + h, x2, end)
           ..cubicTo(

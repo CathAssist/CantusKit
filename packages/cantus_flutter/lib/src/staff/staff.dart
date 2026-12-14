@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../shared/cache.dart';
+import '../shared/canvas.dart';
 import '../shared/harmony.dart';
 import '../shared/header.dart';
 import '../shared/layout.dart';
@@ -116,7 +117,7 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
       ).systems;
 
   @override
-  Widget header(double width) => ScoreHeader(score, style, width);
+  ScoreHeader header(double width) => ScoreHeader(score, style, width);
 
   @override
   CustomPainter painter(StaffSystem system) =>

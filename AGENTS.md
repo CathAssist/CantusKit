@@ -8,13 +8,14 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 ## 架构与依赖
 
-先检查实际文件和测试。三个包都在 `packages/` 下，对外入口为各自的 `lib/<包名>.dart`。展示包与播放包分别依赖纯 Dart 核心包，由上层应用组合。核心不依赖 Flutter、状态管理框架或平台插件。
+先检查实际文件和测试。各包都在 `packages/` 下，对外入口为各自的 `lib/<包名>.dart`。展示包与播放包分别依赖纯 Dart 核心包，由上层应用组合。核心不依赖 Flutter、状态管理框架或平台插件。
 
 | 包 | 职责 |
 | --- | --- |
 | `cantus_core` | 用 `xml` 读取和校验 MusicXML、规范化 ID，管理书面乐谱、声部选择、演唱路线和时间查询 |
 | `cantus_flutter` | 乐谱排版、绘制、点按、缩放、滚动与动态高亮，支持首调数字简谱和五线谱 |
 | `cantus_playback` | 音符调度、分声部混音、本地音色、PCM 合成、WAV 导出、设备播放与时钟 |
+| `cantus_pdf` | 可选的 Flutter 乐谱矢量导出，依赖核心和展示包，文件保存与分享留给宿主 |
 
 `cantus_flutter` 按谱式组织内部实现。`lib/src/shared/` 维护谱头、文字测量与绘制、分栏、换行、歌词行、跨行连线配对、手势、点按定位和播放高亮。`lib/src/jianpu/` 和 `lib/src/staff/` 分别处理简谱和五线谱特有的记谱、间距与绘制。应用、测试和预览工具统一导入 `package:cantus_flutter/cantus_flutter.dart`。
 
@@ -65,6 +66,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - `JianpuLyricMode.automatic` 默认比较可见人声的歌词行、文字、起音、延唱和适用轮次。完全一致才共用一套，否则各自对齐。显式传入可见的 `lyricVoice` 时按它跟唱。`shared` 固定共用一套，未指定时选第一个有词的可见声部。`perVoice` 固定各声部单独排词。共享模式保留所选声部的全部段落及源音符 ID。
 - `StaffLayout` 为每个可见声部分配一行谱表，歌词跟随各自的音符。同声部和弦共用符干。按书写音名、八度、谱号和调号排音，播放移调不改变谱面。支持 G、F、C 谱号和最多七个升降号，小节起始的谱号、拍号或调号改变时整组另起一行。小节内换谱号在相应位置绘制小谱号，续行使用当时有效的谱号。未指定谱号时用第二线 G 谱号。临时变音按声部、八度和小节管理，提示前一小节的变音恢复。优先尊重源谱的符干与符杠，缺失时按拍组推断。延音线、圆滑线和歌词延唱线分别处理。
 - 目前五线谱不将多个声部合并到同一谱表，不绘制一房、二房括号或完整的表情记号。微分音、超出支持范围的谱号和时值、单列已超过可用宽度时抛出 `UnsupportedError`。使用随包提供的 [Bravura](https://github.com/steinbergmedia/bravura) 原字体，分发须保留 [OFL 许可](packages/cantus_flutter/assets/bravura/OFL.txt)。[Verovio](https://github.com/rism-digital/verovio) 仅用于桌面方案验证，未引入运行时依赖。
+- `JianpuSystemPainter.draw` 和 `StaffSystemPainter.draw` 接受 `ScoreCanvas`，屏幕与打印共用静态绘制。新增绘制操作时同步更新 Flutter 和 `cantus_pdf` 的绘制实现。`ScorePath` 保留贝塞尔控制点，文字绘制同步使用传入的 `TextPainter`。打印使用 `ScoreHeader.credits` 取得本地化署名。移动端歌词默认用系统字体，Android 8+ 和 iOS 通过 `cantus_pdf/outlines` 读取系统字形轮廓。中文字体子集只留在桌面和 Web 演示，禁止随移动端引擎打包。五份内置样谱的两种谱式用 `demo/test/bundled_pdf_test.dart` 验证无位图。
 
 ## 演唱顺序与歌词
 
@@ -91,9 +93,9 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 ## 开发与验证
 
-[桌面与 Web 演示](demo/README.md)在 `demo/` 中组合三个包，从本地或 HTTP(S) 直链读取 MusicXML / MXL。桌面使用 `just_audio` 输出，Web 使用原生音频元素并按第一轨 `currentTime` 更新谱面。Web 音频同步测试用 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和平台音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。
+[桌面与 Web 演示](demo/README.md)在 `demo/` 中组合四个包，从本地或 HTTP(S) 直链读取 MusicXML / MXL。桌面使用 `just_audio` 输出，Web 使用原生音频元素并按第一轨 `currentTime` 更新谱面。Web 音频同步测试用 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和平台音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。
 
-从仓库根目录运行 `tool/verify.sh` 检查三个包、独立的 Flutter 验收应用、桌面与 Web 演示和长谱基准。缓存齐备后可加 `PUB_OFFLINE=1`。用 `tool/package.sh android`、`ios` 或 `macos` 检查对应平台的发布构建、离线资源和音频原生库。`linux-aot` 仅验证 Linux x64 的 AOT 和资源。生成的工程和产物留在 `build/` 下。切勿把可控输出队列的测试、编译成功或资源检查当作真机试听。
+从仓库根目录运行 `tool/verify.sh` 检查四个包、独立的 Flutter 验收应用、桌面与 Web 演示和长谱基准。缓存齐备后可加 `PUB_OFFLINE=1`。用 `tool/package.sh android`、`ios` 或 `macos` 检查对应平台的发布构建、离线资源和音频原生库。`linux-aot` 仅验证 Linux x64 的 AOT 和资源。生成的工程和产物留在 `build/` 下。切勿把可控输出队列的测试、编译成功或资源检查当作真机试听。
 
 单独验证纯 Dart 核心不需要 Flutter SDK。
 

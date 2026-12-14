@@ -20,6 +20,8 @@ def check_assets(assets, *, demo=False):
             PACKAGES / "cantus_flutter/assets/bravura" / name
         for name in ("Bravura.otf", "OFL.txt")
     }
+    for name in ("NotoSansDigits.ttf", "CantusMusic.ttf", "OFL.txt"):
+        sources["packages/cantus_pdf/assets/" + name] = PACKAGES / "cantus_pdf/assets" / name
     if demo:
         folder = PACKAGES.parent / "demo/assets"
         # Flutter percent-encodes non-ASCII file names in the asset bundle.
@@ -29,9 +31,12 @@ def check_assets(assets, *, demo=False):
         if not scores or bundled != scores.keys():
             raise SystemExit("Unexpected demo scores in bundle")
         sources.update(scores)
-        for name in ("DemoSans.otf", "OFL.txt"):
-            sources["assets/" + name] = folder / name
+        sources["assets/NotoSansSC-Subset.ttf"] = folder / "NotoSansSC-Subset.ttf"
     else:
+        for folder in ("assets", "packages/cantus_pdf/assets"):
+            for filename in ("NotoSansSC-Subset.ttf", "DemoSans.otf"):
+                if (assets / folder / filename).is_file():
+                    raise SystemExit(f"Unexpected Chinese font in acceptance host: {filename}")
         sources["assets/morning.musicxml"] = PACKAGES / "cantus_core/example/morning.musicxml"
     for key, source in sources.items():
         if (assets / key).read_bytes() != source.read_bytes():

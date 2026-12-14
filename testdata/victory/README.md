@@ -55,7 +55,7 @@ cd ../cantus_playback
 dart test --reporter expanded test/victory_test.dart
 cd ../cantus_flutter
 flutter test --no-pub test/victory_test.dart
-font=../../demo/assets/DemoSans.otf
+font=../../demo/assets/NotoSansSC-Subset.ttf
 flutter test --no-pub --dart-define=DIGITS=$font --dart-define=CJK=$font tool/render_victory.dart
 flutter test --no-pub --dart-define=DIGITS=$font --dart-define=CJK=$font --dart-define=STAFF=true tool/render_victory.dart
 ```

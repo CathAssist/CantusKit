@@ -46,7 +46,7 @@ class JianpuView extends ScoreViewport<JianpuHit, JianpuSystem> {
       ).systems;
 
   @override
-  Widget header(double width) {
+  ScoreHeader header(double width) {
     final voice = score.voices.firstWhere(
       (v) => voices == null || voices!.contains(v),
     );

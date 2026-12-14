@@ -2,12 +2,13 @@ import 'dart:ui';
 
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'palette.dart';
 
 const sheetStyle = JianpuStyle(
-  noteFamily: 'DemoSans',
-  lyricFamily: 'DemoSans',
+  noteFamily: 'packages/cantus_pdf/NotoSansDigits',
+  lyricFamily: kIsWeb ? 'NotoSansSC-Subset' : null,
   ink: ink,
   lyricInk: Color(0xff344237),
   secondary: muted,

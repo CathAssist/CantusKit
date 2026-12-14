@@ -21,7 +21,7 @@ for package in packages/cantus_core packages/cantus_playback; do
     dart test --reporter expanded
   )
 done
-for package in packages/cantus_flutter tool/acceptance demo; do
+for package in packages/cantus_flutter packages/cantus_pdf tool/acceptance demo; do
   (
     cd "$package"
     flutter pub get ${PUB_OFFLINE:+--offline}

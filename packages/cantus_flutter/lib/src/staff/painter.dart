@@ -16,7 +16,10 @@ class StaffSystemPainter extends CustomPainter {
     }
   }
 
-  void _draw(Canvas canvas) {
+  void _draw(Canvas canvas) => draw(FlutterScoreCanvas(canvas));
+
+  /// Draw without the screen cache or playback overlays.
+  void draw(ScoreCanvas canvas) {
     paintHarmonies(canvas, system.harmonies);
     final unit = system._unit;
     final ink = Paint()..color = system._style.ink;
@@ -60,7 +63,7 @@ class StaffSystemPainter extends CustomPainter {
 // directly to its staff position, independently of platform line metrics.
 class _Music {
   _Music(this.canvas, this.unit, this.color);
-  final Canvas canvas;
+  final ScoreCanvas canvas;
   final double unit;
   final Color color;
   final _cache = <(int, double), TextPainter>{};
@@ -78,8 +81,8 @@ class _Music {
         double.infinity,
       ),
     );
-    p.paint(
-      canvas,
+    canvas.drawText(
+      p,
       origin.translate(
         0,
         -p.computeDistanceToActualBaseline(TextBaseline.alphabetic),
@@ -127,7 +130,7 @@ class _PlayingPainter extends PlayingPainter<StaffHit, StaffSystem> {
       Paint()
         ..color = color.withValues(alpha: hit.lyricLine == null ? .05 : .18),
     );
-    final music = _Music(canvas, unit, color);
+    final music = _Music(FlutterScoreCanvas(canvas), unit, color);
     music.hit(system, hit, active: true);
     music.dispose();
   }

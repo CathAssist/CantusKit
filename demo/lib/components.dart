@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'palette.dart';
@@ -10,7 +11,9 @@ const divider = VerticalDivider(width: 28, indent: 12, endIndent: 12);
 const radius = BorderRadius.all(Radius.circular(9));
 
 ThemeData studioTheme() => ThemeData(
-  fontFamily: 'DemoSans',
+  fontFamily: kIsWeb
+      ? 'NotoSansSC-Subset'
+      : 'packages/cantus_pdf/NotoSansDigits',
   scaffoldBackgroundColor: paper,
   colorScheme: ColorScheme.fromSeed(seedColor: brandGreen).copyWith(
     primary: accent,

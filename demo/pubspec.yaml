@@ -7,6 +7,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  cantus_pdf:
+    path: ../packages/cantus_pdf
   cantus_core:
     path: ../packages/cantus_core
   cantus_flutter:
@@ -17,7 +19,6 @@ dependencies:
   file_selector: ^1.1.0
   http: ^1.7.0
   material_ui: ^1.1.0
-  pdf: ^3.13.1
   printing: ^5.15.1
   just_audio: ^0.10.5
   just_audio_media_kit: ^2.1.0
@@ -33,8 +34,7 @@ flutter:
   assets:
     - assets/cantuskit.png
     - assets/scores/
-    - assets/OFL.txt
   fonts:
-    - family: DemoSans
+    - family: NotoSansSC-Subset
       fonts:
-        - asset: assets/DemoSans.otf
+        - asset: assets/NotoSansSC-Subset.ttf

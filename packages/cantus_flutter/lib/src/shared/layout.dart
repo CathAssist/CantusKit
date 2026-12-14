@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/widgets.dart';
 
+import 'canvas.dart';
+
 List<Voice> visibleVoices(Score score, Set<Voice>? selection) {
   final visible = score.voices
       .where((v) => selection == null || selection.contains(v))
@@ -365,7 +367,7 @@ TextPainter scoreTextPainter(
 )..layout(maxWidth: width);
 
 void paintScoreText(
-  Canvas canvas,
+  ScoreCanvas canvas,
   Offset center,
   String text,
   TextStyle style,
@@ -373,6 +375,6 @@ void paintScoreText(
   bool ellipsis = false,
 }) {
   final painter = scoreTextPainter(text, style, width, ellipsis: ellipsis);
-  painter.paint(canvas, center - painter.size.center(Offset.zero));
+  canvas.drawText(painter, center - painter.size.center(Offset.zero));
   painter.dispose();
 }

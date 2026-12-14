@@ -68,6 +68,16 @@ abstract class ScoreSystem<H extends ScoreHit> {
   double get hitPadding;
   List<H> get hits;
 
+  /// Zero-based written measure under the pointer, including gaps between notes.
+  int? measureAt(Offset point) {
+    final grid = _playback;
+    if (grid == null) return null;
+    for (final bar in grid.bars.entries) {
+      if (bar.value.contains(point)) return bar.key;
+    }
+    return null;
+  }
+
   /// Prefer the printed bounds. Use the nearest center in the touch padding.
   H? hitTest(Offset point) {
     H? best;

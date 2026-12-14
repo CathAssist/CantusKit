@@ -94,6 +94,7 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
     super.scale,
     super.onScaleChanged,
     super.onTap,
+    super.onMeasureTap,
     super.timeline,
     super.position,
     super.followPlayback,

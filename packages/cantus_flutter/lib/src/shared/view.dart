@@ -18,6 +18,7 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
     this.scale = 1,
     this.onScaleChanged,
     this.onTap,
+    this.onMeasureTap,
     this.timeline,
     this.position,
     this.followPlayback = true,
@@ -31,6 +32,10 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
   final double scale;
   final ValueChanged<double>? onScaleChanged;
   final ValueChanged<H>? onTap;
+
+  /// Receives the written measure index for taps within its painted area.
+  /// A note or lyric handled by [onTap] takes precedence.
+  final ValueChanged<int>? onMeasureTap;
   final Timeline? timeline;
   final ValueListenable<Duration>? position;
 
@@ -397,12 +402,17 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
 
   Widget _system(S system, int row) => GestureDetector(
     behavior: HitTestBehavior.opaque,
-    onTapUp: widget.onTap == null
+    onTapUp: widget.onTap == null && widget.onMeasureTap == null
         ? null
         : (e) {
             if (_suppressTap) return;
             final hit = system.hitTest(e.localPosition);
-            if (hit != null) widget.onTap!(hit);
+            if (hit != null && widget.onTap != null) {
+              widget.onTap!(hit);
+              return;
+            }
+            final measure = hit?.measure ?? system.measureAt(e.localPosition);
+            if (measure != null) widget.onMeasureTap?.call(measure);
           },
     child: Stack(
       fit: StackFit.expand,

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'harmony.dart';
+import 'layout.dart';
 
 /// A written note, rest, or a specific verse at that note.
 @immutable
@@ -56,7 +57,8 @@ abstract class ScoreHit {
 
 /// Measured bounds and selection are shared by both score notations.
 abstract class ScoreSystem<H extends ScoreHit> {
-  ScoreSystem(this.harmonies);
+  ScoreSystem(this.harmonies, [PlaybackGrid? playback]) : _playback = playback;
+  final PlaybackGrid? _playback;
   final List<HarmonyLabel> harmonies;
   Size get size;
   int get firstMeasure;
@@ -81,6 +83,97 @@ abstract class ScoreSystem<H extends ScoreHit> {
     }
     return best;
   }
+}
+
+// Keep only logical x coordinates, never the engraving columns or their notes.
+class PlaybackGrid {
+  PlaybackGrid(
+    SystemGrid grid,
+    List<ScoreColumn> columns, {
+    required double top,
+    required double bottom,
+    required double cursorWidth,
+    required Color color,
+    double unit = 1,
+  }) : width = cursorWidth * unit,
+       tint = color {
+    for (final entry in grid.starts.entries) {
+      final right = grid.starts[entry.key + 1] ?? grid.right;
+      bars[entry.key] = Rect.fromLTRB(
+        entry.value * unit,
+        top * unit,
+        right * unit,
+        bottom * unit,
+      );
+    }
+    for (final c in columns) {
+      if (c.isGrace) continue;
+      (points[c.measure] ??= []).add((c.tick, grid.x[c.index]! * unit));
+    }
+  }
+
+  final bars = <int, Rect>{};
+  final points = <int, List<(int, double)>>{};
+  final double width;
+  final Color tint;
+
+  double xAt(PlaybackCursor cursor, Rect bar) {
+    final anchors = points[cursor.measure];
+    if (anchors == null) return bar.center.dx;
+    var (start, left) = anchors.first;
+    if (cursor.tick <= start) return left;
+    var end = cursor.endTick, right = bar.right;
+    for (var i = 1; i < anchors.length; i++) {
+      final (tick, x) = anchors[i];
+      if (tick > cursor.tick) {
+        end = tick;
+        right = x;
+        break;
+      }
+      start = tick;
+      left = x;
+    }
+    return left + (right - left) * (cursor.tick - start) / (end - start);
+  }
+}
+
+typedef PlaybackCursor = ({int row, int measure, double tick, int endTick});
+
+/// Draw behind the cached music so a passing cursor never covers glyphs.
+class PlayheadPainter extends CustomPainter {
+  PlayheadPainter(this.system, this.row, this.cursor) : super(repaint: cursor);
+
+  final ScoreSystem system;
+  final int row;
+  final ValueListenable<PlaybackCursor?> cursor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final at = cursor.value;
+    final grid = system._playback;
+    if (at == null || at.row != row || grid == null) return;
+    final bar = grid.bars[at.measure]!;
+    final pen = Paint()..color = grid.tint.withValues(alpha: grid.tint.a * .14);
+    canvas.drawRect(bar, pen);
+    final width = grid.width.clamp(0.0, bar.width);
+    final left = (grid.xAt(at, bar) - width / 2).clamp(
+      bar.left,
+      bar.right - width,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, bar.top, width, bar.height),
+        Radius.circular(width * .22),
+      ),
+      pen..color = grid.tint.withValues(alpha: grid.tint.a * .66),
+    );
+  }
+
+  @override
+  bool shouldRepaint(PlayheadPainter oldDelegate) =>
+      oldDelegate.system != system ||
+      oldDelegate.row != row ||
+      oldDelegate.cursor != cursor;
 }
 
 // Share one selection across all mounted rows. A lyric can start on a

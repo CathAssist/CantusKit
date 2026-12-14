@@ -10,7 +10,7 @@ score and timeline to display responsive numbered and staff notation with lyrics
 and exposes the playback position for highlighting.
 
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
-当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、和弦标记、双指缩放、点击定位和歌词高亮。
+当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、和弦标记、双指缩放、点击定位、播放游标、自动滚动和歌词高亮。
 本地伴奏支持播放、暂停、定位、倍速、移调、声部混音和 WAV 导出。
 
 ## Interactive demo
@@ -178,6 +178,22 @@ Both views place the credits at the right with the lines left-aligned.
 Chinese headers put 作词 (作詞) before 作曲 and label the names using the
 MusicXML creator types. Other locales keep the original creator text and order.
 
+### Playback and scrolling
+
+Both views tint the current measure and draw a vertical cursor behind the
+visible voices. `Timeline.writtenPositionAt(position)` returns the written
+measure index and fractional tick, including through rests, gaps and tempo
+changes. It returns null outside the performance. The cursor follows this
+grid while the note and lyric highlights follow the actual performed events,
+including grace notes. Set `JianpuStyle.playhead` or `StaffStyle.playhead` to
+change the tint. The `highlight` color controls the active notes and lyrics.
+
+Both views default to `followPlayback: true`. At a measure or line change,
+the view scrolls only if the playing system needs to be brought into view.
+For a system taller than the viewport it shows the top first. Set
+`followPlayback: false` to browse freely while keeping the cursor and
+highlights. Re-enabling it reveals the current system.
+
 ### Chord symbols
 
 Both views show chord symbols from visible parts and staves by default.
@@ -246,8 +262,7 @@ StaffView(
   static system. Each `StaffHit` points to a written lyric or a `StaffSymbol`
   with position in half-spaces above the bottom line, duration type, dots,
   printed accidental, stem direction and beam membership. A newly mounted
-  view reveals the current measure during playback. Later clock updates
-  repaint the highlights without overriding manual scrolling.
+  view reveals the current measure even when automatic scrolling is off.
 - The renderer uses written pitches, G, F and C clefs (G on line 2 by
   default), traditional keys up to seven sharps or flats, numeric meters,
   ledger lines, rests, whole through 256th notes, up to four dots, repeat

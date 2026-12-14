@@ -17,6 +17,7 @@ class JianpuView extends ScoreViewport<JianpuHit, JianpuSystem> {
     super.onTap,
     super.timeline,
     super.position,
+    super.followPlayback,
     super.padding,
     super.scrollController,
     super.showHeader,

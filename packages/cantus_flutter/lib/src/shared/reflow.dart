@@ -171,9 +171,11 @@ class SystemIndex<S extends ScoreSystem> {
     return lo;
   }
 
-  int atPosition(int bar, int tick) => find((i) {
-    final row = metrics[i];
-    return row.last < bar || row.last == bar && row.end < tick;
+  // A sustained final column belongs to this row until the next one starts.
+  int atPosition(int bar, num tick) => find((i) {
+    if (i + 1 == metrics.length) return false;
+    final next = metrics[i + 1];
+    return next.first < bar || next.first == bar && next.tick <= tick;
   });
 }
 

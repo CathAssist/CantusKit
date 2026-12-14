@@ -75,6 +75,18 @@ void main() {
       );
       final t = Timeline(s);
       expect(t.duration, const Duration(milliseconds: 3500));
+      for (final visit in t.visits) {
+        for (final (ms, tick) in [
+          (0, 0.0),
+          (500, 2.0),
+          (750, 2.5),
+          (1625, 5.0),
+        ]) {
+          final at = visit.start + Duration(milliseconds: ms);
+          expect(t.writtenPositionAt(at), (measure: 0, tick: tick));
+        }
+      }
+      expect(t.writtenPositionAt(t.duration), isNull);
       expect(
         t.events
             .where((e) => e.note.id == 'hold')

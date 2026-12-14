@@ -18,6 +18,7 @@ class StaffSystem extends ScoreSystem<StaffHit> {
     this._rows,
     this.hits,
     super.harmonies,
+    super.playback,
   );
   @override
   final Size size;
@@ -127,6 +128,15 @@ class _SystemBuilder {
       rows,
       List.unmodifiable(hits),
       harmonies,
+      PlaybackGrid(
+        grid,
+        columns,
+        top: .2,
+        bottom: y - 1,
+        cursorWidth: 1.1,
+        color: book.style.playhead,
+        unit: unit,
+      ),
     );
   }
 }

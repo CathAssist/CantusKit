@@ -254,7 +254,8 @@ class _PlayingPainter extends PlayingPainter<JianpuHit, JianpuSystem> {
     final color = fonts.style.highlight;
     canvas.drawRRect(
       RRect.fromRectAndRadius(hit.rect, Radius.circular(fonts.em * .16)),
-      Paint()..color = color.withValues(alpha: .12),
+      Paint()
+        ..color = color.withValues(alpha: hit.lyricLine == null ? .05 : .18),
     );
     _paintHit(canvas, fonts, hit, color);
   }

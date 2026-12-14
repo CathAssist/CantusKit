@@ -36,6 +36,7 @@ final class Timeline {
   final List<Occurrence> events;
   final List<SoundingNote> soundingNotes;
   final List<MeasureVisit> visits;
+  final List<_MeasureClock> _clocks;
   final Duration duration;
   final List<Duration> _latestEnd;
   final Map<Occurrence, String> _lines;
@@ -47,6 +48,7 @@ final class Timeline {
     this.events,
     this.soundingNotes,
     this.visits,
+    this._clocks,
     this.duration,
     this._latestEnd,
     this._lines,
@@ -72,6 +74,7 @@ final class Timeline {
     final events = <Occurrence>[];
     final ranges = <int, List<(int, int)>>{};
     final visits = <MeasureVisit>[];
+    final clocks = <_MeasureClock>[];
     final latest = <Duration>[];
     final lines = <Occurrence, String>{};
     final lyrics = _LyricCursor(score, reuseSharedEndings);
@@ -98,6 +101,7 @@ final class Timeline {
         ties.clearLyrics();
       }
       final clock = _MeasureClock(bar, score.ticksPerQuarter, elapsed);
+      clocks.add(clock);
       visits.add((
         measure: index,
         pass: pass,
@@ -153,6 +157,7 @@ final class Timeline {
       List.unmodifiable(events),
       List.unmodifiable(ties.notes),
       List.unmodifiable(visits),
+      clocks,
       Duration(microseconds: elapsed.round()),
       latest,
       lines,
@@ -172,7 +177,7 @@ final class Timeline {
     }
   }
 
-  MeasureVisit? visitAt(Duration position) {
+  int? _visitIndex(Duration position) {
     if (position < Duration.zero || position >= duration) return null;
     var lo = 0, hi = visits.length;
     while (lo < hi) {
@@ -183,7 +188,23 @@ final class Timeline {
         hi = mid;
       }
     }
-    return visits[lo];
+    return lo;
+  }
+
+  MeasureVisit? visitAt(Duration position) {
+    final index = _visitIndex(position);
+    return index == null ? null : visits[index];
+  }
+
+  /// Continuous written position, including rests and silent gaps. Grace
+  /// notes borrow time within this grid without changing the written tempo.
+  ({int measure, double tick})? writtenPositionAt(Duration position) {
+    final index = _visitIndex(position);
+    if (index == null) return null;
+    return (
+      measure: visits[index].measure,
+      tick: _clocks[index].tickAt(position),
+    );
   }
 
   /// Includes rests so the caller can decide whether to highlight them.
@@ -414,4 +435,22 @@ final class _MeasureClock {
   }
 
   Duration at(int tick) => Duration(microseconds: micros(tick).round());
+
+  double tickAt(Duration position) {
+    final us = position.inMicroseconds;
+    int lo = 0, hi = _segments.length;
+    while (lo + 1 < hi) {
+      final mid = (lo + hi) ~/ 2;
+      if (_segments[mid].offset.round() <= us) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    final segment = _segments[lo];
+    final tick = segment.tick + (us - segment.offset) / segment.unit;
+    // Match the rounded attack time exactly at a column or line break.
+    final nearest = tick.round();
+    return at(nearest) == position ? nearest.toDouble() : tick;
+  }
 }

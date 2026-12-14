@@ -35,7 +35,8 @@ class JianpuStyle implements ScoreTypography {
     this.ink = const Color(0xff17202a),
     this.lyricInk = const Color(0xff283039),
     this.secondary = const Color(0xff52616c),
-    this.highlight = const Color(0xff117c75),
+    this.highlight = const Color(0xff186235),
+    this.playhead = const Color(0xff56bf42),
   }) : assert(size > 0);
 
   final double size;
@@ -53,6 +54,9 @@ class JianpuStyle implements ScoreTypography {
   @override
   final Color secondary;
   final Color highlight;
+
+  /// Tint for the current measure and the vertical playback cursor.
+  final Color playhead;
 
   /// Show chord symbols from the visible source parts above each system.
   final bool showHarmonies;

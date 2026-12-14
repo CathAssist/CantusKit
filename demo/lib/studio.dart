@@ -23,6 +23,7 @@ class Studio extends ChangeNotifier {
   late Playback player;
   CantusController get control => player.control;
   bool staff = false, harmonies = true, focus = false;
+  bool followPlayback = true;
   int octave = 0, anchor = 0;
   double scale = 1;
   JianpuLyricMode lyrics = JianpuLyricMode.automatic;

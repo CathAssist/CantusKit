@@ -20,6 +20,7 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
     this.onTap,
     this.timeline,
     this.position,
+    this.followPlayback = true,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
     this.scrollController,
     this.showHeader = true,
@@ -32,6 +33,10 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
   final ValueChanged<H>? onTap;
   final Timeline? timeline;
   final ValueListenable<Duration>? position;
+
+  /// Keep the playing system in view as playback advances. Turning this off
+  /// still allows initial positioning and manual navigation.
+  final bool followPlayback;
   final EdgeInsets padding;
   final ScrollController? scrollController;
   final bool showHeader;
@@ -75,12 +80,16 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
   final _heading = GlobalKey();
   double _top = 0;
   HighlightClock? _highlight;
+  final _cursor = ValueNotifier<PlaybackCursor?>(null);
+  Future<void>? _followAnimation;
 
   void _bindClock() {
+    _highlight?.clock.removeListener(_advance);
     _highlight?.dispose();
     _highlight = widget.position == null
         ? null
         : HighlightClock(widget.timeline!, widget.position!);
+    widget.position?.addListener(_advance);
   }
 
   @override
@@ -95,7 +104,9 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
   @override
   void dispose() {
     PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
+    _highlight?.clock.removeListener(_advance);
     _highlight?.dispose();
+    _cursor.dispose();
     _ownScroll?.dispose();
     super.dispose();
   }
@@ -117,24 +128,89 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     );
   }
 
-  // On a notation switch, reveal the currently sung measure once. Subsequent
-  // clock updates only repaint the overlay and leave manual scrolling alone.
-  ({int bar, int tick, double fraction})? _playbackPosition() {
-    final timeline = widget.timeline;
-    final at = widget.position?.value;
-    if (timeline == null || at == null) return null;
-    final visit = timeline.visitAt(at);
-    // Time zero can be the beginning of a selected section far into the score.
-    if (visit == null || (at == Duration.zero && visit.measure == 0)) {
+  PlaybackCursor? _locate(SystemIndex<S> index) {
+    if (widget.timeline == null || index.metrics.isEmpty) return null;
+    final at = widget.timeline!.writtenPositionAt(widget.position!.value);
+    if (at == null) return null;
+    final row = index.atPosition(at.measure, at.tick);
+    final next = row + 1 < index.metrics.length ? index.metrics[row + 1] : null;
+    return (
+      row: row,
+      measure: at.measure,
+      tick: at.tick,
+      endTick: next != null && next.first == at.measure
+          ? next.tick
+          : widget.score.measures[at.measure].length,
+    );
+  }
+
+  void _advance() {
+    final index = _cached;
+    if (index == null) return;
+    final old = _cursor.value;
+    final at = _locate(index);
+    _cursor.value = at;
+    if (!widget.followPlayback) return;
+    if (at?.row != old?.row) _cancelFollow();
+    if (at != null && (at.row != old?.row || at.measure != old?.measure)) {
+      _follow();
+    }
+  }
+
+  // A new destination can already be visible while an earlier animation
+  // is about to carry it off screen. Only cancel our own pending scroll.
+  void _cancelFollow() {
+    if (_followAnimation == null) return;
+    _followAnimation = null;
+    if (_scroll.hasClients && _touches.isEmpty) _scroll.jumpTo(_scroll.offset);
+  }
+
+  // Recheck only at a bar or line change. Never pull against a drag or
+  // continuously recenter a tall system while the user reads its lower voices.
+  void _follow() {
+    final index = _cached;
+    final at = _cursor.value;
+    if (index == null ||
+        at == null ||
+        !_scroll.hasClients ||
+        _touches.isNotEmpty) {
+      return;
+    }
+    final position = _scroll.position;
+    if (!position.hasContentDimensions) return;
+    final y = _top + index.offsets[at.row];
+    final height = math.min(
+      index.metrics[at.row].height,
+      position.viewportDimension,
+    );
+    final room = position.viewportDimension - height;
+    if (y >= position.pixels - .5 && y <= position.pixels + room + .5) return;
+    final target = at.row == 0 && y <= room
+        ? 0.0
+        : (y - room * .25).clamp(0.0, position.maxScrollExtent);
+    if ((target - position.pixels).abs() > position.viewportDimension * 1.5 ||
+        MediaQuery.maybeDisableAnimationsOf(context) == true) {
+      _scroll.jumpTo(target);
+    } else {
+      final animation = _scroll.animateTo(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+      _followAnimation = animation;
+      animation.whenComplete(() {
+        if (_followAnimation == animation) _followAnimation = null;
+      });
+    }
+  }
+
+  int? _initialRow() {
+    final at = _cursor.value;
+    if (at == null ||
+        (widget.position!.value == Duration.zero && at.measure == 0)) {
       return null;
     }
-    var tick = 0;
-    for (final event in timeline.activeAt(at)) {
-      if (_voices == null || _voices!.contains(event.note.voice)) {
-        tick = math.max(tick, event.note.start);
-      }
-    }
-    return (bar: visit.measure, tick: tick, fraction: 0.0);
+    return at.row;
   }
 
   // On remount the previous heading measurement lets us start at the
@@ -148,10 +224,9 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
         !viewport.isFinite) {
       return;
     }
-    final target = _playbackPosition();
-    if (target == null) return;
-    final i = index.atPosition(target.bar, target.tick);
-    if (i == 0 ||
+    final i = _initialRow();
+    if (i == null ||
+        i == 0 ||
         i == index.metrics.length ||
         heading + index.offsets[i + 1] <= viewport) {
       return;
@@ -171,10 +246,12 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
       if (!mounted || _cached != layout || !_scroll.hasClients) return;
       _top = _heading.currentContext?.size?.height ?? 0;
       layout.headerHeight = _top;
-      final target = initial ? _playbackPosition() : anchor;
-      if (target == null) return;
-      final i = layout.atPosition(target.bar, target.tick);
-      if (i == layout.metrics.length) return;
+      final i = initial
+          ? _initialRow()
+          : anchor == null
+          ? null
+          : layout.atPosition(anchor.bar, anchor.tick);
+      if (i == null || i == layout.metrics.length) return;
       final y = _top + layout.offsets[i];
       final height = layout.metrics[i].height;
       if (initial &&
@@ -184,7 +261,7 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
                   _scroll.offset + _scroll.position.viewportDimension)) {
         return;
       }
-      final offset = (y + height * target.fraction).clamp(
+      final offset = (y + height * (anchor?.fraction ?? 0)).clamp(
         0.0,
         _scroll.position.maxScrollExtent,
       );
@@ -202,9 +279,15 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
   @override
   void didUpdateWidget(ScoreViewport<H, S> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.position != widget.position ||
-        oldWidget.timeline != widget.timeline) {
-      _bindClock();
+    final clockChanged =
+        oldWidget.position != widget.position ||
+        oldWidget.timeline != widget.timeline;
+    if (clockChanged || !widget.followPlayback) _cancelFollow();
+    if (clockChanged) _bindClock();
+    if ((clockChanged || !oldWidget.followPlayback) && widget.followPlayback) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.followPlayback) _follow();
+      });
     }
     if (oldWidget.score != widget.score ||
         oldWidget.scrollController != widget.scrollController) {
@@ -267,8 +350,11 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
           _voices,
           () => widget.buildSystems(width, _voices),
         );
+        _cursor.value = _locate(_cached!);
         if (initial) _startAtPlayback(_cached!, constraints.maxHeight);
         _restore(_cached!, anchor, initial: initial);
+      } else {
+        _cursor.value = _locate(_cached!);
       }
       final layout = _cached!.systems;
       final metrics = _cached!.metrics;
@@ -295,7 +381,7 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
               padding: padding.copyWith(top: 0),
               sliver: SliverVariedExtentList(
                 delegate: _SystemDelegate(
-                  (context, i) => _system(layout[i]),
+                  (context, i) => _system(layout[i], i),
                   _cached!.offsets.last,
                   childCount: layout.length,
                 ),
@@ -309,7 +395,7 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     },
   );
 
-  Widget _system(S system) => GestureDetector(
+  Widget _system(S system, int row) => GestureDetector(
     behavior: HitTestBehavior.opaque,
     onTapUp: widget.onTap == null
         ? null
@@ -321,6 +407,10 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     child: Stack(
       fit: StackFit.expand,
       children: [
+        if (_highlight != null)
+          RepaintBoundary(
+            child: CustomPaint(painter: PlayheadPainter(system, row, _cursor)),
+          ),
         RepaintBoundary(child: CustomPaint(painter: widget.painter(system))),
         if (_highlight != null)
           RepaintBoundary(

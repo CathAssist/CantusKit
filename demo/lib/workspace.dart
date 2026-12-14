@@ -277,6 +277,7 @@ class _MusicState extends State<_Music> {
           onTap: select,
           timeline: control.timeline,
           position: s.player.position,
+          followPlayback: s.followPlayback,
         );
       }
       final view = StaffView(
@@ -299,6 +300,7 @@ class _MusicState extends State<_Music> {
         onTap: select,
         timeline: control.timeline,
         position: s.player.position,
+        followPlayback: s.followPlayback,
       );
       // A staff can reject a clef or a column that doesn't fit on a phone.
       // Keep the numbered view and transport usable in that case.

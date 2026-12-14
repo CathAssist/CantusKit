@@ -331,6 +331,79 @@ void main() {
     },
   );
 
+  testWidgets('follow switch stays in sync across notations on a phone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final s = studio('advent');
+    addTearDown(s.dispose);
+    final timeline = s.control.timeline;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Workspace(s)),
+      ),
+    );
+    expect(
+      tester.widget<JianpuView>(find.byType(JianpuView)).followPlayback,
+      isTrue,
+    );
+    Future<void> toggle() async {
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      final label = find.text('播放时自动滚动');
+      await tester.dragUntilVisible(
+        label,
+        find.widgetWithText(ListView, '声部混音'),
+        const Offset(0, -280),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find
+            .descendant(
+              of: find
+                  .ancestor(of: label, matching: find.byType(MergeSemantics))
+                  .first,
+              matching: find.byType(Switch),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(12, 12));
+      await tester.pumpAndSettle();
+    }
+
+    await toggle();
+    expect(
+      tester.widget<JianpuView>(find.byType(JianpuView)).followPlayback,
+      isFalse,
+    );
+    await tester.tap(find.text('五线谱'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<StaffView>(find.byType(StaffView)).followPlayback,
+      isFalse,
+    );
+    final at = timeline.visits.last.start;
+    s.player.position.value = at;
+    await tester.pumpAndSettle();
+    final scroll = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(StaffView),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    expect(scroll.pixels, 0);
+    await toggle();
+    expect(scroll.pixels, greaterThan(0));
+    expect(s.player.position.value, at);
+    expect(s.control.timeline, same(timeline));
+  });
+
   testWidgets('mix and notation edits keep the same highlighted performance', (
     tester,
   ) async {

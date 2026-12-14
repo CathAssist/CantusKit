@@ -2,7 +2,8 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:cantus_flutter/src/shared/cache.dart';
 import 'package:cantus_flutter/src/shared/reflow.dart';
-import 'package:cantus_flutter/src/shared/system.dart' show HighlightClock;
+import 'package:cantus_flutter/src/shared/system.dart'
+    show HighlightClock, PlayheadPainter;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,6 +39,108 @@ void main() {
   final score = _repeated();
   final full = _repeated(full: true);
   for (final staff in [false, true]) {
+    testWidgets(
+      '${staff ? "staff" : "numbered"} cursor follows split bars and seeks',
+      (tester) async {
+        final timeline = Timeline(score);
+        final clock = ValueNotifier(Duration.zero);
+        final scroll = ScrollController();
+        addTearDown(clock.dispose);
+        addTearDown(scroll.dispose);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.binding.setSurfaceSize(const Size(164, 210));
+        Future<void> show({bool follow = true}) => tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: staff
+                ? StaffView(
+                    score: score,
+                    position: clock,
+                    followPlayback: follow,
+                    timeline: timeline,
+                    scrollController: scroll,
+                    showHeader: false,
+                  )
+                : JianpuView(
+                    score: score,
+                    position: clock,
+                    followPlayback: follow,
+                    timeline: timeline,
+                    scrollController: scroll,
+                    showHeader: false,
+                  ),
+          ),
+        );
+        await show();
+        await tester.pumpAndSettle();
+        final layers = find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is PlayheadPainter,
+        );
+        final cursors = <Rect>[];
+        final bars = <Rect>[];
+        Future<void> seek(Duration at) async {
+          clock.value = at;
+          await tester.pumpAndSettle();
+          cursors.clear();
+          bars.clear();
+          for (final widget in tester.widgetList<CustomPaint>(layers)) {
+            final canvas = TestRecordingCanvas();
+            final layer = find.byWidget(widget);
+            final origin = tester.getTopLeft(layer);
+            widget.painter!.paint(canvas, tester.getSize(layer));
+            for (final call in canvas.invocations) {
+              final arg = call.invocation.positionalArguments.first;
+              if (arg is RRect) cursors.add(arg.outerRect.shift(origin));
+              if (arg is Rect) bars.add(arg.shift(origin));
+            }
+          }
+          if (at == timeline.duration) {
+            expect(cursors, isEmpty);
+            expect(bars, isEmpty);
+            return;
+          }
+          final bar = bars.single;
+          final line = cursors.single;
+          expect(line.top, bar.top);
+          expect(line.bottom, bar.bottom);
+          expect(bar.contains(line.center), isTrue);
+          expect(line.top, inInclusiveRange(0, 210));
+          expect(line.width, lessThan(bar.width));
+        }
+
+        final first =
+            (tester.widget<CustomPaint>(layers.first).painter!
+                    as PlayheadPainter)
+                .system;
+        expect(first.lastTick, lessThan(7));
+        await seek(Duration.zero);
+        final x = cursors.single.center.dx;
+        await seek(const Duration(milliseconds: 125));
+        expect(cursors.single.center.dx, greaterThan(x));
+        final next = timeline.events[first.lastTick + 1];
+        await seek(next.start - const Duration(microseconds: 1));
+        expect(scroll.offset, 0);
+        // A seek back before the first animation frame must supersede
+        // the pending scroll, even if the new target is still visible.
+        clock.value = next.start;
+        await tester.pump();
+        await seek(Duration.zero);
+        expect(scroll.offset, 0);
+        await seek(next.start);
+        expect(cursors.single.center.dx, lessThan(100));
+        await seek(timeline.visits.last.start);
+        expect(scroll.offset, greaterThan(210));
+        await seek(Duration.zero);
+        expect(scroll.offset, 0);
+        clock.value = next.start;
+        await tester.pump();
+        await show(follow: false);
+        await tester.pumpAndSettle();
+        expect(scroll.offset, 0);
+        await seek(timeline.duration);
+      },
+    );
+
     test(
       'deferred ${staff ? "staff" : "numbered"} rows match full engraving',
       () {

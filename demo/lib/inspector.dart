@@ -158,16 +158,22 @@ class _Mixer extends StatelessWidget {
               (n) => s.edit(() => s.octave = n),
             ),
           ),
-        Row(
-          children: [
-            const Text('显示和弦标记', style: dim),
-            const Spacer(),
-            Switch(
-              value: s.harmonies,
-              onChanged: (on) => s.edit(() => s.harmonies = on),
+        for (final (label, value, update) in [
+          ('显示和弦标记', s.harmonies, (bool on) => s.harmonies = on),
+          ('播放时自动滚动', s.followPlayback, (bool on) => s.followPlayback = on),
+        ])
+          MergeSemantics(
+            child: Row(
+              children: [
+                Text(label, style: dim),
+                const Spacer(),
+                Switch(
+                  value: value,
+                  onChanged: (on) => s.edit(() => update(on)),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
         const Divider(),
         const SizedBox(height: 16),
         setting(

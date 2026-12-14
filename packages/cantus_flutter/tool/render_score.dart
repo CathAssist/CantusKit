@@ -178,12 +178,12 @@ void renderPreviews(
         }
 
         await save(name);
-        if (bar == null && width == 390 && (voices == null || staff)) {
-          await tester.binding.setSurfaceSize(const Size(390, 844));
+        if (bar == null && (voices == null || staff)) {
+          await tester.binding.setSurfaceSize(Size(width, screenHeight));
           await tester.pumpAndSettle();
-          await save('$name-screen');
+          if (width == 390) await save('$name-screen');
           position.value = highlightAt;
-          await tester.pump();
+          await tester.pumpAndSettle();
           await save('$name-active');
         }
       });

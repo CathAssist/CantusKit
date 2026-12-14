@@ -11,7 +11,6 @@ const sheetStyle = JianpuStyle(
   ink: ink,
   lyricInk: Color(0xff344237),
   secondary: muted,
-  highlight: accent,
 );
 
 class Document {

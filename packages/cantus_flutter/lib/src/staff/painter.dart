@@ -124,7 +124,8 @@ class _PlayingPainter extends PlayingPainter<StaffHit, StaffSystem> {
         hit.rect.inflate(unit * .18),
         Radius.circular(unit * .36),
       ),
-      Paint()..color = color.withValues(alpha: .15),
+      Paint()
+        ..color = color.withValues(alpha: hit.lyricLine == null ? .05 : .18),
     );
     final music = _Music(canvas, unit, color);
     music.hit(system, hit, active: true);

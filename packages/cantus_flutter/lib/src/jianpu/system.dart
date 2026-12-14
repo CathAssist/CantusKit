@@ -12,6 +12,7 @@ class JianpuSystem extends ScoreSystem<JianpuHit> {
     this.lastMeasure,
     this._fonts,
     super.harmonies,
+    super.playback,
   );
   @override
   final Size size;
@@ -70,6 +71,14 @@ class _SystemBuilder {
       group.last.measure,
       fonts,
       harmonies,
+      PlaybackGrid(
+        grid,
+        columns,
+        top: em * .2,
+        bottom: y - em * .5,
+        cursorWidth: em * .46,
+        color: fonts.style.playhead,
+      ),
     );
     system.firstTick = columns.first.tick;
     system.lastTick = columns.last.tick;

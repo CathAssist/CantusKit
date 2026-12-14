@@ -36,6 +36,9 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_title(window, "CantusKit");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  g_autofree gchar* icon_path = g_build_filename(
+      fl_dart_project_get_assets_path(project), "assets", "cantuskit.png", nullptr);
+  gtk_window_set_icon_from_file(window, icon_path, nullptr);
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
 
@@ -43,7 +46,7 @@ static void my_application_activate(GApplication* application) {
   GdkRGBA background_color;
   // Background defaults to black, override it here if necessary, e.g. #00000000
   // for transparent.
-  gdk_rgba_parse(&background_color, "#f5f6fb");
+  gdk_rgba_parse(&background_color, "#f5f7f4");
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));

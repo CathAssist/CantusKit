@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-const purple = Color(0xff6746e5);
-const lilac = Color(0xfff0ecff);
-const paper = Color(0xfff5f6fa);
-const ink = Color(0xff1d2236);
-const muted = Color(0xff696f84);
-const border = Color(0xffe4e6ef);
+import 'palette.dart';
+
+export 'palette.dart';
+
 const dim = TextStyle(color: muted, fontSize: 13);
 const bold = TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w600);
 const divider = VerticalDivider(width: 28, indent: 12, endIndent: 12);
@@ -14,8 +12,8 @@ const radius = BorderRadius.all(Radius.circular(9));
 ThemeData studioTheme() => ThemeData(
   fontFamily: 'DemoSans',
   scaffoldBackgroundColor: paper,
-  colorScheme: ColorScheme.fromSeed(seedColor: purple).copyWith(
-    primary: purple,
+  colorScheme: ColorScheme.fromSeed(seedColor: brandGreen).copyWith(
+    primary: accent,
     surface: Colors.white,
     onSurface: ink,
     outlineVariant: border,
@@ -48,7 +46,7 @@ ThemeData studioTheme() => ThemeData(
     trackHeight: 4,
     padding: EdgeInsets.symmetric(horizontal: 6),
     inactiveTrackColor: border,
-    activeTrackColor: purple,
+    activeTrackColor: brandGreen,
     thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6, elevation: 0),
     overlayShape: RoundSliderOverlayShape(overlayRadius: 13),
     trackShape: RoundedRectSliderTrackShape(),
@@ -81,7 +79,7 @@ Widget tool(
   tooltip: tip,
   onPressed: onTap,
   icon: Icon(icon, size: size),
-  color: active ? purple : muted,
+  color: active ? accent : muted,
   style: IconButton.styleFrom(
     minimumSize: const Size.square(36),
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -100,7 +98,7 @@ class Segments<T> extends StatelessWidget {
     height: 38,
     padding: const EdgeInsets.all(3),
     decoration: const BoxDecoration(
-      color: Color(0xfff1f2f7),
+      color: Color(0xffeff3ed),
       borderRadius: radius,
     ),
     child: Row(
@@ -113,7 +111,7 @@ class Segments<T> extends StatelessWidget {
               child: Material(
                 color: item.key == selected ? Colors.white : Colors.transparent,
                 elevation: item.key == selected ? 1 : 0,
-                shadowColor: const Color(0x44535875),
+                shadowColor: const Color(0x44415b44),
                 borderRadius: BorderRadius.circular(7),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(7),
@@ -123,7 +121,7 @@ class Segments<T> extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: item.key == selected ? purple : muted,
+                        color: item.key == selected ? accent : muted,
                       ),
                       child: item.value,
                     ),

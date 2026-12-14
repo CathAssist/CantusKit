@@ -34,9 +34,9 @@ class Inspector extends StatelessWidget {
     child: Column(
       children: [
         const TabBar(
-          indicatorColor: purple,
+          indicatorColor: brandGreen,
           dividerColor: border,
-          labelColor: purple,
+          labelColor: accent,
           unselectedLabelColor: muted,
           labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           labelPadding: EdgeInsets.zero,
@@ -196,7 +196,7 @@ class _Mixer extends StatelessWidget {
   Widget _voice(int i, Voice v, bool visible) {
     final c = s.control;
     final color = const [
-      purple,
+      accent,
       Color(0xff168e88),
       Color(0xffd48728),
       Color(0xff4377dc),
@@ -311,7 +311,7 @@ class _Mixer extends StatelessWidget {
                 'S',
                 '独奏',
                 c.isSolo(v),
-                purple,
+                accent,
                 () => s.mix(() => c.setSolo(v, !c.isSolo(v))),
               ),
             ],

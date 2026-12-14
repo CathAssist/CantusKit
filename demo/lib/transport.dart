@@ -84,7 +84,7 @@ class Transport extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                       style: const TextStyle(
-                        color: purple,
+                        color: accent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

@@ -1,5 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <rect width="40" height="40" rx="11" fill="#6549e7"/>
-  <path d="M14 26V13L30 9V23M14 17L30 13" fill="none" stroke="white" stroke-width="3.2" stroke-linejoin="round"/>
-  <g fill="white" transform="rotate(-16 20 20)"><ellipse cx="9" cy="25" rx="5.5" ry="4.4"/><ellipse cx="25" cy="26" rx="5.5" ry="4.4"/></g>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>CantusKit · 咏谱</title>
+  <defs>
+    <linearGradient id="ivory" x1=".18" y1="0" x2=".66" y2="1">
+      <stop stop-color="#fffdf0"/><stop offset=".42" stop-color="#fbfffa"/><stop offset="1" stop-color="#d7f0e3"/>
+    </linearGradient>
+    <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="0">
+      <stop stop-color="#65ae92" stop-opacity=".17"/>
+      <stop offset=".48" stop-color="#65ae92" stop-opacity=".03"/>
+      <stop offset=".81" stop-color="#61a78b" stop-opacity=".29"/>
+      <stop offset="1" stop-color="#61a78b" stop-opacity=".1"/>
+    </linearGradient>
+    <path id="note" d="M-6 -39 Q-6 -44 -2 -44 Q1 -44 3 -40
+       C13 -23 36 -25 36 -5 C36 4 30 12 24 17 Q21 19 22 15
+       C31 -6 15 -8 5 -13 V21 C5 33 -9 45 -24 45
+       C-34 45 -39 40 -39 32 C-39 20 -20 9 -6 14 Z"/>
+    <path id="pair" d="M-20 -24 Q-20 -29 -15 -30 L43 -47 Q50 -49 50 -42 V10
+        C50 21 38 30 25 30 C17 30 10 26 10 19 C10 7 26 -2 40 2
+        V-26 L-10 -11 V27 C-10 38 -22 47 -35 47 C-43 47 -50 43 -50 36
+        C-50 24 -34 15 -20 19 Z"/>
+    <path id="quarter" d="M11 -41 Q11 -45 15 -45 H18 Q22 -45 22 -41 V21
+      C22 33 8 45 -7 45 C-17 45 -22 40 -22 32 C-22 20 -3 9 11 14 Z"/>
+    <path id="half" fill-rule="evenodd" d="M11 -41 Q11 -45 15 -45 H18 Q22 -45 22 -41 V21
+      C22 33 8 45 -7 45 C-17 45 -22 40 -22 32 C-22 20 -3 9 11 14 Z
+      M-14 34 C-11 44 18 26 14 21 C10 15 -17 26 -14 34 Z"/>
+    <path id="sixteenth" d="M-6 -52 Q-6 -56 -2 -56 Q1 -56 3 -52
+      C11 -39 35 -37 35 -19 Q35 -12 30 -5 Q37 1 36 10 Q35 20 25 28
+      Q22 30 23 26 C33 7 16 4 5 -2 V32 C5 44 -9 56 -24 56
+      C-34 56 -39 51 -39 43 C-39 31 -20 20 -6 25 Z
+      M5 -27 V-19 Q19 -14 26 -8 Q29 -19 5 -27 Z" fill-rule="evenodd"/>
+    <filter id="haze" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="5.8"/>
+    </filter>
+    <filter id="near" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="0.85"/>
+    </filter>
+    <filter id="middle" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.35"/>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="3.9"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#ivory)"/>
+  <g id="background-notes">
+    <use xlink:href="#note" transform="translate(70 145) rotate(-18) scale(0.84)"
+         fill="#68aa74" opacity="0.24" filter="url(#haze)"/>
+    <use xlink:href="#sixteenth" transform="translate(148 83) rotate(13) scale(0.53)"
+         fill="#dfaa43" opacity="0.36" filter="url(#near)"/>
+    <use xlink:href="#quarter" transform="translate(184 145) rotate(17) scale(0.37)"
+         fill="#68aa74" opacity="0.26" filter="url(#soft)"/>
+    <use xlink:href="#half" transform="translate(362 66) rotate(-14) scale(0.55)"
+         fill="#dfaa43" opacity="0.29" filter="url(#middle)"/>
+    <use xlink:href="#pair" transform="translate(421 133) rotate(9) scale(0.75)"
+         fill="#68aa74" opacity="0.26" filter="url(#middle)"/>
+    <use xlink:href="#quarter" transform="translate(453 209) rotate(16) scale(0.51)"
+         fill="#dfaa43" opacity="0.26" filter="url(#haze)"/>
+    <use xlink:href="#half" transform="translate(85 397) rotate(9) scale(0.82)"
+         fill="#dfaa43" opacity="0.3" filter="url(#middle)"/>
+    <use xlink:href="#note" transform="translate(166 436) rotate(-13) scale(0.47)"
+         fill="#68aa74" opacity="0.24" filter="url(#soft)"/>
+  </g>
+  <g id="staff" fill="none" stroke="url(#ribbon)" stroke-width="4">
+    <path d="M-10 362 C160 466 350 415 524 285"/>
+    <path d="M-10 376 C160 480 350 429 524 299"/>
+    <path d="M-10 390 C160 494 350 443 524 313"/>
+    <path d="M-10 404 C160 508 350 457 524 327"/>
+    <path d="M-10 418 C160 522 350 471 524 341"/>
+  </g>
+  <g id="cathassist" transform="translate(54 55)" fill="#6ea842" stroke="#6ea842" stroke-width="6" stroke-linejoin="round">
+    <path fill-rule="evenodd" d="
+      M238 18.5 Q241 15 243.5 18 L289 111 Q290 113 287.5 116.5 L272 136 Q270 138 267 137.5
+      L245.5 136.5 L241.5 189.5 L345 184 Q348 184 352 186 L363.5 191 Q365.3 192 365.3 195
+      V222 Q365.3 225 362 226 L351 231 Q349 231.5 346 231.5 L240 234 Q237.5 234 237.5 236
+      L229.5 344 Q228 355 224 364 Q222 368 218 367 L191 363.5 Q188 363 187 360
+      L182.5 350 Q181 347 182 341 L193.7 234.5 L139.5 235.5 L143.5 267 Q144 269 141 270
+      L123 278 Q120 279 117 277 L20 216.5 Q17 214.5 20 212 L104 155.5 Q107 153.5 110 155.5
+      L132 168 Q134 169 134.5 173 L136.5 195 L198.5 191.5 L205 134.3 L174.5 134.5
+      Q171.5 134.5 170.5 131 L164.8 111 Q164 109 166 106.7 Z
+      M241 18 L166 110.5 L209.2 111.5 L200 192.5 L112 198 L106.5 155.8 L20 214.5 L121 277.5
+      L116.7 237 Q116.5 234.5 120 234 L196 232.6 L183.8 343.2 L228 343.7 L235.5 237
+      Q235.7 232.4 240 232.3 L349.5 230 L343.5 186 L239.5 191.5 L245.6 111.8 H287.4 Z"/>
+    <path stroke-width="6" d="M236.2 55.5 L248.2 96.8 L234.7 98.3 L222.5 208.4 L334.5 206.5
+      L336.3 212.4 L221.6 216.2 L207.5 340 L202.1 340 L213.7 216.5 L101.6 220.2 L99.7 237
+      L57.5 214 L96.2 197.5 L100.8 210.4 L214.4 208.7 L225 98.3 L208 95.2 Z"/>
+  </g>
+  <g id="music" stroke-width="5" stroke-linejoin="round">
+    <use xlink:href="#note" stroke="#6ea842" fill="#6ea842" transform="translate(340 391) rotate(-8) scale(.78)"/>
+    <use xlink:href="#note" stroke="#d69a35" fill="#d69a35" transform="translate(411 352) rotate(11) scale(.64)"/>
+  </g>
 </svg>

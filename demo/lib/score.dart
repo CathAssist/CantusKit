@@ -3,13 +3,15 @@ import 'dart:ui';
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
 
+import 'palette.dart';
+
 const sheetStyle = JianpuStyle(
   noteFamily: 'DemoSans',
   lyricFamily: 'DemoSans',
-  ink: Color(0xff1b2035),
-  lyricInk: Color(0xff363a50),
-  secondary: Color(0xff646981),
-  highlight: Color(0xff6645e7),
+  ink: ink,
+  lyricInk: Color(0xff344237),
+  secondary: muted,
+  highlight: accent,
 );
 
 class Document {

@@ -83,7 +83,7 @@ class Workspace extends StatelessWidget {
                     children: [
                       const Icon(
                         Icons.audio_file_outlined,
-                        color: purple,
+                        color: accent,
                         size: 21,
                       ),
                       const SizedBox(width: 8),
@@ -101,7 +101,7 @@ class Workspace extends StatelessWidget {
                         Container(
                           margin: const EdgeInsets.only(left: 9),
                           decoration: BoxDecoration(
-                            color: lilac,
+                            color: accentSurface,
                             borderRadius: BorderRadius.circular(5),
                           ),
                           padding: const EdgeInsets.symmetric(
@@ -110,7 +110,7 @@ class Workspace extends StatelessWidget {
                           ),
                           child: const Text(
                             '示例',
-                            style: TextStyle(fontSize: 11, color: purple),
+                            style: TextStyle(fontSize: 11, color: accent),
                           ),
                         ),
                       const SizedBox(width: 8),
@@ -265,7 +265,7 @@ class _MusicState extends State<_Music> {
               ink: sheetStyle.ink,
               lyricInk: sheetStyle.lyricInk,
               secondary: sheetStyle.secondary,
-              highlight: purple,
+              highlight: sheetStyle.highlight,
               octaveShift: s.octave,
               showHarmonies: s.harmonies,
             ),
@@ -290,7 +290,7 @@ class _MusicState extends State<_Music> {
             noteFamily: sheetStyle.noteFamily,
             lyricFamily: sheetStyle.lyricFamily,
             ink: sheetStyle.ink,
-            highlight: purple,
+            highlight: sheetStyle.highlight,
             showHarmonies: s.harmonies,
           ),
         ),

@@ -189,17 +189,17 @@ class _DemoState extends State<Demo> {
           if (dragging)
             Positioned.fill(
               child: ColoredBox(
-                color: const Color(0xeeefebff),
+                color: accentSurface.withAlpha(238),
                 child: Container(
                   margin: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(width: 2, color: purple),
+                    border: Border.all(width: 2, color: brandGreen),
                   ),
                   child: const Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.upload_file_rounded, size: 60, color: purple),
+                      Icon(Icons.upload_file_rounded, size: 60, color: accent),
                       SizedBox(height: 14),
                       Text(
                         '松开以打开乐谱',
@@ -231,27 +231,17 @@ class _DemoState extends State<Demo> {
       ),
       child: Row(
         children: [
-          Container(
+          Image.asset(
+            'assets/cantuskit.png',
             width: small ? 32 : 38,
             height: small ? 32 : 38,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xff8366ff), Color(0xff5534db)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(
-              Icons.queue_music_rounded,
-              color: Colors.white,
-              size: small ? 24 : 30,
-            ),
+            excludeFromSemantics: true,
           ),
           const SizedBox(width: 10),
           Text(
             'CantusKit',
             style: TextStyle(
+              color: accent,
               fontSize: small ? 18 : 22,
               fontWeight: FontWeight.w800,
               letterSpacing: -.7,

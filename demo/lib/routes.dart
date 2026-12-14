@@ -202,7 +202,7 @@ class _RoutesState extends State<Routes> with AutomaticKeepAliveClientMixin {
                 child: ValueListenableBuilder(
                   valueListenable: s.player.current,
                   builder: (_, current, child) => ColoredBox(
-                    color: current.$1 == v ? lilac : Colors.transparent,
+                    color: current.$1 == v ? accentSurface : Colors.transparent,
                     child: child,
                   ),
                   child: Padding(

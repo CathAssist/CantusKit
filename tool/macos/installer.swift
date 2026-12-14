@@ -16,10 +16,10 @@ func render(_ scale: Int) throws {
   NSGraphicsContext.saveGraphicsState()
   NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)!
   let sheet = NSRect(origin: .zero, size: size)
-  NSGradient(starting: color(0xF2EFFF), ending: color(0xFCFCFF))!.draw(in: sheet, angle: 90)
+  NSGradient(starting: color(0xE5F5EC), ending: color(0xFFFDF0))!.draw(in: sheet, angle: 90)
   let label = "将 CantusKit 拖入「应用程序」" as NSString
   let attributes: [NSAttributedString.Key: Any] = [
-    .font: NSFont.systemFont(ofSize: 18, weight: .semibold), .foregroundColor: color(0x292443),
+    .font: NSFont.systemFont(ofSize: 18, weight: .semibold), .foregroundColor: color(0x1F2922),
   ]
   label.draw(
     at: NSPoint(x: (size.width - label.size(withAttributes: attributes).width) / 2, y: 240),
@@ -33,7 +33,8 @@ func render(_ scale: Int) throws {
   arrow.move(to: NSPoint(x: 299, y: 166))
   arrow.line(to: NSPoint(x: 312, y: 153))
   arrow.line(to: NSPoint(x: 299, y: 140))
-  color(0x6746E5).setStroke()
+  let green = 0x6EA842
+  color(green).setStroke()
   arrow.stroke()
   for i in 0...4 {
     let line = NSBezierPath()
@@ -43,7 +44,7 @@ func render(_ scale: Int) throws {
       to: NSPoint(x: 570, y: 14 + y), controlPoint1: NSPoint(x: 182, y: -52 + y),
       controlPoint2: NSPoint(x: 408, y: 85 + y))
     line.lineWidth = 1
-    color(0x6746E5, 0.13).setStroke()
+    color(green, 0.13).setStroke()
     line.stroke()
   }
   for (x, y) in [
@@ -54,14 +55,14 @@ func render(_ scale: Int) throws {
     stem.move(to: NSPoint(x: x + 4.4, y: y + 0.5))
     stem.line(to: NSPoint(x: x + 4.4, y: y + 23))
     stem.lineWidth = 1.3
-    color(0x6746E5, 0.29).setStroke()
+    color(green, 0.29).setStroke()
     stem.stroke()
     let note = NSBezierPath(ovalIn: NSRect(x: -5.5, y: -3.5, width: 11, height: 7))
     var rotation = AffineTransform()
     rotation.translate(x: x, y: y)
     rotation.rotate(byDegrees: 25)
     note.transform(using: rotation)
-    color(0x6746E5, 0.30).setFill()
+    color(green, 0.30).setFill()
     note.fill()
   }
   NSGraphicsContext.restoreGraphicsState()

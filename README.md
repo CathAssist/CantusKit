@@ -2,8 +2,10 @@
 
 **One score, many voices.**
 
+[在线体验 · Web demo](https://cathassist.github.io/CantusKit/) · [发布记录 · Releases](https://github.com/CathAssist/CantusKit/releases) · [使用说明](demo/README.md)
+
 CantusKit is a client-side score engine for Flutter.
-[cantus_core](packages/cantus_core) reads MusicXML and builds a performance
+[cantus_core](packages/cantus_core) reads MusicXML and compressed MXL files and builds a performance
 timeline in pure Dart. [cantus_flutter](packages/cantus_flutter) uses that
 score and timeline to display responsive numbered and staff notation with lyrics.
 [cantus_playback](packages/cantus_playback) synthesizes accompaniment locally
@@ -15,7 +17,13 @@ and exposes the playback position for highlighting.
 
 ## Interactive demo
 
-[打开示例说明](demo/README.md)。拖入 MusicXML 或 MXL 文件，也可以点击「从链接导入」粘贴乐谱直链，即可在本地看谱、切换谱式、选段、混音、试听和导出。内置五份乐谱，默认打开《上主自会照料》。
+网页版内置五份乐谱，默认打开《上主自会照料》。点击播放后，可以切换简谱和五线谱、选择段落、单听某个声部，或跟随高亮歌词练唱。导出菜单支持 WAV、A4 乐谱 PDF 和打印。
+
+拖入 MusicXML 或 MXL 文件即可在浏览器中读谱，本地文件不会上传。也可以点击「从链接导入」粘贴乐谱直链，跨站读取需要来源服务器允许跨域访问。
+
+GitHub Pages 随 `main` 分支自动更新。要复现首个版本，请检出 [v0.1.0](https://github.com/CathAssist/CantusKit/releases/tag/v0.1.0) 的源码。三个 Dart / Flutter 包均使用仓库内的本地路径依赖。
+
+### Run the demo locally
 
 Run the [Flutter demo](demo/) on Windows, macOS, Linux or the web with
 Flutter 3.47+ and Dart 3.13+. See the [platform setup](demo/README.md#运行).

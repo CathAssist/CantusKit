@@ -3,10 +3,12 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 
 import 'browser.dart' if (dart.library.io) 'desktop.dart';
 import 'components.dart';
 import 'score.dart';
+import 'score_pdf.dart';
 import 'studio.dart';
 import 'workspace.dart';
 
@@ -30,6 +32,8 @@ const samples = {
   'morning': ('晨光', '四声部与管风琴'),
   'choir': ('错拍合唱', '同谱表多声部 · 反复变速'),
 };
+
+enum _Output { pdf, print, wav, xml }
 
 class Demo extends StatefulWidget {
   const Demo({super.key});
@@ -105,25 +109,50 @@ class _DemoState extends State<Demo> {
     }
   }
 
-  Future<void> _export(bool audio) async {
+  Future<void> _export(_Output output) async {
+    if (studio == null || loading || exporting) return;
     final s = studio!;
     final name = s.doc.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
-    setState(() => exporting = true);
+    setState(() {
+      exporting = true;
+      error = null;
+    });
     try {
-      if (audio) {
-        final bytes = await s.exportWave();
-        if (mounted && bytes != null && studio == s) {
-          await save('$name.wav', bytes, 'audio/wav');
-        }
-      } else {
-        await save(
-          '$name.normalized.musicxml',
-          utf8.encode(s.doc.xml),
-          'application/xml;charset=utf-8',
-        );
+      switch (output) {
+        case _Output.print:
+        case _Output.pdf:
+          final bytes = await scorePdf(
+            s,
+            View.of(context),
+            cancelled: () => !mounted || studio != s,
+          );
+          if (bytes == null || !mounted || studio != s) return;
+          if (output == _Output.print) {
+            await Printing.layoutPdf(
+              name: '$name.pdf',
+              format: scorePaper,
+              dynamicLayout: false,
+              onLayout: (_) => bytes,
+            );
+          } else {
+            await save('$name.pdf', bytes, 'application/pdf');
+          }
+        case _Output.wav:
+          final bytes = await s.exportWave();
+          if (mounted && bytes != null && studio == s) {
+            await save('$name.wav', bytes, 'audio/wav');
+          }
+        case _Output.xml:
+          await save(
+            '$name.normalized.musicxml',
+            utf8.encode(s.doc.xml),
+            'application/xml;charset=utf-8',
+          );
       }
     } catch (e) {
-      if (mounted && studio == s) setState(() => error = '导出失败 · $e');
+      final action = output == _Output.print ? '打印' : '导出';
+      final detail = e is UnsupportedError ? e.message : e.toString();
+      if (mounted && studio == s) setState(() => error = '$action失败 · $detail');
     } finally {
       if (mounted) setState(() => exporting = false);
     }
@@ -146,9 +175,14 @@ class _DemoState extends State<Demo> {
         children: [
           Column(
             children: [
-              _header(MediaQuery.sizeOf(context).width),
-              if (loading || exporting)
-                const LinearProgressIndicator(minHeight: 3),
+              Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  _header(MediaQuery.sizeOf(context).width),
+                  if (loading || exporting)
+                    const LinearProgressIndicator(minHeight: 3),
+                ],
+              ),
               if (error != null)
                 Container(
                   color: const Color(0xffffeded),
@@ -302,35 +336,44 @@ class _DemoState extends State<Demo> {
           ),
           if (studio != null) ...[
             if (!small) const SizedBox(width: 10),
-            PopupMenuButton<bool>(
-              tooltip: '导出',
-              position: PopupMenuPosition.under,
-              enabled: !exporting,
-              onSelected: _export,
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: true, child: Text('导出当前混音 WAV')),
-                PopupMenuItem(value: false, child: Text('导出规范化 MusicXML')),
-              ],
-              child: small
-                  ? const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Icon(Icons.download_rounded),
-                    )
-                  : Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: border),
-                        borderRadius: radius,
+            Semantics(
+              container: true,
+              child: PopupMenuButton<_Output>(
+                tooltip: '导出',
+                position: PopupMenuPosition.under,
+                enabled: !exporting && !loading,
+                onSelected: _export,
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: _Output.print, child: Text('打印乐谱')),
+                  PopupMenuItem(value: _Output.pdf, child: Text('导出乐谱 PDF')),
+                  PopupMenuDivider(),
+                  PopupMenuItem(value: _Output.wav, child: Text('导出当前混音 WAV')),
+                  PopupMenuItem(
+                    value: _Output.xml,
+                    child: Text('导出规范化 MusicXML'),
+                  ),
+                ],
+                child: small
+                    ? const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Icon(Icons.download_rounded),
+                      )
+                    : Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: border),
+                          borderRadius: radius,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.file_download_outlined, size: 19),
+                            const SizedBox(width: 6),
+                            const Text('导出'),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.file_download_outlined, size: 19),
-                          const SizedBox(width: 6),
-                          Text(exporting ? '导出中' : '导出'),
-                        ],
-                      ),
-                    ),
+              ),
             ),
           ],
         ],

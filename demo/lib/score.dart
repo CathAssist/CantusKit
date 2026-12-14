@@ -97,3 +97,22 @@ String clockText(Duration time) {
 
 String number(num value) =>
     value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+JianpuStyle numberedStyle(bool harmonies, int octave) => JianpuStyle(
+  noteFamily: sheetStyle.noteFamily,
+  lyricFamily: sheetStyle.lyricFamily,
+  ink: sheetStyle.ink,
+  lyricInk: sheetStyle.lyricInk,
+  secondary: sheetStyle.secondary,
+  highlight: sheetStyle.highlight,
+  octaveShift: octave,
+  showHarmonies: harmonies,
+);
+
+StaffStyle staffStyle(bool harmonies) => StaffStyle(
+  noteFamily: sheetStyle.noteFamily,
+  lyricFamily: sheetStyle.lyricFamily,
+  ink: sheetStyle.ink,
+  highlight: sheetStyle.highlight,
+  showHarmonies: harmonies,
+);

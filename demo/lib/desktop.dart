@@ -10,6 +10,7 @@ import 'playback.dart';
 import 'score_file.dart';
 
 const _xml = XTypeGroup(label: 'MusicXML', extensions: ['musicxml', 'xml']);
+const _pdf = XTypeGroup(label: 'PDF', extensions: ['pdf']);
 const _wav = XTypeGroup(label: 'WAV', extensions: ['wav']);
 
 class ScoreFiles {
@@ -66,7 +67,13 @@ Future<String> readDesktopScore(XFile file, int count) async {
 Future<void> save(String name, Uint8List bytes, String mime) async {
   final location = await getSaveLocation(
     suggestedName: name,
-    acceptedTypeGroups: [mime == 'audio/wav' ? _wav : _xml],
+    acceptedTypeGroups: [
+      switch (mime) {
+        'audio/wav' => _wav,
+        'application/pdf' => _pdf,
+        _ => _xml,
+      },
+    ],
   );
   if (location != null) await File(location.path).writeAsBytes(bytes);
 }

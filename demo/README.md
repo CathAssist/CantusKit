@@ -8,9 +8,9 @@
 
 | 平台 | 运行命令 | 环境准备 |
 | --- | --- | --- |
-| Windows x64 | `flutter run -d windows` | 开启开发者模式，安装 Visual Studio 的「使用 C++ 的桌面开发」。首次构建会下载 Windows 音频库。Git 检出为文本链接时，Windows 构建会从原目录打包样谱。 |
+| Windows x64 | `flutter run -d windows` | 开启开发者模式，安装 Visual Studio 的「使用 C++ 的桌面开发」。首次构建会下载 Windows 音频库和 PDFium。Git 检出为文本链接时，Windows 构建会从原目录打包样谱。 |
 | macOS 12+ | `flutter run -d macos` | 安装 Xcode 并完成首次启动。播放器使用 just_audio 的 Apple 后端。应用沙箱允许打开和保存用户选择的文件。 |
-| Linux | `flutter run -d linux` | 需 GTK 3 构建工具和 libmpv。Debian / Ubuntu 可安装 `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`。 |
+| Linux | `flutter run -d linux` | 需 GTK 3 构建工具和 libmpv，首次构建会下载 PDFium。Debian / Ubuntu 可安装 `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`。 |
 | Web | `flutter run -d chrome --release --no-web-resources-cdn` | 安装 Chrome。Windows 上运行 Web 或测试时要保留样谱符号链接，可在开启开发者模式后使用 `git -c core.symlinks=true clone`。 |
 
 从仓库根目录执行下面两行，再执行表中对应平台的一条运行命令。需要发布构建时，在对应主机上使用 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。Windows 和 Linux 分发时需保留整个产物目录。
@@ -74,7 +74,9 @@ Apple 拒绝时查看该目录的 `app.log.json` 或 `dmg.log.json`，修复后�
 | 点击声部名下方的音色，修改混响、倍速或移调 | 每个声部可跟随原谱或单独选择 11 种内置音色。移调以半音为单位。简谱八度只改变数字上下的点。 |
 | 在「路线」选择按谱反复或自选顺序 | 可固定歌词、按段走完整曲，或反复添加起止小节和歌词行，调整次序、复用尾句。点「应用并回到起点」替换路线。下方可跳到任意一次小节访问。 |
 | 打开「详情」 | 查看导入诊断、原谱乐器、事件与起音数、速度、和弦、当前音符 ID、记谱、MIDI 音高和歌词来源。 |
-| 点击「导出」 | 保存包含当前路线、混音、倍速和移调的立体声 WAV，或保存补齐音符 ID、修正重复歌词行号的 MusicXML。桌面版弹出系统另存为窗口，Web 版使用浏览器下载。 |
+| 「导出 → 打印乐谱」 | 打开系统或浏览器的打印窗口。部分移动浏览器会先打开或下载 PDF。 |
+| 「导出 → 导出乐谱 PDF」 | 导出整份书面乐谱。桌面版选择保存位置，Web 版直接下载。 |
+| 「导出」中的 WAV 和 MusicXML | 保存包含当前路线、混音、倍速和移调的立体声 WAV，或保存补齐音符 ID、修正重复歌词行号的 MusicXML。桌面版弹出系统另存为窗口，Web 版使用浏览器下载。 |
 
 「示例乐谱」中的将临期进堂咏可比较三段歌词的共享与分声部排法。父亲啊父亲包含和弦与共用尾句，福音前欢呼阿肋路亚包含复拍子和一字多音，梦开始的地方包含跨小节延音。晨光可以单独听管风琴并跟唱人声，错拍合唱可以验证变速和反复换词。
 
@@ -82,6 +84,7 @@ Apple 拒绝时查看该目录的 `app.log.json` 或 `dmg.log.json`，修复后�
 
 - [桌面版](lib/desktop.dart)使用 desktop_drop 和 file_selector，[Web 版](lib/browser.dart)使用浏览器 File API。一次读取一份不超过 10 MiB 的乐谱。支持范围遵循[引擎说明](../README.md#musicxml-scope)。不解压 MXL。
 - [工作台](lib/workspace.dart)用同一份 Score、当前控制器的 Timeline 和位置通知驱动 JianpuView 与 StaffView。切换谱式、可见声部或歌词排法不会重启播放器。
+- [打印与 PDF](lib/score_pdf.dart)共用 A4 纵向排版，按整组谱行分页，保留当前谱式、可见声部、歌词排法、和弦开关及简谱八度。纸面字号独立于屏幕缩放，单声部字号较大。按书面顺序输出，不展开演唱路线，不含播放高亮或控制栏。谱面以 300 dpi 灰度图保存，歌词不可搜索或复制。
 - [合成](lib/synth.dart)从 `package:cantus_playback/cantus_synthesis.dart` 使用 CantusRenderer 和 renderWave。音色菜单从播放库的 `BuiltInTone.values` 读取。预览和导出共用默认音色库，支持钢琴、柔音钢琴、电钢琴、八音盒、管风琴、尼龙吉他、竖琴、弦乐、合唱、长笛和暖音垫。未注册的编号回退到钢琴。和弦标记只用于显示。
 - [播放](lib/playback.dart)为同一条演唱路线逐声部生成等长的 22.05 kHz 立体声 WAV，统一交给 just_audio。Windows 和 Linux 使用 just_audio_media_kit。桌面端在播放器释放后删除临时 WAV，浏览器端释放 Blob URL。
 - 以第一轨播放器的位置更新高亮，静音时该轨仍运行。各轨同时发起播放和定位，独立播放器不保证采样级同步。修改音色、混响或移调时会短暂重新合成并从原位置继续。导出时以 44.1 kHz 重新渲染混音，音色与实时倍速处理可能略有差异。
@@ -96,4 +99,4 @@ flutter test --no-pub
 flutter build web --no-pub --no-web-resources-cdn
 ```
 
-测试覆盖六份样谱、桌面拖放、导入限制、播放取消与临时文件清理、路线与歌词、音色和 WAV、两种谱式及窄屏交互。设备音频延迟需另外实测。
+测试覆盖六份样谱、桌面拖放、导入限制、播放取消与临时文件清理、路线与歌词、音色和 WAV、两种谱式、PDF 分页及窄屏交互。设备音频延迟需另外实测。

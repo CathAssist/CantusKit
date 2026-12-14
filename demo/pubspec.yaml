@@ -16,6 +16,8 @@ dependencies:
   desktop_drop: ^0.8.4
   file_selector: ^1.1.0
   material_ui: ^1.1.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
   just_audio: ^0.10.5
   just_audio_media_kit: ^2.1.0
   media_kit_libs_linux: ^1.2.1

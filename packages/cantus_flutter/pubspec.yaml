@@ -1,6 +1,6 @@
 name: cantus_flutter
 description: Flutter score views for CantusKit with responsive numbered and staff notation, lyrics and navigation.
-version: 0.1.0
+version: 0.1.1
 publish_to: none
 environment:
   sdk: '>=3.11.0 <4.0.0'

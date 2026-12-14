@@ -14,6 +14,7 @@ and exposes the playback position for highlighting.
 咏谱是面向 Flutter 的通用乐谱引擎。万有真原将用它开发独立的教会礼仪年歌本。
 当前支持选声部、选段、反复、变速、简谱和五线谱自适应排版、和弦标记、双指缩放、点击定位、播放游标、自动滚动和歌词高亮。
 本地伴奏支持播放、暂停、定位、倍速、移调、随谱节拍器、声部混音和 WAV 导出。
+可选的 [cantus_pdf](packages/cantus_pdf/) 支持简谱和五线谱矢量 PDF 导出，Android 8+ 和 iOS 可直接使用系统中文字体。
 
 ## Interactive demo
 
@@ -21,7 +22,7 @@ and exposes the playback position for highlighting.
 
 拖入 MusicXML 或 MXL 文件即可在浏览器中读谱，本地文件不会上传。也可以点击「从链接导入」粘贴乐谱直链，跨站读取需要来源服务器允许跨域访问。
 
-GitHub Pages 随 `main` 分支自动更新。要复现首个版本，请检出 [v0.1.0](https://github.com/CathAssist/CantusKit/releases/tag/v0.1.0) 的源码。各 Dart / Flutter 包均使用仓库内的本地路径依赖。
+GitHub Pages 随 `main` 分支自动更新。要复现当前发布版，请检出 [v0.1.1](https://github.com/CathAssist/CantusKit/releases/tag/v0.1.1) 的源码。各 Dart / Flutter 包均使用仓库内的本地路径依赖。
 
 ### Run the demo locally
 

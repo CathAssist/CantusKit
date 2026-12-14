@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name = 'cantus_pdf'
-  s.version = '0.1.0'
+  s.version = '0.1.1'
   s.summary = 'System glyph outlines for CantusKit PDF export.'
   s.homepage = 'https://github.com/CathAssist/CantusKit'
   s.license = { :type => 'Unspecified' }

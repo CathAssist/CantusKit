@@ -1,0 +1,2010 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <work>
+    <work-title>上主自会照料</work-title>
+  </work>
+  <identification>
+    <creator type="composer">张良</creator>
+    <creator type="lyricist">晚钟</creator>
+    <encoding>
+      <software>CantusKit transcription</software>
+      <supports type="yes" element="print" attribute="new-system" value="yes"/>
+    </encoding>
+  </identification>
+  <defaults>
+    <scaling>
+      <millimeters>7</millimeters>
+      <tenths>40</tenths>
+    </scaling>
+    <page-layout>
+      <page-height>1697</page-height>
+      <page-width>1200</page-width>
+      <page-margins type="both">
+        <left-margin>80</left-margin>
+        <right-margin>80</right-margin>
+        <top-margin>80</top-margin>
+        <bottom-margin>80</bottom-margin>
+      </page-margins>
+    </page-layout>
+  </defaults>
+  <credit page="1">
+    <credit-type>title</credit-type>
+    <credit-words default-x="600" default-y="1610" font-size="22" justify="center" valign="top">上主自会照料</credit-words>
+  </credit>
+  <credit page="1">
+    <credit-type>subtitle</credit-type>
+    <credit-words default-x="600" default-y="1550" font-size="12" justify="center" valign="top">谷小兵、王颖合唱版</credit-words>
+  </credit>
+  <credit page="1">
+    <credit-type>lyricist</credit-type>
+    <credit-words default-x="1120" default-y="1525" font-size="10" justify="right" valign="top">晚钟 词</credit-words>
+  </credit>
+  <credit page="1">
+    <credit-type>composer</credit-type>
+    <credit-words default-x="1120" default-y="1495" font-size="10" justify="right" valign="top">张良 曲</credit-words>
+  </credit>
+  <part-list>
+    <score-part id="P1">
+      <part-name print-object="no">旋律</part-name>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <print>
+        <system-layout>
+          <top-system-distance>210</top-system-distance>
+        </system-layout>
+      </print>
+      <attributes>
+        <divisions>480</divisions>
+        <key>
+          <fifths>1</fifths>
+          <mode>major</mode>
+        </key>
+        <time>
+          <beats>6</beats>
+          <beat-type>8</beat-type>
+        </time>
+        <clef>
+          <sign>G</sign>
+          <line>2</line>
+        </clef>
+      </attributes>
+      <direction placement="above">
+        <direction-type>
+          <metronome parentheses="no">
+            <beat-unit>quarter</beat-unit>
+            <per-minute>85</per-minute>
+          </metronome>
+        </direction-type>
+        <sound tempo="85"/>
+      </direction>
+      <note id="m01n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m01n2">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">肆</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">山</text>
+        </lyric>
+      </note>
+      <note id="m01n3">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">虐</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">路</text>
+        </lyric>
+      </note>
+      <note id="m01n4">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">多</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note id="m02n1">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">山</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">崎</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m02n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m02n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m02n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">风</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">岖</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <note id="m03n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m03n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">任</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">山</text>
+        </lyric>
+      </note>
+      <note id="m03n3">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">性</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">风</text>
+        </lyric>
+      </note>
+      <note id="m03n4">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">多</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="4">
+      <direction placement="below" id="punct-m04n1-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m04n1">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="start" time-only="1"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <slur type="start" number="1" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">吹</text>
+          <extend type="start"/>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">肆</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m04n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m04n2">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="stop" time-only="1"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <slur type="stop" number="1"/>
+        </notations>
+        <lyric number="1">
+          <extend type="stop"/>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">虐</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="5">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>145</system-distance>
+        </system-layout>
+      </print>
+      <note id="m05n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m05n2">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">吹</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">白</text>
+        </lyric>
+      </note>
+      <note id="m05n3">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">乱</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">发</text>
+        </lyric>
+      </note>
+      <note id="m05n4">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">了</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">已</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="6">
+      <note id="m06n1">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">头</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">凌</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m06n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m06n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m06n2">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">发</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">乱</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="7">
+      <note id="m07n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m07n2">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">吹</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">谁</text>
+        </lyric>
+      </note>
+      <note id="m07n3">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">乱</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">知</text>
+        </lyric>
+      </note>
+      <note id="m07n4">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">了</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">我</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="8">
+      <direction placement="below" id="punct-m08n1-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m08n1">
+        <pitch>
+          <step>B</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="start" time-only="1"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <slur type="start" number="1" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">心</text>
+          <extend type="start"/>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">心</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m08n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m08n2">
+        <pitch>
+          <step>B</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="stop" time-only="1"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <slur type="stop" number="1"/>
+        </notations>
+        <lyric number="1">
+          <extend type="stop"/>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">悲</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="9">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>145</system-distance>
+        </system-layout>
+      </print>
+      <note id="m09n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m09n2">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">可</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">稚</text>
+        </lyric>
+      </note>
+      <note id="m09n3">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">怜</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">子</text>
+        </lyric>
+      </note>
+      <note id="m09n4">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">负</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="10">
+      <note id="m10n1">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">孩</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">薪</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m10n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m10n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m10n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">子</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">随</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="11">
+      <note id="m11n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m11n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">不</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">发</text>
+        </lyric>
+      </note>
+      <note id="m11n3">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">要</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">问</text>
+        </lyric>
+      </note>
+      <note id="m11n4">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">再</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">显</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="12">
+      <note id="m12n1">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">问</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">天</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m12n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m12n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m12n2">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">了</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">真</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="13">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>145</system-distance>
+        </system-layout>
+      </print>
+      <note id="m13n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m13n2">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">你</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">岂</text>
+        </lyric>
+      </note>
+      <note id="m13n3">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">可</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">可</text>
+        </lyric>
+      </note>
+      <note id="m13n4">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">知</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">诉</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="14">
+      <note id="m14n1">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">为</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">实</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m14n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m14n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m14n2">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">父</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">情</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="15">
+      <note id="m15n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m15n2">
+        <pitch>
+          <step>B</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">已</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">心</text>
+        </lyric>
+      </note>
+      <note id="m15n3">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">心</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">痛</text>
+        </lyric>
+      </note>
+      <note id="m15n4">
+        <pitch>
+          <step>B</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">痛</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">更</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="16">
+      <note id="m16n1">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">难</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">难</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m16n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m16n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m16n2">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">言</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">言</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="17">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>145</system-distance>
+        </system-layout>
+      </print>
+      <note id="m17n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m17n2">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">有</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">无</text>
+        </lyric>
+      </note>
+      <note id="m17n3">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">谁</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">人</text>
+        </lyric>
+      </note>
+      <note id="m17n4">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">能</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">能</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="18">
+      <note id="m18n1">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">告</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">告</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m18n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m18n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m18n2">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">知</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">知</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="19">
+      <note id="m19n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m19n2">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">这</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">天</text>
+        </lyric>
+      </note>
+      <note id="m19n3">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">是</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">意</text>
+        </lyric>
+      </note>
+      <note id="m19n4">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">为</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">欲</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="20">
+      <note id="m20n1">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">什</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">何</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m20n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">？</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m20n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">？</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m20n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">么</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">为</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="21">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>145</system-distance>
+        </system-layout>
+      </print>
+      <note id="m21n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m21n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">难</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">唯</text>
+        </lyric>
+      </note>
+      <note id="m21n3">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">道</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">凭</text>
+        </lyric>
+      </note>
+      <note id="m21n4">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">这</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">此</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="22">
+      <note id="m22n1">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">一</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">信</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m22n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m22n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m22n2">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="start"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <tied type="start" number="1" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">切</text>
+          <extend type="start"/>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">德</text>
+          <extend type="start"/>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="23">
+      <note id="m23n1">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="stop"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <notations>
+          <tied type="stop" number="1"/>
+        </notations>
+        <lyric number="1">
+          <extend type="stop"/>
+        </lyric>
+        <lyric number="2">
+          <extend type="stop"/>
+        </lyric>
+      </note>
+      <note id="m23n2">
+        <rest/>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+      </note>
+      <note id="m23n3">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">真</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">坚</text>
+        </lyric>
+      </note>
+      <note id="m23n4">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">强</text>
+        </lyric>
+      </note>
+      <note id="m23n5">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">是</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">做</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="24">
+      <note id="m24n1">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">天</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">后</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m24n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">？</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m24n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">！</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m24n2">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="start"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <tied type="start" number="1" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">意</text>
+          <extend type="start"/>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">盾</text>
+          <extend type="start"/>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="25">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>145</system-distance>
+        </system-layout>
+      </print>
+      <note id="m25n1">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="stop"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <notations>
+          <tied type="stop" number="1"/>
+        </notations>
+        <lyric number="1">
+          <extend type="stop"/>
+        </lyric>
+        <lyric number="2">
+          <extend type="stop"/>
+        </lyric>
+      </note>
+      <note id="m25n2">
+        <rest/>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+      </note>
+      <note id="m25n3">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">含</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">含</text>
+        </lyric>
+      </note>
+      <note id="m25n4">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">泪</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">泪</text>
+        </lyric>
+      </note>
+      <note id="m25n5">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">对</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">对</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="26">
+      <note id="m26n1">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">儿</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">儿</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m26n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m26n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m26n2">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">说</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">说</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="27">
+      <note id="m27n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m27n2">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">上</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">上</text>
+        </lyric>
+      </note>
+      <note id="m27n3">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">主</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">主</text>
+        </lyric>
+      </note>
+      <note id="m27n4">
+        <pitch>
+          <step>B</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">会</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">会</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="28">
+      <note id="m28n1">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">照</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">照</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m28n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m28n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m28n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">料</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">料</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="29">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>145</system-distance>
+        </system-layout>
+      </print>
+      <note id="m29n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m29n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">上</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">上</text>
+        </lyric>
+      </note>
+      <note id="m29n3">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">主</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">主</text>
+        </lyric>
+      </note>
+      <note id="m29n4">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">会</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">会</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="30">
+      <note id="m30n1">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">照</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">照</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-m30n2-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m30n2-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m30n2">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">料</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">料</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="31">
+      <note id="m31n1">
+        <rest/>
+        <duration>720</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+      </note>
+      <note id="m31n2">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">begin</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">我</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">我</text>
+        </lyric>
+      </note>
+      <note id="m31n3">
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">continue</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">愿</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">愿</text>
+        </lyric>
+      </note>
+      <note id="m31n4">
+        <pitch>
+          <step>F</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <beam number="1">end</beam>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">顺</text>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">顺</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="32">
+      <direction placement="below" id="punct-m32n1-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-100" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-m32n1-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-130" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="m32n1">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="start"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <tied type="start" number="1" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-100">
+          <syllabic>single</syllabic>
+          <text font-size="10">服</text>
+          <extend type="start"/>
+        </lyric>
+        <lyric number="2" default-y="-130">
+          <syllabic>single</syllabic>
+          <text font-size="10">服</text>
+          <extend type="start"/>
+        </lyric>
+      </note>
+      <note id="m32n2">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>720</duration>
+        <tie type="stop"/>
+        <voice>1</voice>
+        <type>quarter</type>
+        <dot/>
+        <notations>
+          <tied type="stop" number="1"/>
+        </notations>
+        <lyric number="1">
+          <extend type="stop"/>
+        </lyric>
+        <lyric number="2">
+          <extend type="stop"/>
+        </lyric>
+      </note>
+      <barline location="right">
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+</score-partwise>

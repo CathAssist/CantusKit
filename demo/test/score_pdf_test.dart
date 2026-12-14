@@ -7,10 +7,12 @@ import 'package:cantus_demo/studio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures.dart';
+
 Studio sample(String name) => Studio(
   Document.read(
     name == 'advent' ? '将临期进堂咏和声.musicxml' : '父亲啊父亲.musicxml',
-    File('assets/$name.musicxml').readAsStringSync(),
+    fixture(name),
     example: true,
   ),
   (_, _) => fail('Printing should not need audio'),

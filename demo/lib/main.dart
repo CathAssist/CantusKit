@@ -25,12 +25,11 @@ void main() => runApp(
 );
 
 const samples = {
-  'advent': ('将临期进堂咏和声', '四声部 · 三段歌词'),
-  'father': ('父亲啊父亲', '和弦标记 · 共用尾句'),
-  'alleluia': ('福音前欢呼阿肋路亚', '6/8 拍 · 歌词延唱'),
-  'dream': ('梦开始的地方', '跨小节延音'),
-  'morning': ('晨光', '四声部与管风琴'),
-  'choir': ('错拍合唱', '同谱表多声部 · 反复变速'),
+  '上主自会照料': '单声部 · 两段歌词',
+  '将临期答唱咏': '自由节奏 · 四段答唱',
+  '四旬期·领主咏（一）': '四声部 · 歌词延唱',
+  '我已经战胜了世界中文版合唱谱': '四声部 · 转调与换拍',
+  '贝多芬-致爱丽丝': '钢琴 · 倚音与换谱号',
 };
 
 enum _Output { pdf, print, wav, xml }
@@ -73,9 +72,9 @@ class _DemoState extends State<Demo> {
     }
   }
 
-  void _sample(String key) => _open(
-    '${samples[key]!.$1}.musicxml',
-    () => rootBundle.loadString('assets/$key.musicxml'),
+  void _sample(String title) => _open(
+    '$title.musicxml',
+    () => rootBundle.loadString('assets/scores/$title.musicxml'),
     example: true,
   );
 
@@ -302,8 +301,8 @@ class _DemoState extends State<Demo> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(e.value.$1, style: bold),
-                      Text(e.value.$2, style: dim),
+                      Text(e.key, style: bold),
+                      Text(e.value, style: dim),
                     ],
                   ),
                 ),

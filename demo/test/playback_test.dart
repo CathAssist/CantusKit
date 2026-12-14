@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cantus_core/cantus_core.dart';
@@ -7,6 +6,8 @@ import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/synth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+
+import 'fixtures.dart';
 
 class _Track extends Fake implements AudioPlayer {
   _Track({this.failLoad = false});
@@ -117,9 +118,7 @@ void main() {
   test(
     'one click track follows transport but stays outside the voice mix',
     () async {
-      final score = readMusicXml(
-        File('assets/choir.musicxml').readAsStringSync(),
-      );
+      final score = readMusicXml(fixture('choir'));
       final control = CantusController(score);
       final sound = Sound();
       final tracks = <_Track>[];

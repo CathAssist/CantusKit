@@ -11,6 +11,8 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -25,7 +27,7 @@ void main() {
     final target = files.dropTarget(const SizedBox.expand()) as DropTarget;
     target.onDragDone!(
       DropDoneDetails(
-        files: [DropItemFile(File('assets/choir.musicxml').absolute.path)],
+        files: [DropItemFile(fixtureFile('choir').absolute.path)],
         localPosition: Offset.zero,
         globalPosition: Offset.zero,
       ),
@@ -84,10 +86,7 @@ void main() {
   test(
     'closing during a WAV write waits for the file and removes it',
     () async {
-      final doc = Document.read(
-        'choir.xml',
-        File('assets/choir.musicxml').readAsStringSync(),
-      );
+      final doc = Document.read('choir.xml', fixture('choir'));
       final writing = Completer<void>();
       final resume = Completer<void>();
       late File track;

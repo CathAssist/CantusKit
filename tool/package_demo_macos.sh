@@ -81,13 +81,9 @@ if [[ -z $work || ! -f $work/$image ]]; then
 fi
 
 check_app() {
-  local bundle=$1 file
-  local assets="$bundle/Contents/Frameworks/App.framework/Resources/flutter_assets/assets"
+  local bundle=$1
   codesign --verify --deep --strict -R="$requirement and identifier \"org.cathassist.cantusDemo\"" "$bundle"
-  python3 "$root/tool/check_bundle.py" macos "$bundle"
-  for file in "$demo"/assets/*.musicxml "$demo"/assets/DemoSans.otf "$demo"/assets/OFL.txt; do
-    cmp "$file" "$assets/${file##*/}"
-  done
+  python3 "$root/tool/check_bundle.py" macos-demo "$bundle"
 }
 
 # Persist each submission ID before waiting. A network interruption must not

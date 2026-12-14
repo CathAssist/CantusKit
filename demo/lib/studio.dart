@@ -9,7 +9,6 @@ import 'synth.dart';
 /// Host UI state. Display and live mix edits never replace the timeline.
 class Studio extends ChangeNotifier {
   Studio(this.doc, this.makeUrl) {
-    if (doc.example && doc.name.startsWith('父亲')) octave = 1;
     player = Playback(route.build(doc.score), route, sound, makeUrl);
   }
 

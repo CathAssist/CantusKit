@@ -1,0 +1,2426 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <work>
+    <work-number>二</work-number>
+    <work-title>將臨期答唱曲</work-title>
+  </work>
+  <identification>
+    <source>（二）將臨期答唱曲（混聲四部合唱）　詠 126　原譜第 16 頁</source>
+    <miscellaneous>
+      <miscellaneous-field name="performance">領唱每節後反覆答句，至 Fine 結束。</miscellaneous-field>
+      <miscellaneous-field name="editorial">反覆調第 3 小節鍵盤右手上聲部依原譜保留二分音符，最後一拍留空。</miscellaneous-field>
+    </miscellaneous>
+  </identification>
+  <defaults>
+    <scaling>
+      <millimeters>6.5</millimeters>
+      <tenths>40</tenths>
+    </scaling>
+    <page-layout>
+      <page-height>1828</page-height>
+      <page-width>1292</page-width>
+      <page-margins type="both">
+        <left-margin>76</left-margin>
+        <right-margin>76</right-margin>
+        <top-margin>76</top-margin>
+        <bottom-margin>76</bottom-margin>
+      </page-margins>
+    </page-layout>
+  </defaults>
+  <credit page="1">
+    <credit-type>title</credit-type>
+    <credit-words default-x="646" default-y="1748" justify="center" valign="top" font-size="21">（二）將臨期答唱曲</credit-words>
+  </credit>
+  <credit page="1">
+    <credit-type>subtitle</credit-type>
+    <credit-words default-x="646" default-y="1686" justify="center" valign="top" font-size="12">混聲四部合唱</credit-words>
+  </credit>
+  <part-list>
+    <part-group type="start" number="1">
+      <group-symbol>bracket</group-symbol>
+      <group-barline>yes</group-barline>
+    </part-group>
+    <score-part id="SA">
+      <part-name>S A</part-name>
+      <part-abbreviation>S A</part-abbreviation>
+      <score-instrument id="SA-I1">
+        <instrument-name>Choir</instrument-name>
+      </score-instrument>
+      <midi-instrument id="SA-I1">
+        <midi-channel>1</midi-channel>
+        <midi-program>53</midi-program>
+      </midi-instrument>
+    </score-part>
+    <score-part id="TB">
+      <part-name>T B</part-name>
+      <part-abbreviation>T B</part-abbreviation>
+      <score-instrument id="TB-I1">
+        <instrument-name>Choir</instrument-name>
+      </score-instrument>
+      <midi-instrument id="TB-I1">
+        <midi-channel>2</midi-channel>
+        <midi-program>53</midi-program>
+      </midi-instrument>
+    </score-part>
+    <part-group type="stop" number="1"/>
+    <score-part id="Keys">
+      <part-name print-object="no">鍵盤伴奏</part-name>
+      <part-abbreviation print-object="no">K</part-abbreviation>
+      <score-instrument id="Keys-I1">
+        <instrument-name>Keyboard</instrument-name>
+      </score-instrument>
+      <midi-instrument id="Keys-I1">
+        <midi-channel>3</midi-channel>
+        <midi-program>1</midi-program>
+      </midi-instrument>
+    </score-part>
+  </part-list>
+  <part id="SA">
+    <measure number="1">
+      <print>
+        <system-layout>
+          <top-system-distance>190</top-system-distance>
+        </system-layout>
+      </print>
+      <attributes>
+        <divisions>480</divisions>
+        <key>
+          <fifths>-2</fifths>
+        </key>
+        <time>
+          <beats>3</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <clef>
+          <sign>G</sign>
+          <line>2</line>
+        </clef>
+      </attributes>
+      <direction placement="above" id="response-1">
+        <direction-type>
+          <words font-weight="bold" default-y="48">反覆調</words>
+        </direction-type>
+      </direction>
+      <note id="S-m01-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <notations>
+          <slur number="1" type="start" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">上</text>
+        </lyric>
+      </note>
+      <note id="S-m01-n02">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">主</text>
+        </lyric>
+      </note>
+      <note id="S-m01-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">是</text>
+        </lyric>
+      </note>
+      <note id="S-m01-n04">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">我</text>
+        </lyric>
+      </note>
+      <note id="S-m01-n05">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="A-m01-n01">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m01-n02">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m01-n03">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m01-n04">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m01-n05">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+    </measure>
+    <measure number="2">
+      <note id="S-m02-n01">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <notations>
+          <articulations>
+            <accent placement="above"/>
+          </articulations>
+        </notations>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">光</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-S-m02-n02-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-90" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="S-m02-n02">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <notations>
+          <slur number="1" type="stop"/>
+          <articulations>
+            <breath-mark placement="above">tick</breath-mark>
+          </articulations>
+        </notations>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">明</text>
+        </lyric>
+      </note>
+      <note id="S-m02-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <notations>
+          <slur number="1" type="start" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">我</text>
+        </lyric>
+      </note>
+      <note id="S-m02-n04">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="A-m02-n01">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m02-n02">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m02-n03">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m02-n04">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+    </measure>
+    <measure number="3">
+      <note id="S-m03-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">救</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-S-m03-n02-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-90" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="S-m03-n02">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <notations>
+          <slur number="1" type="stop"/>
+        </notations>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">援</text>
+        </lyric>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="A-m03-n01">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m03-n02">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <stem>down</stem>
+      </note>
+      <sound fine="yes"/>
+      <barline location="right">
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+    <measure number="4">
+      <print new-system="yes">
+        <system-layout>
+          <system-distance>165</system-distance>
+        </system-layout>
+      </print>
+      <attributes>
+        <time>
+          <senza-misura/>
+        </time>
+      </attributes>
+      <direction placement="above" id="psalm-4">
+        <direction-type>
+          <words font-weight="bold" default-y="52">領：（詠 126）　自由節奏</words>
+        </direction-type>
+      </direction>
+      <note id="S-m04-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>1</voice>
+        <type>breve</type>
+        <notations>
+          <slur number="1" type="start" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-85" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">上主帶領俘虜</text>
+        </lyric>
+        <lyric number="2" default-y="-112" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">那時外邦人也</text>
+        </lyric>
+        <lyric number="3" default-y="-139" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">求你扭轉你子</text>
+        </lyric>
+        <lyric number="4" default-y="-166" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">我們兩眼含淚</text>
+        </lyric>
+      </note>
+      <note id="S-m04-n02">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">回</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">讚</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">民</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">出</text>
+        </lyric>
+      </note>
+      <note id="S-m04-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">到</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">嘆</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">來</text>
+        </lyric>
+      </note>
+      <note id="S-m04-n04">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">熙</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">不</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">命</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">播</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-S-m04-n05-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-85" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-S-m04-n05-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-112" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-S-m04-n05-v3">
+        <direction-type>
+          <words relative-x="16" default-y="-139" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-S-m04-n05-v4">
+        <direction-type>
+          <words relative-x="16" default-y="-166" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="S-m04-n05">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <notations>
+          <slur number="1" type="stop"/>
+        </notations>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">雍</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">已</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">運</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">種</text>
+        </lyric>
+      </note>
+      <note id="S-m04-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="A-m04-n01">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>2</voice>
+        <type>breve</type>
+      </note>
+      <note id="A-m04-n02">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m04-n03">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m04-n04">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m04-n05">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m04-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+      </note>
+    </measure>
+    <measure number="5">
+      <note id="S-m05-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>1</voice>
+        <type>breve</type>
+        <notations>
+          <slur number="1" type="start" placement="above"/>
+        </notations>
+        <lyric number="1" default-y="-85" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">我們覺得仿佛</text>
+        </lyric>
+        <lyric number="2" default-y="-112" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">上主向我們行了</text>
+        </lyric>
+        <lyric number="3" default-y="-139" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">就像乃革布流</text>
+        </lyric>
+        <lyric number="4" default-y="-166" justify="left" default-x="0">
+          <syllabic>single</syllabic>
+          <text font-size="10">必將面帶笑容</text>
+        </lyric>
+      </note>
+      <note id="S-m05-n02">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">是</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">偉</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">水</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">獲</text>
+        </lyric>
+      </note>
+      <note id="S-m05-n03">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">在</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">大</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">享</text>
+        </lyric>
+      </note>
+      <note id="S-m05-n04">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">夢</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">奇</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">澆</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">收</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-S-m05-n05-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-85" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-S-m05-n05-v2">
+        <direction-type>
+          <words relative-x="16" default-y="-112" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-S-m05-n05-v3">
+        <direction-type>
+          <words relative-x="16" default-y="-139" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <direction placement="below" id="punct-S-m05-n05-v4">
+        <direction-type>
+          <words relative-x="16" default-y="-166" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>1</voice>
+      </direction>
+      <note id="S-m05-n05">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <notations>
+          <slur number="1" type="stop"/>
+        </notations>
+        <lyric number="1" default-y="-85">
+          <syllabic>single</syllabic>
+          <text font-size="10">中</text>
+        </lyric>
+        <lyric number="2" default-y="-112">
+          <syllabic>single</syllabic>
+          <text font-size="10">蹟</text>
+        </lyric>
+        <lyric number="3" default-y="-139">
+          <syllabic>single</syllabic>
+          <text font-size="10">淋</text>
+        </lyric>
+        <lyric number="4" default-y="-166">
+          <syllabic>single</syllabic>
+          <text font-size="10">成</text>
+        </lyric>
+      </note>
+      <note id="S-m05-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+      </note>
+      <direction placement="above" id="dc">
+        <direction-type>
+          <words font-style="italic" font-weight="bold" default-y="48" halign="right" relative-x="-8">D.C.</words>
+        </direction-type>
+      </direction>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="A-m05-n01">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>2</voice>
+        <type>breve</type>
+      </note>
+      <note id="A-m05-n02">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m05-n03">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m05-n04">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m05-n05">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="A-m05-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+      </note>
+      <sound dacapo="yes"/>
+      <barline location="right">
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+  <part id="TB">
+    <measure number="1">
+      <print>
+        <staff-layout number="1">
+          <staff-distance>115</staff-distance>
+        </staff-layout>
+      </print>
+      <attributes>
+        <divisions>480</divisions>
+        <key>
+          <fifths>-2</fifths>
+        </key>
+        <time>
+          <beats>3</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <clef>
+          <sign>F</sign>
+          <line>4</line>
+        </clef>
+      </attributes>
+      <note id="T-m01-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m01-n02">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m01-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m01-n04">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m01-n05">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="B-m01-n01">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">上</text>
+        </lyric>
+      </note>
+      <note id="B-m01-n02">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">主</text>
+        </lyric>
+      </note>
+      <note id="B-m01-n03">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">是</text>
+        </lyric>
+      </note>
+      <note id="B-m01-n04">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">我</text>
+        </lyric>
+      </note>
+      <note id="B-m01-n05">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note id="T-m02-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m02-n02">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <notations>
+          <articulations>
+            <breath-mark placement="above">tick</breath-mark>
+          </articulations>
+        </notations>
+      </note>
+      <note id="T-m02-n03">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m02-n04">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="B-m02-n01">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">光</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-B-m02-n02-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-90" font-size="10" halign="left" valign="baseline">，</words>
+        </direction-type>
+        <voice>2</voice>
+      </direction>
+      <note id="B-m02-n02">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">明</text>
+        </lyric>
+      </note>
+      <note id="B-m02-n03">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">我</text>
+        </lyric>
+      </note>
+      <note id="B-m02-n04">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">的</text>
+        </lyric>
+      </note>
+    </measure>
+    <measure number="3">
+      <note id="T-m03-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="T-m03-n02">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <beam number="1">end</beam>
+      </note>
+      <note id="T-m03-n03">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <stem>up</stem>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="B-m03-n01">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">救</text>
+        </lyric>
+      </note>
+      <direction placement="below" id="punct-B-m03-n02-v1">
+        <direction-type>
+          <words relative-x="16" default-y="-90" font-size="10" halign="left" valign="baseline">。</words>
+        </direction-type>
+        <voice>2</voice>
+      </direction>
+      <note id="B-m03-n02">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>2</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <lyric number="1" default-y="-90">
+          <syllabic>single</syllabic>
+          <text font-size="10">援</text>
+        </lyric>
+      </note>
+      <barline location="right">
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+    <measure number="4">
+      <print new-system="yes">
+        <staff-layout number="1">
+          <staff-distance>185</staff-distance>
+        </staff-layout>
+      </print>
+      <attributes>
+        <time>
+          <senza-misura/>
+        </time>
+      </attributes>
+      <note id="T-m04-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>1</voice>
+        <type>breve</type>
+      </note>
+      <note id="T-m04-n02">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m04-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m04-n04">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m04-n05">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m04-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="B-m04-n01">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>2</voice>
+        <type>breve</type>
+      </note>
+      <note id="B-m04-n02">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m04-n03">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m04-n04">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m04-n05">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m04-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+      </note>
+    </measure>
+    <measure number="5">
+      <note id="T-m05-n01">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>1</voice>
+        <type>breve</type>
+      </note>
+      <note id="T-m05-n02">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m05-n03">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m05-n04">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m05-n05">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+      </note>
+      <note id="T-m05-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="B-m05-n01">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>2</voice>
+        <type>breve</type>
+      </note>
+      <note id="B-m05-n02">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m05-n03">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m05-n04">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m05-n05">
+        <pitch>
+          <step>G</step>
+          <octave>2</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+      </note>
+      <note id="B-m05-n06">
+        <rest/>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+      </note>
+      <barline location="right">
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+  <part id="Keys">
+    <measure number="1">
+      <print>
+        <staff-layout number="1">
+          <staff-distance>112</staff-distance>
+        </staff-layout>
+        <staff-layout number="2">
+          <staff-distance>72</staff-distance>
+        </staff-layout>
+      </print>
+      <attributes>
+        <divisions>480</divisions>
+        <key>
+          <fifths>-2</fifths>
+        </key>
+        <time>
+          <beats>3</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <staves>2</staves>
+        <part-symbol>brace</part-symbol>
+        <clef number="1">
+          <sign>G</sign>
+          <line>2</line>
+        </clef>
+        <clef number="2">
+          <sign>F</sign>
+          <line>4</line>
+        </clef>
+      </attributes>
+      <note id="K1-m01-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K1-m01-n02">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K1-m01-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <note id="K1-m01-n04">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K1-m01-n05">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K2-m01-n01">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K2-m01-n02">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K2-m01-n03">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <note id="K2-m01-n04">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K3-m01-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>1440</duration>
+        <tie type="start"/>
+        <voice>3</voice>
+        <type>half</type>
+        <dot/>
+        <stem>up</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="start" placement="above"/>
+        </notations>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K4-m01-n01">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>4</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+      <note id="K4-m01-n02">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>4</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+    </measure>
+    <measure number="2">
+      <note id="K1-m02-n01">
+        <pitch>
+          <step>D</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K1-m02-n02">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K1-m02-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K1-m02-n04">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K2-m02-n01">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <tie type="start"/>
+        <voice>2</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>1</staff>
+        <notations>
+          <tied type="start" placement="below"/>
+        </notations>
+      </note>
+      <note id="K2-m02-n02">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <tie type="stop"/>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+        <notations>
+          <tied type="stop"/>
+        </notations>
+      </note>
+      <note id="K2-m02-n03">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>2</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K3-m02-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="stop"/>
+        <voice>3</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="stop"/>
+        </notations>
+      </note>
+      <note id="K3-m02-n02">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>2</staff>
+      </note>
+      <note id="K3-m02-n03">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>3</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K3-m02-n04">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>3</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <beam number="1">end</beam>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K4-m02-n01">
+        <pitch>
+          <step>C</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>720</duration>
+        <voice>4</voice>
+        <type>quarter</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+      <note id="K4-m02-n02">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>4</voice>
+        <type>eighth</type>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+      <note id="K4-m02-n03">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="start"/>
+        <voice>4</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="start" placement="below"/>
+        </notations>
+      </note>
+    </measure>
+    <measure number="3">
+      <note id="K1-m03-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <forward>
+        <duration>480</duration>
+        <voice>1</voice>
+        <staff>1</staff>
+      </forward>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K2-m03-n01">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K2-m03-n02">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K3-m03-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>3</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K3-m03-n02">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>3</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <beam number="1">end</beam>
+      </note>
+      <note id="K3-m03-n03">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <staff>2</staff>
+      </note>
+      <backup>
+        <duration>1440</duration>
+      </backup>
+      <note id="K4-m03-n01">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="stop"/>
+        <voice>4</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="stop"/>
+        </notations>
+      </note>
+      <note id="K4-m03-n02">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>2</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>4</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+      <direction placement="below" id="fine">
+        <direction-type>
+          <words font-style="italic" font-weight="bold" default-y="-84" halign="right" relative-x="-8">Fine.</words>
+        </direction-type>
+        <staff>2</staff>
+      </direction>
+      <barline location="right">
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+    <measure number="4">
+      <print new-system="yes">
+        <staff-layout number="1">
+          <staff-distance>100</staff-distance>
+        </staff-layout>
+        <staff-layout number="2">
+          <staff-distance>72</staff-distance>
+        </staff-layout>
+      </print>
+      <attributes>
+        <time>
+          <senza-misura/>
+        </time>
+      </attributes>
+      <note id="K1-m04-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>1</voice>
+        <type>breve</type>
+        <staff>1</staff>
+      </note>
+      <note id="K1-m04-n02">
+        <pitch>
+          <step>C</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K1-m04-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <note id="K1-m04-n04">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K1-m04-n05">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="K2-m04-n01">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>2</voice>
+        <type>breve</type>
+        <staff>1</staff>
+      </note>
+      <note id="K2-m04-n02">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K2-m04-n03">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="K3-m04-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <tie type="start"/>
+        <voice>3</voice>
+        <type>breve</type>
+        <staff>2</staff>
+        <notations>
+          <tied type="start" placement="above"/>
+        </notations>
+      </note>
+      <note id="K3-m04-n02">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>960</duration>
+        <tie type="stop"/>
+        <tie type="start"/>
+        <voice>3</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="stop"/>
+          <tied type="start" placement="above"/>
+        </notations>
+      </note>
+      <note id="K3-m04-n03">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>960</duration>
+        <tie type="stop"/>
+        <voice>3</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="stop"/>
+        </notations>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="K4-m04-n01">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>4</voice>
+        <type>breve</type>
+        <staff>2</staff>
+      </note>
+      <note id="K4-m04-n02">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>4</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+      <note id="K4-m04-n03">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>960</duration>
+        <tie type="start"/>
+        <voice>4</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="start" placement="below"/>
+        </notations>
+      </note>
+    </measure>
+    <measure number="5">
+      <note id="K1-m05-n01">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <voice>1</voice>
+        <type>breve</type>
+        <staff>1</staff>
+      </note>
+      <note id="K1-m05-n02">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">begin</beam>
+      </note>
+      <note id="K1-m05-n03">
+        <pitch>
+          <step>A</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>240</duration>
+        <voice>1</voice>
+        <type>eighth</type>
+        <stem>up</stem>
+        <staff>1</staff>
+        <beam number="1">end</beam>
+      </note>
+      <note id="K1-m05-n04">
+        <pitch>
+          <step>F</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <note id="K1-m05-n05">
+        <pitch>
+          <step>G</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>1</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <staff>1</staff>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="K2-m05-n01">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>3840</duration>
+        <tie type="start"/>
+        <voice>2</voice>
+        <type>breve</type>
+        <staff>1</staff>
+        <notations>
+          <tied type="start" placement="below"/>
+        </notations>
+      </note>
+      <note id="K2-m05-n02">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="stop"/>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>1</staff>
+        <notations>
+          <tied type="stop"/>
+        </notations>
+      </note>
+      <note id="K2-m05-n03">
+        <pitch>
+          <step>D</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>1440</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <dot/>
+        <stem>down</stem>
+        <staff>1</staff>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="K3-m05-n01">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <tie type="stop"/>
+        <tie type="start"/>
+        <voice>4</voice>
+        <type>breve</type>
+        <staff>2</staff>
+        <notations>
+          <tied type="stop"/>
+          <tied type="start" placement="above"/>
+        </notations>
+      </note>
+      <note id="K3-m05-n02">
+        <pitch>
+          <step>G</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="stop"/>
+        <voice>4</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="stop"/>
+        </notations>
+      </note>
+      <note id="K3-m05-n03">
+        <pitch>
+          <step>A</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>4</voice>
+        <type>quarter</type>
+        <stem>up</stem>
+        <staff>2</staff>
+      </note>
+      <note id="K3-m05-n04">
+        <pitch>
+          <step>B</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>4</voice>
+        <type>half</type>
+        <stem>up</stem>
+        <staff>2</staff>
+      </note>
+      <backup>
+        <duration>5760</duration>
+      </backup>
+      <note id="K4-m05-n01">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>3840</duration>
+        <tie type="start"/>
+        <voice>3</voice>
+        <type>breve</type>
+        <staff>2</staff>
+        <notations>
+          <tied type="start" placement="below"/>
+        </notations>
+      </note>
+      <note id="K4-m05-n02">
+        <pitch>
+          <step>E</step>
+          <alter>-1</alter>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <tie type="stop"/>
+        <voice>3</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>2</staff>
+        <notations>
+          <tied type="stop"/>
+        </notations>
+      </note>
+      <note id="K4-m05-n03">
+        <pitch>
+          <step>D</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>480</duration>
+        <voice>3</voice>
+        <type>quarter</type>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+      <note id="K4-m05-n04">
+        <pitch>
+          <step>G</step>
+          <octave>2</octave>
+        </pitch>
+        <duration>960</duration>
+        <voice>3</voice>
+        <type>half</type>
+        <stem>down</stem>
+        <staff>2</staff>
+      </note>
+      <barline location="right">
+        <bar-style>light-heavy</bar-style>
+      </barline>
+    </measure>
+  </part>
+</score-partwise>

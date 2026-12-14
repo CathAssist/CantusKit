@@ -102,23 +102,6 @@ install(CODE "
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
-# Git for Windows can check out symlinks as short text files. In that case
-# bundle the actual fixtures, without changing the developer's checkout.
-set(SAMPLE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../assets")
-file(GLOB samples CONFIGURE_DEPENDS "${SAMPLE_DIR}/*.musicxml")
-foreach(sample IN LISTS samples)
-  if(NOT IS_SYMLINK "${sample}")
-    file(READ "${sample}" source LIMIT 256)
-    if(source MATCHES "^[.][.]/[.][.]/(testdata|packages/cantus_core/example)/.+[.]musicxml$")
-      get_filename_component(name "${sample}" NAME)
-      # Compare contents even when Git assigned both files the same timestamp.
-      set(destination "${INSTALL_BUNDLE_DATA_DIR}/${FLUTTER_ASSET_DIR_NAME}/assets/${name}")
-      install(CODE "configure_file([=[${SAMPLE_DIR}/${source}]=] [=[${destination}]=] COPYONLY)"
-        COMPONENT Runtime)
-    endif()
-  endif()
-endforeach()
-
 # Install the AOT library on non-Debug builds only.
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release

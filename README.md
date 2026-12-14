@@ -15,7 +15,7 @@ and exposes the playback position for highlighting.
 
 ## Interactive demo
 
-[打开示例说明](demo/README.md)。将 MusicXML 文件拖入浏览器窗口即可在本地看谱、切换谱式、选段、混音、试听和导出。也可以直接试用六份内置乐谱。
+[打开示例说明](demo/README.md)。将 MusicXML 文件拖入浏览器窗口即可在本地看谱、切换谱式、选段、混音、试听和导出。内置五份乐谱，默认打开《上主自会照料》。
 
 Run the [Flutter demo](demo/) on Windows, macOS, Linux or the web with
 Flutter 3.47+ and Dart 3.13+. See the [platform setup](demo/README.md#运行).

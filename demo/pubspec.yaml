@@ -31,12 +31,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/cantuskit.png
-    - assets/advent.musicxml
-    - assets/alleluia.musicxml
-    - assets/father.musicxml
-    - assets/dream.musicxml
-    - assets/morning.musicxml
-    - assets/choir.musicxml
+    - assets/scores/
     - assets/OFL.txt
   fonts:
     - family: DemoSans

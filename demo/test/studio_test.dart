@@ -17,7 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-String fixture(String name) => File('assets/$name.musicxml').readAsStringSync();
+import 'fixtures.dart';
 
 Studio studio(String score) => Studio(
   Document.read('$score.musicxml', fixture(score)),
@@ -70,25 +70,49 @@ void main() {
     }
   });
 
-  test('all bundled scores parse, normalize, engrave and schedule locally', () {
-    for (final entry in samples.entries) {
-      final name = '${entry.value.$1}.musicxml';
-      final s = Studio(
-        Document.read(name, fixture(entry.key), example: true),
-        (_, _) => fail('Unexpected device access'),
-      );
-      expect(s.lyrics, JianpuLyricMode.automatic, reason: name);
-      final normalized = readMusicXml(s.doc.xml);
+  test(
+    'all bundled scores parse, normalize, engrave and schedule locally',
+    () async {
+      expect(samples.keys, [
+        '上主自会照料',
+        '将临期答唱咏',
+        '四旬期·领主咏（一）',
+        '我已经战胜了世界中文版合唱谱',
+        '贝多芬-致爱丽丝',
+      ]);
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
       expect(
-        normalized.notation.keys,
-        orderedEquals(s.doc.score.notation.keys),
+        manifest.listAssets().where((path) => path.endsWith('.musicxml')),
+        unorderedEquals(
+          samples.keys.map((key) => 'assets/scores/$key.musicxml'),
+        ),
       );
-      expect(StaffLayout(s.doc.score, width: 720).systems, isNotEmpty);
-      expect(s.sound.renderer(s.control).notes, isNotEmpty);
-      s.dispose();
-    }
-    expect(() => Document.read('bad.xml', '<invalid/>'), throwsFormatException);
-  });
+      for (final title in samples.keys) {
+        final name = '$title.musicxml';
+        final s = Studio(
+          Document.read(
+            name,
+            await rootBundle.loadString('assets/scores/$name'),
+            example: true,
+          ),
+          (_, _) => fail('Unexpected device access'),
+        );
+        expect(s.lyrics, JianpuLyricMode.automatic, reason: name);
+        final normalized = readMusicXml(s.doc.xml);
+        expect(
+          normalized.notation.keys,
+          orderedEquals(s.doc.score.notation.keys),
+        );
+        expect(StaffLayout(s.doc.score, width: 720).systems, isNotEmpty);
+        expect(s.sound.renderer(s.control).notes, isNotEmpty);
+        s.dispose();
+      }
+      expect(
+        () => Document.read('bad.xml', '<invalid/>'),
+        throwsFormatException,
+      );
+    },
+  );
 
   test(
     'ordered sections preserve independent visibility, mix and lyric source',

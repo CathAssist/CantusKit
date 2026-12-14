@@ -4,14 +4,14 @@
 
 ## 运行
 
-需要 Flutter 3.47+ 和 Dart 3.13+。先在对应系统安装 Flutter 桌面工具链，用 `flutter doctor` 检查。六份内置样谱通过相对符号链接复用仓库中的 MusicXML，建议检出时保留符号链接。
+需要 Flutter 3.47+ 和 Dart 3.13+。先在对应系统安装 Flutter 桌面工具链，用 `flutter doctor` 检查。五份示例乐谱随 [assets/scores/](assets/scores/) 目录一起打包，独立于引擎测试数据。
 
 | 平台 | 运行命令 | 环境准备 |
 | --- | --- | --- |
-| Windows x64 | `flutter run -d windows` | 开启开发者模式，安装 Visual Studio 的「使用 C++ 的桌面开发」。首次构建会下载 Windows 音频库和 PDFium。Git 检出为文本链接时，Windows 构建会从原目录打包样谱。 |
+| Windows x64 | `flutter run -d windows` | 开启开发者模式，安装 Visual Studio 的「使用 C++ 的桌面开发」。首次构建会下载 Windows 音频库和 PDFium。 |
 | macOS 12+ | `flutter run -d macos` | 安装 Xcode 并完成首次启动。播放器使用 just_audio 的 Apple 后端。应用沙箱允许打开和保存用户选择的文件。 |
 | Linux | `flutter run -d linux` | 需 GTK 3 构建工具和 libmpv，首次构建会下载 PDFium。Debian / Ubuntu 可安装 `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`。 |
-| Web | `flutter run -d chrome --release --no-web-resources-cdn` | 安装 Chrome。Windows 上运行 Web 或测试时要保留样谱符号链接，可在开启开发者模式后使用 `git -c core.symlinks=true clone`。 |
+| Web | `flutter run -d chrome --release --no-web-resources-cdn` | 安装 Chrome。 |
 
 从仓库根目录执行下面两行，再执行表中对应平台的一条运行命令。需要发布构建时，在对应主机上使用 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。Windows 和 Linux 分发时需保留整个产物目录。
 
@@ -81,7 +81,7 @@ Apple 拒绝时查看该目录的 `app.log.json` 或 `dmg.log.json`，修复后�
 
 带 D.C. 和 Fine 的原谱直接使用「路线 → 按谱反复」。通常从曲末回到开头，唱到 Fine 结束。若答句只有一行歌词，Fine 之后全是自由节奏并有多段歌词，工作台会先唱答句，再按行演唱，每段后回到答句。也可用「固定歌词」只唱其中一段。自由节奏处按原谱时值播放，长音下的整句一起高亮，节拍器暂时静音。返回答句时恢复原来的节拍器设置。
 
-「示例乐谱」中的将临期进堂咏可比较三段歌词的共享与分声部排法。父亲啊父亲包含和弦与共用尾句，福音前欢呼阿肋路亚包含复拍子和一字多音，梦开始的地方包含跨小节延音。晨光可以单独听管风琴并跟唱人声，错拍合唱可以验证变速和反复换词。
+启动时默认打开《上主自会照料》。在「示例乐谱」中还可选择《将临期答唱咏》《四旬期·领主咏（一）》《我已经战胜了世界中文版合唱谱》和《贝多芬-致爱丽丝》。
 
 ## 实现与边界
 
@@ -102,4 +102,4 @@ flutter test --no-pub
 flutter build web --no-pub --no-web-resources-cdn
 ```
 
-测试覆盖六份样谱、桌面拖放、导入限制、播放取消与临时文件清理、路线与歌词、音色和 WAV、两种谱式、PDF 分页及窄屏交互。设备音频延迟需另外实测。
+测试覆盖五份内置样谱、桌面拖放、导入限制、播放取消与临时文件清理、路线与歌词、音色和 WAV、两种谱式、PDF 分页及窄屏交互。设备音频延迟需另外实测。

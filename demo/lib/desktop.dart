@@ -9,6 +9,10 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'playback.dart';
 import 'score_file.dart';
 
+const _scores = XTypeGroup(
+  label: 'MusicXML',
+  extensions: ['musicxml', 'xml', 'mxl'],
+);
 const _xml = XTypeGroup(label: 'MusicXML', extensions: ['musicxml', 'xml']);
 const _pdf = XTypeGroup(label: 'PDF', extensions: ['pdf']);
 const _wav = XTypeGroup(label: 'WAV', extensions: ['wav']);
@@ -33,7 +37,7 @@ class ScoreFiles {
   );
 
   Future<void> choose() async {
-    final file = await openFile(acceptedTypeGroups: [_xml]);
+    final file = await openFile(acceptedTypeGroups: [_scores]);
     if (!_disposed && file != null) _open(file, 1);
   }
 
@@ -44,7 +48,7 @@ class ScoreFiles {
   void dispose() => _disposed = true;
 }
 
-Future<String> readDesktopScore(XFile file, int count) async {
+Future<Uint8List> readDesktopScore(XFile file, int count) async {
   checkScoreFile(file.name, count);
   // Finder drops may supply a security-scoped bookmark for the macOS sandbox.
   final bookmark = file is DropItem ? file.extraAppleBookmark : null;

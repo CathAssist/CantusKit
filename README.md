@@ -15,7 +15,7 @@ and exposes the playback position for highlighting.
 
 ## Interactive demo
 
-[打开示例说明](demo/README.md)。将 MusicXML 文件拖入浏览器窗口即可在本地看谱、切换谱式、选段、混音、试听和导出。内置五份乐谱，默认打开《上主自会照料》。
+[打开示例说明](demo/README.md)。拖入 MusicXML 或 MXL 文件，也可以点击「从链接导入」粘贴乐谱直链，即可在本地看谱、切换谱式、选段、混音、试听和导出。内置五份乐谱，默认打开《上主自会照料》。
 
 Run the [Flutter demo](demo/) on Windows, macOS, Linux or the web with
 Flutter 3.47+ and Dart 3.13+. See the [platform setup](demo/README.md#运行).
@@ -434,6 +434,11 @@ void inspect(String musicXml) {
   `(part, staff, voice)` identity, integer start and length in measure-local ticks,
   spelled pitch or rest, and a map of lyric lines. Look up engraving details
   with `score.notation[note.id]` and instruments with `score.parts[note.voice.part]`.
+- Use `readMusicXmlBytes(bytes)` for a `List<int>` from a file, HTTP response
+  or cache. It recognizes UTF-8 XML and compressed MXL by content.
+  `readMusicXmlDocumentBytes(bytes)` also returns normalized XML. Both
+  support the same `defaultTempo` as the string APIs. Keep file access,
+  downloads, authentication and caching in the host.
 - `readMusicXmlDocument(source)` also returns XML with missing note IDs filled
   in and duplicate lyric numbers resolved. Pass its `xml` to an external
   renderer and use its `score` for timing.
@@ -548,9 +553,15 @@ fixed-line selection.
 
 ## MusicXML scope
 
-Use trusted, uncompressed `score-partwise` XML. The parser targets a subset of
+Use trusted UTF-8 `score-partwise` XML, either plain or inside an MXL file. The parser targets a subset of
 MusicXML 4.0 and expects matching measure counts and actual lengths across parts.
 
+- For [MXL](https://www.w3.org/2021/06/musicxml40/tutorial/compressed-mxl-files/),
+  the byte readers open `META-INF/container.xml` (up to 256 KiB) and the
+  first `rootfile` in memory. Only unencrypted stored or Deflate entries
+  are supported for these two files. The archive is limited to 256 entries
+  and 32 MiB total declared uncompressed size. Decoding checks the actual
+  size and CRC of both files. Other attachments are left compressed.
 - Integer divisions, backup, forward, pitched notes, chords, rests, pickups,
   multiple staves and voices. Sequential division changes are supported.
 - Title, creators, part names, instruments, MIDI settings, traditional keys,
@@ -612,6 +623,6 @@ nested repeats, complex endings, multiple jumps, D.C. combined with repeat
 barlines, D.S. or Coda jumps, cross-division backups, and
 mid-measure key, meter or transposition changes raise `UnsupportedError`. This
 subset does not validate the entire schema. Other markings can be ignored.
-Compressed MXL, complete engraving and MIDI export are outside this phase.
+MXL export, complete engraving and MIDI export are outside this phase.
 
 See [AGENTS.md](AGENTS.md) for the architecture and development plan.

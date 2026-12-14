@@ -18,7 +18,7 @@ void main() {
 
   test('a desktop drop opens a local score and clears the overlay', () async {
     final drag = <bool>[];
-    late Future<String> opened;
+    late Future<Uint8List> opened;
     final files = ScoreFiles(drag.add, (name, read) {
       expect(name, 'choir.musicxml');
       opened = read();
@@ -33,15 +33,19 @@ void main() {
       ),
     );
     expect(drag.last, isFalse);
-    expect(Document.read('choir.musicxml', await opened).voices, hasLength(4));
+    expect(
+      Document.readBytes('choir.musicxml', await opened).voices,
+      hasLength(4),
+    );
   });
 
   test(
-    'drop validation rejects multiple, compressed and oversized scores',
+    'drop validation rejects multiple, unsupported and oversized scores',
     () async {
       checkScoreFile('四部合唱.MUSICXML', 1);
+      checkScoreFile('合唱.MXL', 1);
       await expectLater(
-        readDesktopScore(DropItemFile('bad.mxl'), 1),
+        readDesktopScore(DropItemFile('bad.zip'), 1),
         throwsFormatException,
       );
       await expectLater(
@@ -79,7 +83,7 @@ void main() {
         yield bytes.sublist(0, 7);
         yield bytes.sublist(7);
       });
-      expect(score, lyric);
+      expect(utf8.decode(score), lyric);
     },
   );
 

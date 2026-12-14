@@ -17,7 +17,22 @@ class Document {
   Document._(this.name, this.score, this.xml, this.example);
 
   factory Document.read(String name, String source, {bool example = false}) {
-    final parsed = readMusicXmlDocument(source);
+    return Document._parsed(name, readMusicXmlDocument(source), example);
+  }
+
+  factory Document.readBytes(
+    String name,
+    List<int> bytes, {
+    bool example = false,
+  }) {
+    return Document._parsed(name, readMusicXmlDocumentBytes(bytes), example);
+  }
+
+  factory Document._parsed(
+    String name,
+    ({Score score, String xml}) parsed,
+    bool example,
+  ) {
     // Reject unsupported engraving before replacing the working document.
     JianpuLayout(parsed.score, width: 800, style: sheetStyle);
     return Document._(name, parsed.score, parsed.xml, example);

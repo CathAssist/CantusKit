@@ -34,7 +34,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 ## MusicXML 和模型
 
-1. 首选 UTF-8 MusicXML 4.0 `score-partwise`。首版读取未压缩 XML。若增加 MXL，限制解压后大小和文件数。新增支持时说明输入边界，并为会破坏时序的未支持结构提供诊断。
+1. 首选 UTF-8 MusicXML 4.0 `score-partwise`。字符串入口读取未压缩 XML。`readMusicXmlBytes` 和 `readMusicXmlDocumentBytes` 按内容识别 UTF-8 XML 或 MXL，网络下载与缓存由宿主负责。MXL 最多 256 项、解压总计最多 32 MiB，仅读取 `META-INF/container.xml`（最多 256 KiB）及首个 rootfile 指向的主谱，支持未加密的存储和 Deflate 条目。新增支持时说明输入边界，并为会破坏时序的未支持结构提供诊断。
 2. 声部按 part、staff、voice 组合识别。允许每部独立 part，也允许同谱表多 voice。按源文档顺序处理音符、休止、backup、forward。和弦附加音复用前一主音起点。按小节顺序协调各 part，弱起使用实际时长。保留音名、alter 和八度以区分等音拼写。
 3. 使用整数刻度或有理数记录谱面位置。duration / divisions 表示四分音符单位的长度。显示时还需考虑 type、dot、beam、time-modification。避免逐音符取整积累时间误差。区分书写音高、实际发声音高与首调简谱级数。
 4. 外部 XML 库可能忽略 lyric 的 extend 或 time-only。替换解析库前用现有样谱回归，保留歌词行号、延唱、适用轮次及文本。
@@ -91,7 +91,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 ## 开发与验证
 
-[桌面与 Web 演示](demo/README.md)在 `demo/` 中组合三个包，拖入 MusicXML 后使用 `just_audio` 输出。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和平台音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。
+[桌面与 Web 演示](demo/README.md)在 `demo/` 中组合三个包，从本地或 HTTP(S) 直链读取 MusicXML / MXL 后使用 `just_audio` 输出。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和平台音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。
 
 从仓库根目录运行 `tool/verify.sh` 检查三个包、独立的 Flutter 验收应用、桌面与 Web 演示和长谱基准。缓存齐备后可加 `PUB_OFFLINE=1`。用 `tool/package.sh android`、`ios` 或 `macos` 检查对应平台的发布构建、离线资源和音频原生库。`linux-aot` 仅验证 Linux x64 的 AOT 和资源。生成的工程和产物留在 `build/` 下。切勿把可控输出队列的测试、编译成功或资源检查当作真机试听。
 

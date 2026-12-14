@@ -6,6 +6,7 @@ repository: https://github.com/CathAssist/CantusKit
 environment:
   sdk: '>=3.11.0 <4.0.0'
 dependencies:
+  archive: ^4.7.1
   xml: ^7.0.1
 dev_dependencies:
   test: ^1.31.0

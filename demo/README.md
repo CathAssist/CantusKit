@@ -1,6 +1,6 @@
 # CantusKit 乐谱工作台
 
-这个 Flutter 示例支持 Windows、macOS、Linux 原生窗口和 Web。把一份可信的、未压缩的 UTF-8 `.musicxml` 或 `.xml` 拖入窗口任意位置，或点击「导入乐谱」。应用自动解析、排版并准备音轨。文件留在本机，点击播放才出声。导入失败会显示原因并保留原谱。
+这个 Flutter 示例支持 Windows、macOS、Linux 原生窗口和 Web。拖入一份可信的 `.musicxml`、`.xml` 或 `.mxl` 文件，也可以点击「导入乐谱」选择文件，或点击「从链接导入」（窄屏为链接图标）粘贴 HTTP(S) 乐谱直链。应用自动解析、排版并准备音轨。本地文件不会上传，点击播放才出声。导入失败会显示原因并保留原谱。
 
 ## 运行
 
@@ -85,7 +85,8 @@ Apple 拒绝时查看该目录的 `app.log.json` 或 `dmg.log.json`，修复后�
 
 ## 实现与边界
 
-- [桌面版](lib/desktop.dart)使用 desktop_drop 和 file_selector，[Web 版](lib/browser.dart)使用浏览器 File API。一次读取一份不超过 10 MiB 的乐谱。支持范围遵循[引擎说明](../README.md#musicxml-scope)。不解压 MXL。
+- [桌面版](lib/desktop.dart)使用 desktop_drop 和 file_selector，[Web 版](lib/browser.dart)使用浏览器 File API。一次读取一份不超过 10 MiB 的乐谱。支持范围遵循[引擎说明](../README.md#musicxml-scope)。
+- [链接导入](lib/score_link.dart)直接下载乐谱，限 10 MiB、30 秒。链接无需扩展名，响应应为 UTF-8 MusicXML 或 MXL。请使用可信的乐谱直链，网页分享地址、需要额外登录的链接可能无法使用。Web 版跨站下载需要源站允许 CORS，HTTPS 页面请使用 HTTPS 链接。下载失败后可点击「重试」，链接不会持久保存。MXL 与普通 XML 共用解析和导出流程，规范化导出仍为未压缩的 MusicXML。
 - [工作台](lib/workspace.dart)用同一份 Score、当前控制器的 Timeline 和位置通知驱动 JianpuView 与 StaffView。切换谱式、可见声部或歌词排法不会重启播放器。
 - [打印与 PDF](lib/score_pdf.dart)共用 A4 纵向排版，按整组谱行分页，保留当前谱式、可见声部、歌词排法、和弦开关及简谱八度。纸面字号独立于屏幕缩放，单声部字号较大。按书面顺序输出，不展开演唱路线，不含播放高亮或控制栏。谱面以 300 dpi 灰度图保存，歌词不可搜索或复制。
 - [合成](lib/synth.dart)从 `package:cantus_playback/cantus_synthesis.dart` 使用 CantusRenderer 和 renderWave。音色菜单从播放库的 `BuiltInTone.values` 读取。预览和导出共用默认音色库，支持钢琴、柔音钢琴、电钢琴、八音盒、管风琴、尼龙吉他、竖琴、弦乐、合唱、长笛和暖音垫。未注册的编号回退到钢琴。和弦标记只用于显示。

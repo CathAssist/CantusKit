@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import 'browser.dart' if (dart.library.io) 'desktop.dart';
 import 'components.dart';
 import 'score.dart';
+import 'score_link.dart';
 import 'score_pdf.dart';
 import 'studio.dart';
 import 'workspace.dart';
@@ -45,8 +46,9 @@ class _DemoState extends State<Demo> {
   late final ScoreFiles files;
   late final AppLifecycleListener lifecycle;
   Studio? studio;
+  ScoreDownload? download;
   int generation = 0;
-  String? error;
+  ({String message, Uri? link})? error;
   bool dragging = false, loading = false, exporting = false;
 
   @override
@@ -68,22 +70,39 @@ class _DemoState extends State<Demo> {
     try {
       await files.choose();
     } catch (e) {
-      if (mounted) setState(() => error = '无法选择乐谱 · $e');
+      if (mounted) setState(() => error = (message: '无法选择乐谱 · $e', link: null));
     }
   }
 
+  Future<void> _link() async {
+    final uri = await askScoreLink(context);
+    if (uri == null || !mounted) return;
+    await _download(uri);
+  }
+
+  Future<void> _download(Uri uri) => _open(scoreLinkName(uri), () {
+    final request = ScoreDownload(uri);
+    download = request;
+    return request.read();
+  }, link: uri);
+
   void _sample(String title) => _open(
     '$title.musicxml',
-    () => rootBundle.loadString('assets/scores/$title.musicxml'),
+    () async => Uint8List.sublistView(
+      await rootBundle.load('assets/scores/$title.musicxml'),
+    ),
     example: true,
   );
 
   Future<void> _open(
     String name,
-    Future<String> Function() read, {
+    Future<Uint8List> Function() read, {
     bool example = false,
+    Uri? link,
   }) async {
     final current = ++generation;
+    download?.cancel();
+    download = null;
     setState(() {
       loading = true;
       error = null;
@@ -92,7 +111,7 @@ class _DemoState extends State<Demo> {
       final source = await read();
       if (!mounted || current != generation) return;
       final next = Studio(
-        Document.read(name, source, example: example),
+        Document.readBytes(name, source, example: example),
         localUrl,
       );
       Navigator.of(context).popUntil((r) => r.isFirst);
@@ -102,9 +121,12 @@ class _DemoState extends State<Demo> {
     } catch (e) {
       if (!mounted || current != generation) return;
       final detail = e is FormatException ? e.message : e.toString();
-      error = '无法打开 $name · $detail';
+      error = (message: '无法打开 $name · $detail', link: link);
     } finally {
-      if (mounted && current == generation) setState(() => loading = false);
+      if (mounted && current == generation) {
+        download = null;
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -151,7 +173,9 @@ class _DemoState extends State<Demo> {
     } catch (e) {
       final action = output == _Output.print ? '打印' : '导出';
       final detail = e is UnsupportedError ? e.message : e.toString();
-      if (mounted && studio == s) setState(() => error = '$action失败 · $detail');
+      if (mounted && studio == s) {
+        setState(() => error = (message: '$action失败 · $detail', link: null));
+      }
     } finally {
       if (mounted) setState(() => exporting = false);
     }
@@ -159,6 +183,7 @@ class _DemoState extends State<Demo> {
 
   @override
   void dispose() {
+    download?.cancel();
     lifecycle.dispose();
     files.dispose();
     studio?.dispose();
@@ -182,7 +207,7 @@ class _DemoState extends State<Demo> {
                     const LinearProgressIndicator(minHeight: 3),
                 ],
               ),
-              if (error != null)
+              if (error case final failure?)
                 Container(
                   color: const Color(0xffffeded),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -192,11 +217,16 @@ class _DemoState extends State<Demo> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          error!,
+                          failure.message,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (failure.link case final link?)
+                        TextButton(
+                          onPressed: () => _download(link),
+                          child: const Text('重试'),
+                        ),
                       tool(
                         '关闭',
                         Icons.close,
@@ -242,7 +272,7 @@ class _DemoState extends State<Demo> {
                         ),
                       ),
                       SizedBox(height: 8),
-                      Text('MusicXML / XML · 仅在本机处理', style: dim),
+                      Text('MusicXML / XML / MXL · 仅在本机处理', style: dim),
                     ],
                   ),
                 ),
@@ -271,22 +301,23 @@ class _DemoState extends State<Demo> {
             excludeFromSemantics: true,
           ),
           const SizedBox(width: 10),
-          Text(
-            'CantusKit',
-            style: TextStyle(
-              color: accent,
-              fontSize: small ? 18 : 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -.7,
+          if (width >= 350)
+            Text(
+              'CantusKit',
+              style: TextStyle(
+                color: accent,
+                fontSize: small ? 18 : 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.7,
+              ),
             ),
-          ),
           if (width >= 890) ...[
             const SizedBox(width: 10),
             const Text('咏谱', style: TextStyle(fontSize: 17, color: muted)),
           ],
           const Spacer(),
           if (width >= 960) ...[
-            const Text('将 MusicXML 文件拖入窗口', style: dim),
+            const Text('将乐谱文件拖入窗口', style: dim),
             const SizedBox(width: 22),
           ],
           PopupMenuButton<String>(
@@ -323,6 +354,15 @@ class _DemoState extends State<Demo> {
                   ),
           ),
           SizedBox(width: small ? 4 : 20),
+          if (small)
+            tool('从链接导入', Icons.link, _link)
+          else
+            TextButton.icon(
+              onPressed: _link,
+              icon: const Icon(Icons.link, size: 20),
+              label: const Text('从链接导入'),
+            ),
+          SizedBox(width: small ? 4 : 12),
           FilledButton.icon(
             onPressed: _choose,
             style: small

@@ -23,7 +23,7 @@ class ScoreFiles {
   final OpenScore onOpen;
   final _input = web.HTMLInputElement()
     ..type = 'file'
-    ..accept = '.musicxml,.xml';
+    ..accept = '.musicxml,.xml,.mxl';
   late final StreamSubscription<web.Event> _change;
   static const _events = ['dragenter', 'dragover', 'dragleave', 'drop'];
   late final _listener = _handle.toJS;

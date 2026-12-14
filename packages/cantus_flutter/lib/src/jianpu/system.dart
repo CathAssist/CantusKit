@@ -3,7 +3,6 @@ part of 'jianpu.dart';
 typedef _Segment = ({double x, double end, double y});
 typedef _Arc = ({_Segment line, bool left, bool right, String? count});
 typedef _Boundary = ({double x, bool repeatStart, bool repeatEnd});
-typedef _Label = ({String text, Offset center, double width, TextStyle style});
 
 class JianpuSystem extends ScoreSystem<JianpuHit> {
   JianpuSystem._(
@@ -22,7 +21,7 @@ class JianpuSystem extends ScoreSystem<JianpuHit> {
   final int lastMeasure;
   final _Fonts _fonts;
   final _notes = <JianpuHit>[];
-  final _labels = <_Label>[];
+  final _labels = <ScoreLabel>[];
   final _beams = <_Segment>[];
   final _arcs = <_Arc>[];
   final _bars = <_Boundary>[];
@@ -55,7 +54,14 @@ class _SystemBuilder {
 
   JianpuSystem place(List<_Span> links) {
     final (harmonies, start) = book.harmony.place(columns, grid, em * .55);
-    var y = start;
+    var (directions, y) = placeDirections(
+      book.score,
+      group,
+      grid,
+      book.measure,
+      fonts.name,
+      start,
+    );
     for (final voice in book.voices) {
       final row = _Row(
         this,
@@ -80,6 +86,7 @@ class _SystemBuilder {
         color: fonts.style.playhead,
       ),
     );
+    system._labels.addAll(directions);
     system.firstTick = columns.first.tick;
     system.lastTick = columns.last.tick;
     system._gutter = book.gutter;
@@ -104,7 +111,9 @@ class _SystemBuilder {
     if (group.last.endBar) {
       final after = group.last.measure + 1;
       _boundary(right, after, last: true);
-      system._final = after == score.measures.length;
+      system._final =
+          after == score.measures.length ||
+          group.last.measure == score.daCapoFine;
     }
     for (final row in _rows) {
       row.place();

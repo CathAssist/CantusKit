@@ -50,11 +50,13 @@ void _direction(
   final direct = e.name.local == 'sound';
   final sound = direct ? e : e.getElement('sound');
   if (sound != null) {
+    if (sound.getElement('dacapo') != null ||
+        sound.getElement('fine') != null) {
+      throw UnsupportedError('Expected D.C. and Fine as sound attributes');
+    }
     for (final name in [
-      'dacapo',
       'dalsegno',
       'tocoda',
-      'fine',
       'forward-repeat',
       'time-only',
       'swing',
@@ -69,6 +71,7 @@ void _direction(
   }
   String? symbol;
   XmlElement? metronome;
+  final outer = direct ? null : e.getElement('offset');
   for (final group in e.findElements('direction-type')) {
     for (final d in group.childElements) {
       switch (d.name.local) {
@@ -82,7 +85,17 @@ void _direction(
                     : s.name.local,
               )
               .join(' ');
-        case 'words' || 'rehearsal':
+        case 'words':
+          final text = d.innerText.trim();
+          final isFine = _fineText.hasMatch(text);
+          if (isFine || _daCapoText.hasMatch(text)) {
+            bar.navigation.jump(
+              isFine ? 'fine' : 'dacapo',
+              _offsetTick(cursor, unit, outer),
+              text: true,
+            );
+          }
+        case 'rehearsal':
           break;
         default:
           report(d.name.local);
@@ -91,20 +104,28 @@ void _direction(
   }
   final tempo = sound?.getAttribute('tempo');
   final dynamics = sound?.getAttribute('dynamics');
+  final dc = sound?.getAttribute('dacapo');
+  final fine = sound?.getAttribute('fine');
   if (tempo == null &&
       metronome == null &&
       dynamics == null &&
+      dc == null &&
+      fine == null &&
       symbol == null) {
     return;
   }
 
   // A nested sound offset overrides a direction offset. Direction offsets
   // are visual only unless sound="yes" is explicit.
-  final outer = direct ? null : e.getElement('offset');
   final offset =
       sound?.getElement('offset') ??
       (outer?.getAttribute('sound') == 'yes' ? outer : null);
   final tick = _offsetTick(cursor, unit, offset);
+  if (dc != null && dc != 'yes' || fine != null && fine != 'yes') {
+    throw UnsupportedError('Expected dacapo or fine with value yes');
+  }
+  if (dc != null) bar.navigation.jump('dacapo', tick);
+  if (fine != null) bar.navigation.jump('fine', tick);
   if (tempo != null || metronome != null) {
     final bpm = tempo != null ? _decimal(tempo) : _metronome(metronome!);
     final existing = bar.tempos[tick];

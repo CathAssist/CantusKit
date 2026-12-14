@@ -120,7 +120,9 @@ class _Book {
 
   void _prepare() {
     double widest = 0;
+    var hasRecitation = false;
     for (final (i, bar) in score.measures.indexed) {
+      if (bar.freeTime) hasRecitation = true;
       final original = patterns?[i] ?? i;
       if (original != i) {
         signatures.add(signatures[original]);
@@ -161,7 +163,11 @@ class _Book {
       }
       gutter = math.min(gutter, math.min(total * .19, total - widest - 9));
     }
-    lyricLimit = math.min(12.0, (total - widest - gutter) * .58);
+    // A reciting tone can carry a whole phrase in one lyric.
+    lyricLimit = math.min(
+      hasRecitation ? 16.0 : 12.0,
+      (total - widest - gutter) * .58,
+    );
   }
 
   List<_Piece> _bar(int i) {
@@ -213,7 +219,7 @@ class _Book {
           : columns.putIfAbsent(note.start, () => _Column(i, note.start));
       final chord = col.chords.putIfAbsent(
         note.voice,
-        () => _Chord(col, detail, ppq, state.signature.meter),
+        () => _Chord(col, detail, ppq, state.signature),
       );
       final pitch = note.pitch;
       final value = _duration(note, detail, ppq);
@@ -340,7 +346,8 @@ class _Book {
       continuationWidth: continuation,
       pad: pad,
       naturalUnit: 4.25,
-      isBeat: (t) => meters.every((m) => groupAt(t, ppq, m) == t),
+      isBeat: (t) =>
+          !bar.freeTime && meters.every((m) => groupAt(t, ppq, m) == t),
     ).toList();
   }
 

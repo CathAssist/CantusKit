@@ -88,10 +88,10 @@ final class Timeline {
     final ties = _TieCursor();
     var elapsed = 0.0;
     var longest = Duration.zero;
-    for (final step in performanceSteps(score, plan)) {
+    for (final step in performanceSteps(score, plan, verse)) {
       final index = step.measure;
       final pass = step.pass;
-      final line = step.verse ?? verse;
+      final line = step.verse;
       final bar = score.measures[index];
       if (visits.length >= 100000 ||
           events.length + bar.notes.length > 1000000) {
@@ -175,11 +175,13 @@ final class Timeline {
 
   /// One pulse per beat group, even through sustained notes and silent gaps.
   /// Use the first available staff meter, or quarters if none is specified.
+  /// Explicit free time has no pulses.
   /// Compute lazily so readers that only need notes pay no expansion cost.
   Iterable<Beat> get beats sync* {
     var count = 0;
     for (final (index, visit) in visits.indexed) {
       final bar = _score.measures[visit.measure];
+      if (bar.freeTime) continue;
       final meter = bar.staves.values.map((s) => s.time).nonNulls.firstOrNull;
       final grid = beatGrid(
         meter,

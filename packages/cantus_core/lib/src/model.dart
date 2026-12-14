@@ -39,6 +39,10 @@ final class Measure {
   final List<DynamicMark> dynamics;
   final List<HarmonyMark> harmonies;
   final Map<Staff, StaffAttributes> staves;
+
+  /// All voices share one playback clock. An explicit free staff silences
+  /// its pulse without changing the written notes or their durations.
+  late final bool freeTime = staves.values.any((s) => s.freeTime);
   final List<ScoreNote> notes;
   final List<ClefChange> clefChanges;
   late final bool hasGraceNotes = notes.any((n) => n.length == 0);
@@ -155,6 +159,13 @@ final class Score {
   final Map<String, ScorePart> parts;
   final Map<String, NoteNotation> notation;
   final List<RepeatRange> repeats;
+
+  /// Zero-based, inclusive Fine preceding a D.C. at the end of the score.
+  final int? daCapoFine;
+
+  /// Printed lines in a multi-verse free-time section following Fine.
+  /// Empty for ordinary D.C. al Fine (one return).
+  late final List<String> daCapoVerses = _daCapoVerses();
   final List<ScoreDiagnostic> diagnostics;
 
   /// Includes voices that have no lyrics. Iteration follows source order.
@@ -170,6 +181,7 @@ final class Score {
     Map<String, ScorePart> parts = const {},
     Map<String, NoteNotation> notation = const {},
     Iterable<RepeatRange> repeats = const [],
+    this.daCapoFine,
     Iterable<ScoreDiagnostic> diagnostics = const [],
     Iterable<Voice>? voiceOrder,
   }) : measures = List.unmodifiable(measures),
@@ -181,6 +193,14 @@ final class Score {
     lyricLines = _indexLyrics(this.measures, voiceOrder);
     if (ticksPerQuarter <= 0 || passes <= 0) {
       throw ArgumentError('Invalid timebase or pass count');
+    }
+    if (daCapoFine case final fine?) {
+      if (fine < 0 ||
+          fine >= this.measures.length - 1 ||
+          this.repeats.isNotEmpty ||
+          passes != 1) {
+        throw ArgumentError('Invalid D.C. al Fine');
+      }
     }
     var end = 0;
     for (final r in this.repeats) {
@@ -200,6 +220,35 @@ final class Score {
       }
       end = r.secondEndingEnd ?? r.end;
     }
+  }
+
+  List<String> _daCapoVerses() {
+    final fine = daCapoFine;
+    if (fine == null) return const [];
+    // A D.C. alone never multiplies visits by the number of lyric lines.
+    // Recognize a shared refrain only when the entire tail is unmetered.
+    if (measures.skip(fine + 1).any((m) => !m.freeTime)) return const [];
+    ScoreNote? first;
+    for (final (i, bar) in measures.indexed) {
+      for (final n in bar.notes) {
+        if (n.lyrics.length < 2) continue;
+        if (i <= fine) return const [];
+        if (n.lyrics.length > 16) {
+          throw UnsupportedError('Too many D.C. verses');
+        }
+        // A union of conflicting labels can invent a verse, even within
+        // one voice. Fall back to a single return when the rows disagree.
+        first ??= n;
+        if (first.lyrics.length != n.lyrics.length ||
+            !n.lyrics.keys.every(first.lyrics.containsKey)) {
+          return const [];
+        }
+      }
+    }
+    if (first == null) return const [];
+    return List.unmodifiable(
+      lyricLines[first.voice]!.where(first.lyrics.containsKey),
+    );
   }
 
   static Map<Voice, Set<String>> _indexLyrics(

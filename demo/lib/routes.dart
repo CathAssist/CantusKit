@@ -50,15 +50,23 @@ class _RoutesState extends State<Routes> with AutomaticKeepAliveClientMixin {
                   Choice(lines, fixed, (v) => setState(() => fixed = v)),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  score.repeats.isEmpty
-                      ? '原谱没有反复记号。'
-                      : [
-                          for (final r in score.repeats)
-                            '第 ${r.start + 1}–${r.end} 小节 × ${r.times}${r.firstEnding == null ? '' : '（一、二房）'}',
-                        ].join('\n'),
-                  style: dim,
-                ),
+                if (score.daCapoFine case final fine?)
+                  Text(
+                    score.daCapoVerses.isNotEmpty && fixed.isEmpty
+                        ? '自由节奏共 ${score.daCapoVerses.length} 段，每段唱完按 D.C. 从头唱到第 ${fine + 1} 小节的 Fine。'
+                        : '末尾按 D.C. 从头再唱，到第 ${fine + 1} 小节的 Fine 结束。',
+                    style: dim,
+                  )
+                else
+                  Text(
+                    score.repeats.isEmpty
+                        ? '原谱没有反复记号。'
+                        : [
+                            for (final r in score.repeats)
+                              '第 ${r.start + 1}–${r.end} 小节 × ${r.times}${r.firstEnding == null ? '' : '（一、二房）'}',
+                          ].join('\n'),
+                    style: dim,
+                  ),
               ] else ...[
                 Row(
                   children: [

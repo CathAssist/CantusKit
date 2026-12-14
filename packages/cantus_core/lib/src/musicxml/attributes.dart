@@ -55,11 +55,14 @@ Map<String, ScorePart> _parts(XmlElement root) {
   return result;
 }
 
-TimeSignature _time(XmlElement e) {
-  if (e.getElement('senza-misura') != null ||
-      e.findElements('beats').length > 1 ||
+TimeSignature? _time(XmlElement e) {
+  if (e.getElement('senza-misura') != null) {
+    if (e.childElements.length != 1) throw UnsupportedError('Mixed meter');
+    return null;
+  }
+  if (e.findElements('beats').length > 1 ||
       e.getElement('interchangeable') != null) {
-    throw UnsupportedError('Free or mixed meter');
+    throw UnsupportedError('Mixed meter');
   }
   final groups = (_text(e, 'beats') ?? '')
       .split('+')
@@ -136,6 +139,7 @@ final class _PartAttributes {
         final old = staves[staff]!;
         var key = old.key,
             time = old.time,
+            freeTime = old.freeTime,
             clef = old.clef,
             transpose = old.transpose;
         switch (tag) {
@@ -149,6 +153,10 @@ final class _PartAttributes {
             );
           case 'time':
             time = _time(a);
+            freeTime = time == null;
+            if (freeTime && (_text(a, 'senza-misura') ?? '').isNotEmpty) {
+              report('senza-misura-symbol');
+            }
           case 'clef':
             final sign = _text(a, 'sign'), line = _text(a, 'line');
             if (sign == null) throw const FormatException('Missing clef sign');
@@ -175,6 +183,7 @@ final class _PartAttributes {
         staves[staff] = StaffAttributes(
           key: key,
           time: time,
+          freeTime: freeTime,
           clef: clef,
           transpose: transpose,
         );

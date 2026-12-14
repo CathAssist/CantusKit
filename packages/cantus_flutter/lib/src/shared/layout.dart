@@ -218,6 +218,69 @@ class SystemGrid {
   }
 }
 
+typedef ScoreLabel = ({
+  String text,
+  Offset center,
+  double width,
+  TextStyle style,
+});
+
+/// One row of directions shared by all visible voices. A split bar owns
+/// its opening direction on the first piece and its jump on the last.
+(List<ScoreLabel>, double) placeDirections(
+  Score score,
+  List<BarPiece> pieces,
+  SystemGrid grid,
+  ScoreTextMetrics measure,
+  TextStyle style,
+  double top,
+) {
+  final labels = <ScoreLabel>[];
+  final left = grid.starts[pieces.first.measure]!;
+  final span = grid.right - left;
+  var bottom = top;
+  var previousRight = left;
+  void add(String text, double anchor, {bool alignRight = false}) {
+    var font = style.copyWith(fontStyle: FontStyle.italic);
+    var size = measure(text, font);
+    if (size.width > span) {
+      font = font.copyWith(fontSize: font.fontSize! * span / size.width);
+      size = measure(text, font);
+    }
+    final width = math.min(span, size.width + 1 / measure.unit);
+    final x = (alignRight ? anchor - width : anchor)
+        .clamp(left, math.max(left, grid.right - width))
+        .toDouble();
+    if (x < previousRight) top = bottom;
+    labels.add((
+      text: text,
+      center: Offset(x + width / 2, top + size.height / 2),
+      width: width,
+      style: font,
+    ));
+    previousRight = x + width + size.height * .4;
+    bottom = math.max(bottom, top + size.height * 1.25);
+  }
+
+  for (final piece in pieces) {
+    final i = piece.measure;
+    if (piece.startBar &&
+        score.measures[i].freeTime &&
+        (i == 0 || !score.measures[i - 1].freeTime)) {
+      add('Senza misura', grid.starts[i]!);
+    }
+    if (!piece.endBar || score.daCapoFine == null) continue;
+    if (i == score.daCapoFine || i == score.measures.length - 1) {
+      add(
+        i == score.daCapoFine ? 'Fine' : 'D.C.',
+        grid.starts[i + 1] ?? grid.right,
+        alignRight: true,
+      );
+    }
+  }
+  return (labels, bottom);
+}
+
 typedef LyricLane = (String, int);
 
 /// Verse rows follow source order. Chord tones at the same tick may have

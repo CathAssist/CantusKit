@@ -46,6 +46,67 @@ void main() {
     }
   });
 
+  test('free verses have no clicks, including seeks and D.C. returns', () {
+    final s = readMusicXml(
+      File('../../testdata/support/free_time.musicxml').readAsStringSync(),
+    );
+    final control = CantusController(s);
+    for (final v in s.voices) {
+      control.setMuted(v, true);
+    }
+    for (final speed in [1.0, 1.3]) {
+      final r = CantusRenderer(
+        control,
+        sampleRate: 8000,
+        speed: speed,
+        metronomeGain: 1,
+      );
+      final pcm = r.open().read(r.frameCount);
+      for (final v in control.timeline.visits) {
+        final start = r.frameAt(v.start);
+        final end = r.frameAt(v.end);
+        final samples = pcm.sublist(start * 2, end * 2);
+        if (s.measures[v.measure].freeTime) {
+          expect(_peak(samples), 0);
+          expect(_peak(r.open(startFrame: start).read(end - start)), 0);
+        } else {
+          expect(_peak(samples.take(400)), greaterThan(.1));
+        }
+      }
+    }
+  });
+
+  test('only a free-time boundary cuts short a metronome click', () {
+    const staff = (part: 'P', staff: '1');
+    final s = Score(100, 1, [
+      Measure(1, 120, []),
+      Measure(1, 120, []),
+      Measure(
+        100,
+        120,
+        [],
+        staves: const {staff: StaffAttributes(freeTime: true)},
+      ),
+    ]);
+    final r = CantusRenderer(
+      CantusController(s),
+      sampleRate: 8000,
+      metronomeGain: 1,
+    );
+    final pcm = r.open().read(500);
+    expect(_peak(pcm.take(80)), greaterThan(.1));
+    // At frame 40 the second click starts at zero, but the first one
+    // should still be sounding. Both must stop at frame 80.
+    final reference = CantusRenderer(
+      CantusController(Score(100, 1, [Measure(100, 120, [])])),
+      sampleRate: 8000,
+      metronomeGain: 1,
+    );
+    expect(pcm[80], reference.open(startFrame: 40).read(1).first);
+    expect(_peak(pcm.skip(160)), 0);
+    expect(_peak(r.open(startFrame: 80).read(400)), 0);
+  });
+
   test('gain, seeks and block boundaries preserve click phase and master', () {
     final control = CantusController(Score(1, 1, [Measure(4, 120, [])]));
     final r = CantusRenderer(control, sampleRate: 8000, metronomeGain: 1);

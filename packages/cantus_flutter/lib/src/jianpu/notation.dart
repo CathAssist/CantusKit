@@ -101,7 +101,7 @@ Iterable<(int, _Tone)> _symbols(
   NoteNotation? notation,
   int ppq,
   _Key key,
-  TimeSignature? time,
+  StaffAttributes staff,
 ) sync* {
   final pitch = key.convert(note.pitch);
   final mod = notation?.timeModification;
@@ -147,7 +147,8 @@ Iterable<(int, _Tone)> _symbols(
       lines: i == 0 ? lines : 0,
       dots: i == 0 ? dots : 0,
     );
-    yield (tick, _Tone(note, symbol, groupAt(tick, ppq, time), notation));
+    final beat = staff.freeTime ? tick : groupAt(tick, ppq, staff.time);
+    yield (tick, _Tone(note, symbol, beat, notation));
   }
 }
 

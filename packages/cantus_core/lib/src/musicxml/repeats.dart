@@ -1,11 +1,21 @@
 part of '../musicxml.dart';
 
+final _daCapoText = RegExp(
+  r'^(?:D\.?\s*C\.?|Da Capo)(?:\s+al Fine\.?)?$',
+  caseSensitive: false,
+);
+final _fineText = RegExp(r'^Fine\.?$', caseSensitive: false);
+
 /// Merge navigation repeated on multiple parts before expanding it once.
 final class _Barlines {
   bool forward = false;
   int? backward;
   int? endingStart;
   int? endingEnd;
+  Set<({String key, int tick, bool text})>? jumps;
+
+  void jump(String key, int tick, {bool text = false}) =>
+      (jumps ??= {}).add((key: key, tick: tick, text: text));
 
   /// Returns true when this part has reached a right boundary.
   bool read(XmlElement e, int cursor) {
@@ -57,6 +67,39 @@ final class _Barlines {
     }
     return cursor > 0;
   }
+}
+
+/// Sound controls are authoritative. A matching printed word can appear at
+/// the last attack rather than at its release, and on a different staff.
+int? _daCapoFine(List<_Bar> bars, List<RepeatRange> repeats) {
+  final markers = <String, int>{};
+  var hasSound = false;
+  for (final (i, bar) in bars.indexed) {
+    final jumps = bar.navigation.jumps;
+    if (jumps == null) continue;
+    for (final j in jumps) {
+      if (!j.text && j.tick != bar.length) {
+        throw UnsupportedError('Expected ${j.key} at measure end: $i');
+      }
+      if (j.tick < 0 || j.tick > bar.length!) {
+        throw FormatException('Direction outside measure $i');
+      }
+      if (!j.text) hasSound = true;
+      if (markers.putIfAbsent(j.key, () => i) != i) {
+        throw UnsupportedError('Multiple ${j.key} measures');
+      }
+    }
+  }
+  final dc = markers['dacapo'], fine = markers['fine'];
+  if (dc == null && !hasSound) return null;
+  if (dc == null ||
+      dc != bars.length - 1 ||
+      fine == null ||
+      fine >= dc ||
+      repeats.isNotEmpty) {
+    throw UnsupportedError('Expected a single final D.C. with an earlier Fine');
+  }
+  return fine;
 }
 
 List<RepeatRange> _repeats(List<_Bar> bars) {

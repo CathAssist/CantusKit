@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original test miniature. Navigation is printed and played on different parts. -->
+<score-partwise version="4.0">
+  <part-list>
+    <score-part id="P1"><part-name>Lead</part-name></score-part>
+    <score-part id="P2"><part-name>Keys</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>2</divisions><time><beats>1</beats><beat-type>4</beat-type></time></attributes>
+      <note id="answer">
+        <pitch><step>C</step><octave>4</octave></pitch><duration>2</duration><type>quarter</type>
+        <lyric number="1"><text>听</text></lyric>
+      </note>
+      <sound fine="yes"/>
+    </measure>
+    <measure number="2">
+      <attributes><time><senza-misura/></time></attributes>
+      <note id="phrase">
+        <pitch><step>E</step><octave>4</octave></pitch><duration>16</duration><type>breve</type>
+        <lyric number="2"><text>白云飘向远方</text></lyric>
+        <lyric number="1"><text>晨风吹过山谷</text></lyric>
+        <lyric number="3"><text>晚霞映在湖畔</text></lyric>
+        <lyric number="4"><text>星光落满长街</text></lyric>
+      </note>
+      <direction placement="below"><direction-type><words>，</words></direction-type></direction>
+    </measure>
+    <measure number="3">
+      <note id="first">
+        <pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><type>eighth</type>
+        <lyric number="1"><text>风</text></lyric><lyric number="2"><text>云</text></lyric>
+        <lyric number="3"><text>霞</text></lyric><lyric number="4"><text>星</text></lyric>
+      </note>
+      <note id="last"><rest/><duration>1</duration><type>eighth</type></note>
+      <direction><direction-type><words>D.C.</words></direction-type><sound dacapo="yes"/></direction>
+    </measure>
+  </part>
+  <part id="P2">
+    <measure number="1">
+      <attributes><divisions>2</divisions><time><beats>1</beats><beat-type>4</beat-type></time></attributes>
+      <note><rest/><duration>2</duration><type>quarter</type></note>
+      <direction><direction-type><words>Fine.</words></direction-type></direction>
+    </measure>
+    <measure number="2">
+      <attributes><time><senza-misura/></time></attributes>
+      <note id="pause"><rest/><duration>16</duration><type>breve</type></note>
+    </measure>
+    <measure number="3">
+      <note><rest/><duration>2</duration><type>quarter</type></note>
+      <sound dacapo="yes"/>
+    </measure>
+  </part>
+</score-partwise>

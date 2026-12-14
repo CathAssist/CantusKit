@@ -6,6 +6,7 @@ const _graceScale = .68;
 const _clefWidth = 2.85;
 const _letters = 'CDEFGAB';
 const _types = [
+  'breve',
   'whole',
   'half',
   'quarter',
@@ -16,17 +17,31 @@ const _types = [
   '128th',
   '256th',
 ];
-const _restWidths = [1.132, 1.132, 1.08, 1.0, 1.28, 1.452, 1.696, 1.94, 2.2];
+const _restWidths = [
+  .5,
+  1.132,
+  1.132,
+  1.08,
+  1.0,
+  1.28,
+  1.452,
+  1.696,
+  1.94,
+  2.2,
+];
 const _signGlyphs = [0xe264, 0xe260, 0xe261, 0xe262, 0xe263];
 const _signWidths = [1.65, .904, .672, .996, 1.0];
 int _glyph(StaffSymbol symbol) {
   final n = _types.indexOf(symbol.type);
-  return symbol.step == null ? 0xe4e3 + n : 0xe0a2 + math.min(2, n);
+  if (symbol.step == null) return 0xe4e2 + n;
+  return n == 0 ? 0xe0a0 : 0xe0a1 + math.min(3, n);
 }
 
 double _headWidth(int index, bool rest) => rest
     ? _restWidths[index]
     : index == 0
+    ? 2.4
+    : index == 1
     ? 1.688
     : 1.18;
 
@@ -34,7 +49,8 @@ class _Signature {
   _Signature(StaffAttributes a)
     : clef = a.clef ?? (sign: 'G', line: 2, octaveChange: 0),
       fifths = a.key?.fifths ?? 0,
-      meter = a.time {
+      meter = a.time,
+      freeTime = a.freeTime {
     final (ref, normalLine, code) = switch (clef.sign) {
       'G' => (32, 2, 0xe050), // G4
       'F' => (24, 4, 0xe062), // F3
@@ -54,6 +70,7 @@ class _Signature {
   final Clef clef;
   final int fifths;
   final TimeSignature? meter;
+  final bool freeTime;
   late final int bottom, line, glyph;
   int step(Pitch pitch) =>
       7 * pitch.octave + _letters.indexOf(pitch.step) - bottom;
@@ -75,6 +92,7 @@ class _Signature {
   }
 
   bool sameMeter(_Signature? other) =>
+      freeTime == (other?.freeTime ?? false) &&
       meter?.beats == other?.meter?.beats &&
       meter?.beatType == other?.meter?.beatType;
   bool matches(_Signature other) =>
@@ -126,7 +144,7 @@ class _Accidentals {
   final mod = detail?.timeModification;
   final quarters = n.length / ppq * (mod?.actual ?? 1) / (mod?.normal ?? 1);
   for (var i = 0; i < _types.length; i++) {
-    final value = 4 / (1 << i);
+    final value = 8 / (1 << i);
     for (var j = 0; j <= 4; j++) {
       if ((quarters - value * (2 - 1 / (1 << j))).abs() < 1e-8) {
         return (type: i, dots: j);
@@ -142,19 +160,21 @@ class _Head {
   final int? step, accidental;
   final int type, dots;
   double shift = 0, signOffset = 0;
-  double get y => step == null ? (type == 0 ? 1 : 2) : 4 - step! / 2;
+  double get y => step == null ? (type == 1 ? 1 : 2) : 4 - step! / 2;
   double get width =>
       _headWidth(type, step == null) * (note.length == 0 ? _graceScale : 1);
 }
 
 /// A stem and its chord tones. Beams are resolved after the line break.
 class _Chord {
-  _Chord(this.column, this.details, int ppq, TimeSignature? meter)
-    : beat = groupAt(column.tick, ppq, meter),
+  _Chord(this.column, this.details, int ppq, _Signature signature)
+    : beat = signature.freeTime
+          ? column.tick
+          : groupAt(column.tick, ppq, signature.meter),
       halfBar =
-          meter?.beats == 4 &&
-              meter?.beatType == 4 &&
-              meter?.groups.length == 4 &&
+          signature.meter?.beats == 4 &&
+              signature.meter?.beatType == 4 &&
+              signature.meter?.groups.length == 4 &&
               details?.timeModification == null
           ? column.tick ~/ (2 * ppq)
           : null;
@@ -171,9 +191,9 @@ class _Chord {
   double get low => heads.last.y;
   bool get hasStem =>
       heads.first.step != null &&
-      heads.first.type > 0 &&
+      heads.first.type > 1 &&
       details?.stem != 'none';
-  int get flags => hasStem ? math.max(0, heads.first.type - 2) : 0;
+  int get flags => hasStem ? math.max(0, heads.first.type - 3) : 0;
   bool? get forced => switch (details?.stem) {
     'up' => true,
     'down' => false,

@@ -332,6 +332,49 @@ void main() {
     },
   );
 
+  testWidgets('phone shows D.C. verses and seeks through the shared refrain', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final s = Studio(
+      Document.read(
+        'free_time.musicxml',
+        File('../testdata/support/free_time.musicxml').readAsStringSync(),
+      ),
+      (_, _) => fail('Unexpected device access'),
+    );
+    addTearDown(s.dispose);
+    s.seek(const Duration(milliseconds: 4500));
+    s.step(1);
+    expect(s.player.current.value.$1!.measure, 0);
+    s.step(1);
+    expect(s.player.current.value.$1!.verse, '2');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Workspace(s)),
+      ),
+    );
+    await tester.tap(find.byTooltip('控制面板'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('路线'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('自由节奏共 4 段'), findsOneWidget);
+    expect(find.textContaining('D.C.'), findsOneWidget);
+    expect(find.textContaining('13 小节'), findsOneWidget);
+    await tester.tap(find.text('自动选择').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('第 3 段').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('末尾按 D.C.'), findsOneWidget);
+    await tester.tap(find.text('详情'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('自由节奏').hitTestable(), findsWidgets);
+    expect(find.textContaining('白云飘向远方'), findsWidgets);
+  });
+
   testWidgets('phone metronome controls keep the playhead and volume', (
     tester,
   ) async {

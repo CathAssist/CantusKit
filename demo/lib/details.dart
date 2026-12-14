@@ -123,6 +123,7 @@ class Details extends StatelessWidget {
         '连音 ${mod.actual}:${mod.normal}',
       if (staff.clef != null) '${staff.clef!.sign} 谱号',
       if (staff.time != null) '${staff.time!.beats}/${staff.time!.beatType}',
+      if (staff.freeTime) '自由节奏',
     ];
     return Container(
       margin: const EdgeInsets.only(top: 8),

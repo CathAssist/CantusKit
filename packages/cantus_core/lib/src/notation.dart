@@ -68,13 +68,27 @@ final class TimeSignature {
 final class StaffAttributes {
   final KeySignature? key;
   final TimeSignature? time;
+
+  /// Explicit MusicXML senza-misura. Missing meter alone is not free time.
+  final bool freeTime;
   final Clef? clef;
   final Transposition? transpose;
 
-  const StaffAttributes({this.key, this.time, this.clef, this.transpose});
+  const StaffAttributes({
+    this.key,
+    this.time,
+    this.freeTime = false,
+    this.clef,
+    this.transpose,
+  }) : assert(!freeTime || time == null);
 
-  StaffAttributes withClef(Clef value) =>
-      StaffAttributes(key: key, time: time, clef: value, transpose: transpose);
+  StaffAttributes withClef(Clef value) => StaffAttributes(
+    key: key,
+    time: time,
+    freeTime: freeTime,
+    clef: value,
+    transpose: transpose,
+  );
 }
 
 /// A change inside a measure, in score order even across backup/forward.

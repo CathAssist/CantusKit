@@ -1,7 +1,6 @@
 part of 'staff.dart';
 
 typedef _Mark = ({int code, Offset origin, double scale});
-typedef _Label = ({String text, Offset center, double width, TextStyle style});
 
 /// One group of staves. The hit rectangles are in logical pixels. The
 /// stored drawing is independent of the playback cursor.
@@ -43,7 +42,7 @@ class StaffSystem extends ScoreSystem<StaffHit> {
 /// A compact display list, relative to the top staff line.
 class _Drawing {
   final marks = <_Mark>[];
-  final labels = <_Label>[];
+  final labels = <ScoreLabel>[];
   final rules = Path();
   final shapes = <Path>[];
   double y = 0;
@@ -83,7 +82,14 @@ class _SystemBuilder {
     final unit = book.unit;
     final topInset = first.startBar && first.measure != 0 ? 1.75 : .55;
     final (harmonies, start) = book.harmony.place(columns, grid, topInset);
-    var y = start;
+    var (directions, y) = placeDirections(
+      book.score,
+      group,
+      grid,
+      book.measure,
+      book.name,
+      start,
+    );
     for (final voice in book.voices) {
       final row = _Row(
         this,
@@ -94,6 +100,15 @@ class _SystemBuilder {
       rows.add(row.drawing);
     }
     final top = rows.first;
+    for (final label in directions) {
+      top.text(
+        label.text,
+        label.center.dx,
+        label.center.dy - top.y,
+        label.width,
+        label.style,
+      );
+    }
     if (first.startBar && first.measure != 0) {
       final number =
           book.score.measures[first.measure].number ?? '${first.measure + 1}';
@@ -254,7 +269,8 @@ class _Row {
       _barline(
         grid.right - .14,
         backward: score.repeats.any((r) => r.end == after),
-        finalBar: after == score.measures.length,
+        finalBar:
+            after == score.measures.length || last.measure == score.daCapoFine,
       );
     }
   }
@@ -320,7 +336,16 @@ class _Row {
         );
         system.hits.add(
           StaffHit._(
-            rect(c.x + h.shift, h.y, h.width, rest ? 2.1 : c.scale),
+            rect(
+              c.x + h.shift,
+              h.y,
+              h.width,
+              rest
+                  ? 2.1
+                  : h.type == 0
+                  ? 1.24
+                  : c.scale,
+            ),
             h.note,
             c.column.measure,
             c.column.tick,
@@ -354,7 +379,7 @@ class _Row {
       final step = h.step;
       if (step == null) {
         high = math.min(high, h.y - 1.55);
-        low = math.max(low, h.y + math.max(1.5, h.type / 2));
+        low = math.max(low, h.y + math.max(1.5, (h.type - 1) / 2));
       } else {
         high = math.min(high, h.y - .6);
         low = math.max(low, h.y + .6);

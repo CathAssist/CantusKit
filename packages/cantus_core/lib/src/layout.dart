@@ -32,9 +32,11 @@ Map<int, double> _columns(
   }
   if (meters.length > 1) meters.remove(null);
   if (meters.isEmpty) meters.add(null);
-  for (final meter in meters) {
-    for (final beat in beatGrid(meter, ppq, bar.length)) {
-      ticks.add(beat.tick);
+  if (!bar.freeTime) {
+    for (final meter in meters) {
+      for (final beat in beatGrid(meter, ppq, bar.length)) {
+        ticks.add(beat.tick);
+      }
     }
   }
   final sorted = ticks.toList()..sort();

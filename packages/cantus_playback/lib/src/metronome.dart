@@ -5,14 +5,32 @@ part of 'renderer.dart';
 final class _Metronome {
   _Metronome(CantusRenderer renderer)
     : _strong = _click(renderer.sampleRate, 1600, .54),
-      _weak = _click(renderer.sampleRate, 1100, .36),
-      _beats = [
-        for (final beat in renderer.controller.timeline.beats)
-          (frame: renderer.frameAt(beat.start), downbeat: beat.downbeat),
-      ];
+      _weak = _click(renderer.sampleRate, 1100, .36) {
+    final control = renderer.controller;
+    // The next free-time boundary follows the performed route, even on
+    // a jump. A click can cross several very short metered bars first.
+    final pauses = control.timeline.visits
+        .where((v) => control.score.measures[v.measure].freeTime)
+        .iterator;
+    var hasPause = pauses.moveNext();
+    for (final beat in control.timeline.beats) {
+      while (hasPause && pauses.current.start <= beat.start) {
+        hasPause = pauses.moveNext();
+      }
+      final frame = renderer.frameAt(beat.start);
+      final stop = hasPause
+          ? renderer.frameAt(pauses.current.start)
+          : renderer.frameCount;
+      _beats.add((
+        frame: frame,
+        end: math.min(frame + _strong.length, stop),
+        downbeat: beat.downbeat,
+      ));
+    }
+  }
 
   final Float32List _strong, _weak;
-  final List<({int frame, bool downbeat})> _beats;
+  final _beats = <({int frame, int end, bool downbeat})>[];
 
   static Float32List _click(int rate, double hz, double level) {
     final samples = Float32List((rate * .035).round());
@@ -32,7 +50,7 @@ final class _Metronome {
     var lo = 0, hi = _beats.length;
     while (lo < hi) {
       final mid = (lo + hi) ~/ 2;
-      if (_beats[mid].frame + _strong.length <= start) {
+      if (_beats[mid].end <= start) {
         lo = mid + 1;
       } else {
         hi = mid;
@@ -43,7 +61,7 @@ final class _Metronome {
       if (beat.frame >= end) break;
       final click = beat.downbeat ? _strong : _weak;
       final from = math.max(start, beat.frame);
-      final to = math.min(end, beat.frame + click.length);
+      final to = math.min(end, beat.end);
       for (var frame = from; frame < to; frame++) {
         final value = gain * click[frame - beat.frame];
         final left = (frame - start) * 2;

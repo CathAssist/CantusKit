@@ -265,7 +265,7 @@ StaffView(
   view reveals the current measure even when automatic scrolling is off.
 - The renderer uses written pitches, G, F and C clefs (G on line 2 by
   default), traditional keys up to seven sharps or flats, numeric meters,
-  ledger lines, rests, whole through 256th notes, up to four dots, repeat
+  ledger lines, rests, breve through 256th notes, up to four dots, repeat
   bars, ties, slurs and explicit lyric extensions. It respects explicit
   stems and beams and infers missing groups from meter. Signature changes
   at bar boundaries start a new system. An inline clef applies from its
@@ -448,7 +448,8 @@ void inspect(String musicXml) {
 - `score.columns(index, width, voices: control.visibleVoices)` returns shared
   horizontal anchors at onsets, chord symbols, beat groups and the bar end.
   Pass `includeHarmonies: false` to skip chord-only anchors. It uses quarter
-  boundaries when no meter is known. Insufficient width raises `ArgumentError`.
+  boundaries when no meter is known. Explicit free time omits beat anchors.
+  Insufficient width raises `ArgumentError`.
 - `Timeline.visits` records each performed measure, including silent gaps.
   `visitAt` and `activeAt` use half-open intervals. Active notes include rests.
   During a melisma the note ID changes while `lyricSourceId` and
@@ -461,7 +462,10 @@ void inspect(String musicXml) {
   A short opening measure marked `implicit="yes"` or numbered `0` aligns
   to the end of its nominal bar on every visit. A partial beat before the
   first pulse is silent. Limits are 4,096 groups per bar and one million
-  pulses per performance. For manually constructed scores choose enough
+  pulses per performance. When any staff has `StaffAttributes.freeTime`,
+  `Measure.freeTime` silences the shared metronome for that measure. Pulses
+  resume on the next metered visit, including a return to the opening.
+  For manually constructed scores choose enough
   ticks per quarter to represent the meter's denominator exactly. Otherwise
   beat enumeration and column layout throw `ArgumentError`. MusicXML imports
   select a suitable resolution automatically.
@@ -499,6 +503,18 @@ or the line numbered for the current pass. Use `Timeline(score, verse: '2')`
 to fix one line while retaining the repeats. A supplied `PerformancePlan`
 replaces written repeats. `PerformancePlan.verses(score, ['2', '1'])` takes two
 linear trips through all written measures.
+
+For D.C. al Fine, `Score.daCapoFine` is the zero-based index of the last
+measure to sing on return. The default route sings the whole score once,
+returns to the beginning and stops at Fine. One additional convention
+supports responsorial singing. When the opening through Fine has no
+multi-line lyrics and every following measure is explicitly in free time,
+matching multi-line verse labels in the free section supply
+`Score.daCapoVerses` in printed order (up to 16). The route sings the opening,
+then each verse followed by the opening through Fine. For example, Fine in
+bar 3 and four verses in bars 4–5 give 23 visits to five written bars.
+A fixed `verse` selects one recitation between two refrains. An explicit
+`PerformancePlan` takes precedence over this convention and the jump.
 
 For finer control, sections use zero-based indices with an exclusive end.
 This example plays a one-measure intro, three verses of measures 2–5, the
@@ -540,6 +556,12 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
 - Title, creators, part names, instruments, MIDI settings, traditional keys,
   single-denominator meters (including `3+2/8`), clefs and transposition.
   Meter groups default to threes for compound meters and ones otherwise.
+- `<time><senza-misura/></time>` clears the previous meter and stays in
+  effect until the next time signature. Playback uses the written durations
+  and tempo. A whole phrase on one note highlights as a single lyric.
+  Both views show `Senza misura` at the change, preserve explicit beams and
+  skip automatic beat grouping. Custom free-time symbols produce a
+  `senza-misura-symbol` diagnostic.
 - Pitched [grace notes](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/grace/)
   have `NoteNotation.grace`, their own IDs and zero written length. Both
   views place smaller targets before the principal column. The staff view
@@ -577,11 +599,17 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
 - Whole and non-nested section repeats up to 16 passes, including paired
   first and second endings. The limits are 1,000,000 ticks per quarter,
   100,000 performed measures and 1,000,000 events.
+- One final D.C. paired with a preceding Fine. Use `<sound dacapo="yes"/>`
+  and `<sound fine="yes"/>` at measure ends, directly or inside directions.
+  Standalone words such as `D.C.`, `Da Capo al Fine` and `Fine.` can mark
+  the corresponding bars. Matching directions on different parts coalesce.
+  Both views print one mark per boundary, even on split measures.
 
 Inspect `score.diagnostics` for recognized omissions such as ornaments,
 articulations or instrument changes. Invalid semantic data raises
 `FormatException`. Unsupported timing and navigation such as grace `make-time`, cue notes,
-nested repeats, complex endings, D.C./D.S., cross-division backups, and
+nested repeats, complex endings, multiple jumps, D.C. combined with repeat
+barlines, D.S. or Coda jumps, cross-division backups, and
 mid-measure key, meter or transposition changes raise `UnsupportedError`. This
 subset does not validate the entire schema. Other markings can be ignored.
 Compressed MXL, complete engraving and MIDI export are outside this phase.

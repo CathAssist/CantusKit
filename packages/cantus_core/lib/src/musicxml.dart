@@ -298,6 +298,7 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
     voiceOrder: notes.voices,
     notation: notes.notation,
     repeats: repeats,
+    daCapoFine: _daCapoFine(bars, repeats),
     diagnostics: diagnostics,
   );
 }

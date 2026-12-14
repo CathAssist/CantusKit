@@ -41,6 +41,7 @@ typedef MeasureStep = ({int measure, int pass, String? verse});
 Iterable<MeasureStep> performanceSteps(
   Score score,
   PerformancePlan? plan,
+  String? verse,
 ) sync* {
   final size = score.measures.length;
   if (plan != null) {
@@ -48,16 +49,34 @@ Iterable<MeasureStep> performanceSteps(
     for (final s in plan.sections) {
       if (s.end > size) throw RangeError.range(s.end, 1, size, 'section.end');
       for (int i = s.start; i < s.end; i++) {
-        yield (measure: i, pass: ++visits[i], verse: s.verse);
+        yield (measure: i, pass: ++visits[i], verse: s.verse ?? verse);
       }
     }
     return;
   }
   if (size == 0) return;
+  if (score.daCapoFine case final fine?) {
+    final lines = score.daCapoVerses;
+    final count = verse != null || lines.isEmpty ? 1 : lines.length;
+    // One complete traversal, then return to the opening through Fine.
+    // For multiple recitations the intermediate returns introduce the
+    // next line. Each measure keeps its actual visit count for time-only.
+    for (var pass = 1; pass <= count + 1; pass++) {
+      for (var i = 0; i <= fine; i++) {
+        yield (measure: i, pass: pass, verse: lines.isEmpty ? verse : null);
+      }
+      if (pass > count) break;
+      final line = verse ?? (lines.isEmpty ? null : lines[pass - 1]);
+      for (var i = fine + 1; i < size; i++) {
+        yield (measure: i, pass: pass, verse: line);
+      }
+    }
+    return;
+  }
   if (score.repeats.isEmpty) {
     for (int pass = 1; pass <= score.passes; pass++) {
       for (int i = 0; i < size; i++) {
-        yield (measure: i, pass: pass, verse: null);
+        yield (measure: i, pass: pass, verse: verse);
       }
     }
     return;
@@ -65,20 +84,20 @@ Iterable<MeasureStep> performanceSteps(
   int i = 0;
   for (final repeat in score.repeats) {
     while (i < repeat.start) {
-      yield (measure: i++, pass: 1, verse: null);
+      yield (measure: i++, pass: 1, verse: verse);
     }
     for (int pass = 1; pass <= repeat.times; pass++) {
       final end = pass == 2 ? repeat.firstEnding ?? repeat.end : repeat.end;
       for (int j = repeat.start; j < end; j++) {
-        yield (measure: j, pass: pass, verse: null);
+        yield (measure: j, pass: pass, verse: verse);
       }
     }
     i = repeat.end;
     while (i < (repeat.secondEndingEnd ?? repeat.end)) {
-      yield (measure: i++, pass: 2, verse: null);
+      yield (measure: i++, pass: 2, verse: verse);
     }
   }
   while (i < size) {
-    yield (measure: i++, pass: 1, verse: null);
+    yield (measure: i++, pass: 1, verse: verse);
   }
 }

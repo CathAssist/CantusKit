@@ -46,7 +46,9 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - `Score.parts` 保存名称和乐器，MIDI 通道、音色等保留 MusicXML 原有编号。`Score.voices` 与 `Score.lyricLines` 枚举声部和歌词行。`Score.notation` 按音符 ID 查找记谱信息。`Measure.staffFor` 查询继承后的谱表属性，`Measure.soundingMidi` 从书写音高及移调计算实际音高。
 - 倚音使用 `NoteNotation.grace`，保留独立 ID 和书面起点，`ScoreNote.length` 为 0，不推进游标。两种谱式在同一刻度的主音前排小音符，优先与主音同行。播放按同声部同小节相邻音符的实际时长借时，优先遵循 `steal-time-previous` 和 `steal-time-following`。缺省从后音借，末尾无后音时从前音借，每个起音最多 60 毫秒，整组最多占借时音符的四分之一。倚音和弦同时起音。无词的前倚音沿用主音歌词及其来源。点按歌词从该轮首次高亮该字的前倚音开始，点按音符仍定位自身起音。无法安全借时或指定 `make-time` 时明确报错。超出支持范围的倚音时值按八分音符显示并记录 `grace-type`。
 - 按小节起始的调号、拍号、谱号和移调更新谱表。`Measure.staffFor` 保持小节起始语义，`Measure.clefChanges` 按 tick 保存后续谱号，`staffAt(voice, tick)` 查询指定位置。按谱面时间继承到下一小节。支持整数 divisions 及顺序变化、单一分母的组合拍子、简单节拍器标记、含小节内偏移的 sound 速度。偏移不跨小节。发声时间按速度分段积分，保留跨变速点的长音。
-- 支持整曲、非嵌套分段反复和成对的一房、二房。谱内每段最多 16 轮，时间轴最多 10 万次小节访问、100 万个事件。提示音符、嵌套反复、复杂结尾、D.C./D.S. 跳转以及暂不支持的小节内谱表变更须明确报错。可忽略的已知标记记录到 `Score.diagnostics`，带 part 和小节索引。完整边界见 README。
+- 支持整曲、非嵌套分段反复和成对的一房、二房。谱内每段最多 16 轮，时间轴最多 10 万次小节访问、100 万个事件。提示音符、嵌套反复、复杂结尾、多重跳转、D.C. 混用反复线、D.S. 或 Coda 跳转以及暂不支持的小节内谱表变更须明确报错。可忽略的已知标记记录到 `Score.diagnostics`，带 part 和小节索引。完整边界见 README。
+- 单个末尾 D.C. 配合前面的 Fine。解析小节末的 `sound dacapo="yes"`、`fine="yes"` 及独立的 D.C.、Fine 文字，合并跨声部标记。`Score.daCapoFine` 是 Fine 所在小节的零基索引。简谱与五线谱都在原小节末显示跳转记号，拆行时只标一次。
+- `<time><senza-misura/></time>` 清除旧拍号，`StaffAttributes.freeTime` 继承到下一处拍号。两种谱式在进入自由节奏时标出 Senza misura，不推断拍组，保留显式符杠。五线谱支持倍全音符与倍全休止符。
 
 ## Flutter 乐谱视图
 
@@ -69,7 +71,8 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - `PerformanceSection(start, end, verse: ...)` 使用从零开始、左闭右开的小节索引。`PerformancePlan.verses` 按所选歌词行顺序逐次走完书面小节。显式路线按同一书面小节的实际访问次数计算轮次。章节指定的行号优先于全局固定行。
 - `Timeline.visitAt` 覆盖没有音符的空档，`activeAt` 包含休止符。高亮歌词要同时使用 `lyricSourceId` 和 `lyricLineOf`。`CantusController.at` 提供可见事件、混音选中的有音高事件、跟唱歌词三组结果。允许多个声部独奏，静音优先，音量范围为 0 至 1。切换这些状态不重建时间轴。
 - 一个源音符可有多个 Occurrence，每次演唱有独立轮次、时间区间和歌词。默认遵循谱内反复，上层显式传入的演唱路线替代自动反复。限制路线展开规模，拒绝无法正确展开的结构。
-- lyric number 是行标识。默认以轮次选择行，单行复用，也可指定固定行。time-only 限定实际轮次。选唱第 1、3、5 段和每次都唱相同副歌时，歌词行与实际轮次分别计算。后续为自由吟唱提供手动推进。
+- lyric number 是行标识。默认以轮次选择行，单行复用，也可指定固定行。time-only 限定实际轮次。选唱第 1、3、5 段和每次都唱相同副歌时，歌词行与实际轮次分别计算。自由吟唱保留原谱时值和速度，长音下的整句歌词同时高亮。
+- D.C. al Fine 默认完整演唱后回头一次，到 Fine 结束。若开头到 Fine 没有多行歌词，其后全为自由节奏且多行歌词的行号集合一致，按 `Score.daCapoVerses` 的排版顺序唱各段，开头和每段后唱一次答句。最多 16 段。固定行只选一段并保留前后答句，显式 `PerformancePlan` 仍覆盖谱内路线。三包及演示共用原创样谱 `testdata/support/free_time.musicxml` 验证。
 - 固定选段时按声部判断共用尾句。用最后一个多行歌词音符确定可复用尾句的段落，按 `Score.lyricLines` 的实际排版顺序识别首行。其他行的歌词和延唱结束后，才复用剩余的首行歌词。保留实际歌词行、源音符 ID 和 `time-only` 约束，主歌中间缺字不套用此规则。严格按指定行选词时给 `Timeline` 或 `CantusController` 传 `reuseSharedEndings: false`。
 - 同一音符的歌词行号重复时，保留首行编号，按出现顺序给重复行分配该音符未使用的正整数，并记录 `duplicate-lyric-number`。不要根据歌词文本去重。
 - `Timeline.events` 保留每个书面音符。`Timeline.soundingNotes` 仅合并同声部、同发声音高、时间相接且当前轮次 `tie` 配对的音符。未配对的结束标记仍需起音。没有新歌词的延音续音沿用原歌词。
@@ -79,7 +82,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 ## 本地伴奏与同步
 
 - `CantusRenderer` 以同一 `CantusController.timeline.soundingNotes` 编排起音和松键，按绝对位置换算采样帧。反查谱面时间时保留小节及书面音符的起止位置，避免帧取整导致换字时仍高亮前一个字。声部按 part、staff、voice 区分。转调使用实际发声音高加半音偏移，变速只改变时值。调整倍速或移调须保留当前谱面位置。
-- `Timeline.beats` 按实际小节访问和分段速度惰性生成拍点。每小节取首个有拍号的谱表，按 `TimeSignature.groups` 分组，缺拍号时按四分音符。标为 `implicit="yes"` 或编号为 0 的不足拍首小节按弱起靠后对齐。每小节最多 4096 拍，全程最多 100 万拍。手动构造的乐谱要能用整数刻度表示拍号分母对应的时值，避免拍点和排版列因取整漂移。
+- `Timeline.beats` 按实际小节访问和分段速度惰性生成拍点。每小节取首个有拍号的谱表，按 `TimeSignature.groups` 分组，缺拍号时按四分音符。任一谱表显式自由节奏时，`Measure.freeTime` 为真，整小节不生成拍点，节拍器静音，回到有拍号的乐段自动恢复。标为 `implicit="yes"` 或编号为 0 的不足拍首小节按弱起靠后对齐。每小节最多 4096 拍，全程最多 100 万拍。手动构造的乐谱要能用整数刻度表示拍号分母对应的时值，避免拍点和排版列因取整漂移。
 - 随谱节拍器由 `CantusRenderer.metronomeGain` 或 `CantusPlayer.configure(metronomeGain: ...)` 控制，范围 0 至 1，默认 0 关闭。按绝对帧混入干声，首拍加重，受总音量控制，独立于声部、移调和混响。只改节拍音量时不重启设备。演示用一条独立等长预览轨，不把节拍声混入各声部或导出的 WAV。
 - `InstrumentBank` 使用 MusicXML 的一基编号，由播放库的 `BuiltInTone.values` 提供钢琴 1、柔音钢琴 3、电钢琴 5、八音盒 11、管风琴 20、尼龙吉他 25、竖琴 47、弦乐 49、合唱 53、长笛 74 和暖音垫 90。未注册的编号默认回退到钢琴。演示层只负责本地化名称和切换。用 `CantusRenderer.withSettings(programs: ...)` 或 `CantusPlayer.configure(programs: ...)` 替换声部音色映射，省略时保持原选择，传空映射恢复原谱。可注入 `PlaybackInstrument` 或加载本地归一化单声道 PCM 构造 `SampleInstrument`。音色要能从任意采样位置继续演奏，避免拖动到延音中间重新起音。按谱中写出的声部合成，不自动编配和声。
 - `CantusPlayer` 和 `renderWave` 通过相同的 `PcmReader` 读取交错双声道 PCM。设备回调只搬运采样，缓冲不足时补静音并计数，补入的帧不推进谱面。定时器只补充缓冲和发布位置。用 `player.positions` 更新两种谱式共用的 `ValueNotifier<Duration>`。释放页面时取消订阅并调用 `player.dispose()`。

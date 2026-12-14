@@ -12,7 +12,11 @@ import 'system.dart';
 final _patterns = Expando<List<int>>();
 
 List<int>? measurePatterns(Score score) {
-  if (score.measures.length < 8 || score.repeats.isNotEmpty) return null;
+  if (score.measures.length < 8 ||
+      score.repeats.isNotEmpty ||
+      score.daCapoFine != null) {
+    return null;
+  }
   final pattern = _patterns[score] ??= _match(score);
   return pattern.isEmpty ? null : pattern;
 }
@@ -25,7 +29,9 @@ List<int> _match(Score score) {
   var previous = -1;
   for (var i = 0; i < bars.length; i++) {
     final bar = bars[i];
-    if (bar.hasGraceNotes || bar.clefChanges.isNotEmpty) return const [];
+    if (bar.hasGraceNotes || bar.clefChanges.isNotEmpty || bar.freeTime) {
+      return const [];
+    }
     var hash = Object.hash(
       bar.length,
       bar.notes.length,

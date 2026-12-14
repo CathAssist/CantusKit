@@ -143,6 +143,11 @@ class _Book {
     double prefix = 0;
     for (final v in voices) {
       keys[v] = _Key(bar.staffFor(v).key?.fifths ?? 0, fonts.style.octaveShift);
+      if (index > 0 &&
+          bar.staffFor(v).freeTime &&
+          bar.staffFor(v).key == score.measures[index - 1].staffFor(v).key) {
+        continue;
+      }
       final signature = _signature(bar, v);
       if (index == 0
           ? signature != _signature(bar, voices.first)
@@ -178,7 +183,7 @@ class _Book {
         notation,
         ppq,
         keys[note.voice]!,
-        bar.staffFor(note.voice).time,
+        bar.staffFor(note.voice),
       )) {
         final col = notation?.grace != null
             ? grace.add(index, note, notation!)
@@ -194,7 +199,15 @@ class _Book {
       final until = i + 1 < cols.length ? cols[i + 1].tick : bar.length;
       col.weight = col.isGrace ? 0 : math.min(1.5, (until - col.tick) / ppq);
       final factor = col.isGrace ? _graceScale : 1.0;
-      double left = em * .35 * factor, right = left;
+      // Keep a recitation compact without losing its written duration. Only
+      // continuation dashes can give up space, never a fresh note or lyric.
+      final held =
+          bar.freeTime &&
+          col.tones.isNotEmpty &&
+          col.tones.values.every(
+            (stack) => stack.every((t) => t.symbol.digit == '–'),
+          );
+      double left = em * (held ? .26 : .35) * factor, right = left;
       for (final stack in col.tones.values) {
         for (final t in stack) {
           final s = t.symbol;
@@ -220,7 +233,7 @@ class _Book {
           ),
         );
       }
-      final margin = em * (.045 + .102 * col.weight);
+      final margin = em * (.045 + (bar.freeTime ? 0 : .102 * col.weight));
       col.left = left + margin;
       col.right = right + margin;
     }
@@ -237,7 +250,17 @@ class _Book {
     // onset. A wrap inside a measure must never introduce a fake barline.
     final meters = {for (final v in voices) bar.staffFor(v).time};
     if (meters.length > 1) meters.remove(null);
-    bool isBeat(int tick) => meters.every((m) => groupAt(tick, ppq, m) == tick);
+    // In free time prefer to wrap after a sustained tone, keeping the
+    // shorter notes and final rest of the phrase together.
+    final releases = {
+      if (bar.freeTime)
+        for (final n in bar.notes)
+          if (_selected.contains(n.voice) && n.length >= 2 * ppq)
+            n.start + n.length,
+    };
+    bool isBeat(int tick) => bar.freeTime
+        ? releases.contains(tick)
+        : meters.every((m) => groupAt(tick, ppq, m) == tick);
 
     return splitBar(
       cols,
@@ -256,7 +279,15 @@ class _Book {
       patterns: patterns,
       measure: _bar,
       links: spans,
-      breaks: (pieces) => systemBreaks(pieces, space),
+      breaks: (pieces) => systemBreaks(
+        pieces,
+        space,
+        newLine: (p) =>
+            p.startBar &&
+            p.measure > 0 &&
+            score.measures[p.measure].freeTime !=
+                score.measures[p.measure - 1].freeTime,
+      ),
       place: (group, active) => _SystemBuilder(this, group).place(
         <_Span>{
           // A tie and a lyric extension may share a single numbered arc.

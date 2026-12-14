@@ -27,7 +27,8 @@ GitHub Pages 随 `main` 分支自动更新。要复现首个版本，请检出 [
 
 Run the [Flutter demo](demo/) on Windows, macOS, Linux or the web with
 Flutter 3.47+ and Dart 3.13+. See the [platform setup](demo/README.md#运行).
-The demo uses CantusKit for synthesis and `just_audio` for browser playback.
+CantusKit synthesizes the audio locally. On the web, score highlighting follows
+the first audio element’s media time. Desktop builds use `just_audio`.
 
 ```sh
 cd demo

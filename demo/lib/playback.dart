@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:just_audio/just_audio.dart';
 
+import 'native_track.dart' if (dart.library.js_interop) 'web_track.dart';
+import 'preview_track.dart';
 import 'score.dart';
 import 'synth.dart';
 
@@ -18,7 +19,7 @@ class Playback extends ChangeNotifier {
     this.route,
     this.sound,
     this.makeUrl, {
-    this.createTrack = AudioPlayer.new,
+    this.createTrack = LocalTrack.new,
   }) {
     position.addListener(_selection);
     _selection();
@@ -28,7 +29,7 @@ class Playback extends ChangeNotifier {
   final RouteSpec route;
   final Sound sound;
   final MakeUrl makeUrl;
-  final AudioPlayer Function() createTrack;
+  final PreviewTrack Function() createTrack;
   final position = ValueNotifier(Duration.zero);
   // The notation watches position directly. The inspector needs an update
   // only on a change of measure or active notes, including rests and gaps.
@@ -47,7 +48,7 @@ class Playback extends ChangeNotifier {
   }
 
   // The null key is the practice click. It never joins the score's voices.
-  final _tracks = <Voice?, AudioPlayer>{};
+  final _tracks = <Voice?, PreviewTrack>{};
   final _urls = <Future<LocalUrl>>[];
   final _subscriptions = <StreamSubscription>[];
   Timeline get timeline => control.timeline;
@@ -58,6 +59,7 @@ class Playback extends ChangeNotifier {
   bool ready = false;
   bool playing = false;
   bool waiting = false;
+  bool playBlocked = false;
   String? error;
   String? metronomeError;
   int _seekId = 0;
@@ -90,11 +92,9 @@ class Playback extends ChangeNotifier {
         final url = await pending;
         if (_disposed || error != null) return;
         final track = _tracks[voice] = createTrack();
-        await track.setAudioSource(AudioSource.uri(url.uri));
+        await track.load(url.uri);
         if (_disposed || error != null) return;
-        _subscriptions.add(
-          track.errorStream.listen((e) => _trackFailed(voice, e)),
-        );
+        _subscriptions.add(track.errors.listen((e) => _trackFailed(voice, e)));
       }
 
       for (final v in voices) {
@@ -120,19 +120,14 @@ class Playback extends ChangeNotifier {
       if (_disposed || error != null) return;
       final clock = _tracks.values.first;
       _subscriptions.add(
-        clock
-            .createPositionStream(
-              minPeriod: const Duration(milliseconds: 25),
-              maxPeriod: const Duration(milliseconds: 25),
-            )
-            .listen((at) {
-              if (!playing || _disposed) return;
-              position.value = at > duration ? duration : at;
-            }),
+        clock.positions.listen((at) {
+          if (!playing || _disposed) return;
+          position.value = at > duration ? duration : at;
+        }),
       );
       _subscriptions.add(
-        clock.processingStateStream.listen((state) {
-          if (!_disposed && playing && state == ProcessingState.completed) {
+        clock.ended.listen((_) {
+          if (!_disposed && playing) {
             pause();
             position.value = duration;
           }
@@ -168,7 +163,7 @@ class Playback extends ChangeNotifier {
   }
 
   Future<void> _forTracks(
-    Future<void> Function(Voice?, AudioPlayer) action,
+    Future<void> Function(Voice?, PreviewTrack) action,
   ) async {
     await Future.wait([
       for (final entry in _tracks.entries)
@@ -226,6 +221,7 @@ class Playback extends ChangeNotifier {
       pause();
       return;
     }
+    playBlocked = false;
     waiting = true;
     notifyListeners();
     if (ready) await _start();
@@ -238,8 +234,20 @@ class Playback extends ChangeNotifier {
     if (_disposed || !ready || !waiting || id != _startId) return;
     waiting = false;
     playing = true;
-    // play() completes at pause/end. Start all tracks in the same turn.
-    unawaited(_forTracks((_, track) => track.play()));
+    // Desktop play() may complete only at pause/end. Start all tracks together.
+    unawaited(
+      _forTracks((voice, track) async {
+        try {
+          await track.play();
+        } on PlaybackBlocked {
+          if (_disposed || !playing || id != _startId) return;
+          // A denial specific to the optional click must not stop the voices.
+          if (voice == null) rethrow;
+          playBlocked = true;
+          pause();
+        }
+      }),
+    );
     notifyListeners();
   }
 

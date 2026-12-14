@@ -2,14 +2,14 @@ import 'dart:typed_data';
 
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_demo/playback.dart';
+import 'package:cantus_demo/preview_track.dart';
 import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/synth.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:just_audio/just_audio.dart';
 
 import 'fixtures.dart';
 
-class _Track extends Fake implements AudioPlayer {
+class _Track implements PreviewTrack {
   _Track({this.failLoad = false});
   final bool failLoad;
 
@@ -17,28 +17,19 @@ class _Track extends Fake implements AudioPlayer {
   bool playing = false;
   bool closed = false;
   bool failSeek = false;
+  bool blocked = false;
   double gain = 1, rate = 1;
   Duration? at;
 
   @override
-  Stream<PlayerException> get errorStream => const Stream.empty();
+  Stream<Object> get errors => const Stream.empty();
   @override
-  Stream<ProcessingState> get processingStateStream => const Stream.empty();
+  Stream<void> get ended => const Stream.empty();
   @override
-  Stream<Duration> createPositionStream({
-    int? steps,
-    Duration? minPeriod,
-    Duration? maxPeriod,
-  }) => const Stream.empty();
+  Stream<Duration> get positions => const Stream.empty();
   @override
-  Future<Duration?> setAudioSource(
-    AudioSource source, {
-    bool? preload,
-    int? initialIndex,
-    Duration? initialPosition,
-  }) async {
+  Future<void> load(Uri uri) async {
     if (failLoad) throw StateError('Unavailable track');
-    return null;
   }
 
   @override
@@ -46,13 +37,17 @@ class _Track extends Fake implements AudioPlayer {
   @override
   Future<void> setSpeed(double speed) async => rate = speed;
   @override
-  Future<void> seek(Duration? position, {int? index}) async {
+  Future<void> seek(Duration position) async {
     if (failSeek) throw StateError('Seek failed');
     at = position;
   }
 
   @override
-  Future<void> play() async => playing = true;
+  Future<void> play() async {
+    if (blocked) throw const PlaybackBlocked();
+    playing = true;
+  }
+
   @override
   Future<void> pause() async => playing = false;
   @override
@@ -78,6 +73,43 @@ void main() {
     addTearDown(p.dispose);
     return p;
   }
+
+  test(
+    'blocked playback pauses all tracks and allows a manual retry',
+    () async {
+      final voice = _Track()..blocked = true;
+      final click = _Track();
+      final p = singleVoice(voice, click);
+      await p.prepare();
+      const target = Duration(milliseconds: 125);
+      await p.seek(target);
+      await p.toggle();
+      await Future<void>.delayed(Duration.zero);
+      expect(p.playBlocked, isTrue);
+      expect(p.playing, isFalse);
+      expect(click.playing, isFalse);
+      expect(p.ready, isTrue);
+      expect(p.error, isNull);
+      voice.blocked = false;
+      await p.toggle();
+      expect(p.playBlocked, isFalse);
+      expect(voice.playing && click.playing, isTrue);
+      expect(voice.at, target);
+      expect(click.at, target);
+    },
+  );
+
+  test('a blocked click alone does not interrupt the score', () async {
+    final voice = _Track(), click = _Track()..blocked = true;
+    final p = singleVoice(voice, click);
+    await p.prepare();
+    await p.toggle();
+    await Future<void>.delayed(Duration.zero);
+    expect(p.playing && voice.playing, isTrue);
+    expect(p.playBlocked, isFalse);
+    expect(p.metronomeError, isNotNull);
+    expect(click.closed, isTrue);
+  });
 
   test('a failed click track leaves voice playback available', () async {
     final voice = _Track(), click = _Track(failLoad: true);

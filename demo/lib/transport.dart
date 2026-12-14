@@ -178,6 +178,8 @@ class Transport extends StatelessWidget {
           children: [
             if (!p.ready && p.error == null)
               Text(p.waiting ? '正在准备音轨，完成后播放…' : '正在准备音轨…', style: dim),
+            if (p.playBlocked && p.error == null)
+              const Text('浏览器阻止了自动播放，请再次点击播放。', style: dim),
             if (p.error != null)
               Text(
                 p.error!,

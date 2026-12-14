@@ -19,7 +19,7 @@ class Sound {
       programs: programs,
       ambience: ambience,
       transpose: transpose,
-      // just_audio applies rate and gain live to the preview. Its separate
+      // The preview player applies rate and gain live to the preview. Its separate
       // practice click stays out of both voice tracks and WAV exports.
       speed: export ? speed : 1,
       masterGain: export ? volume : 1,

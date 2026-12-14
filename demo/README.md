@@ -90,8 +90,8 @@ Apple 拒绝时查看该目录的 `app.log.json` 或 `dmg.log.json`，修复后�
 - [工作台](lib/workspace.dart)用同一份 Score、当前控制器的 Timeline 和位置通知驱动 JianpuView 与 StaffView。切换谱式、可见声部或歌词排法不会重启播放器。
 - [打印与 PDF](lib/score_pdf.dart)共用 A4 纵向排版，按整组谱行分页，保留当前谱式、可见声部、歌词排法、和弦开关及简谱八度。纸面字号独立于屏幕缩放，单声部字号较大。按书面顺序输出，不展开演唱路线，不含播放高亮或控制栏。谱面以 300 dpi 灰度图保存，歌词不可搜索或复制。
 - [合成](lib/synth.dart)从 `package:cantus_playback/cantus_synthesis.dart` 使用 CantusRenderer 和 renderWave。音色菜单从播放库的 `BuiltInTone.values` 读取。预览和导出共用默认音色库，支持钢琴、柔音钢琴、电钢琴、八音盒、管风琴、尼龙吉他、竖琴、弦乐、合唱、长笛和暖音垫。未注册的编号回退到钢琴。和弦标记只用于显示。
-- [播放](lib/playback.dart)为同一条演唱路线逐声部生成等长的 22.05 kHz 立体声 WAV，另用播放库合成一条等长节拍轨，统一交给 just_audio。节拍轨关闭时保持静音并跟随播放，开启时无需重新合成。节拍轨加载或播放失败时，面板会提示节拍器不可用，其他声部继续播放。Windows 和 Linux 使用 just_audio_media_kit。桌面端在播放器释放后删除临时 WAV，浏览器端释放 Blob URL。
-- 以第一轨播放器的位置更新高亮，静音时该轨仍运行。各轨同时发起播放和定位，独立播放器不保证采样级同步。修改音色、混响或移调时会短暂重新合成并从原位置继续。导出时以 44.1 kHz 重新渲染混音，音色与实时倍速处理可能略有差异。
+- [播放](lib/playback.dart)为同一条演唱路线逐声部生成等长的 22.05 kHz 立体声 WAV，另用播放库合成一条等长节拍轨，桌面端使用 just_audio，网页版使用浏览器原生音频元素。节拍轨关闭时保持静音并跟随播放，开启时无需重新合成。节拍轨加载或播放失败时，面板会提示节拍器不可用，其他声部继续播放。Windows 和 Linux 使用 just_audio_media_kit。桌面端在播放器释放后删除临时 WAV，浏览器端释放 Blob URL。
+- 以第一轨播放器的位置更新高亮，静音时该轨仍运行。网页版直接读取音频元素的 `currentTime`，音轨在启动或缓冲时停滞，高亮也随之停留。浏览器报告的媒体位置不包含所有外接设备的出声延迟。各轨同时发起播放和定位，独立播放器不保证采样级同步。修改音色、混响或移调时会短暂重新合成并从原位置继续。导出时以 44.1 kHz 重新渲染混音，音色与实时倍速处理可能略有差异。
 - 为限制内存占用，预览分轨的 PCM 合计与单份导出各限 128 MiB。仅加入节拍轨后超限时保留声部播放，节拍器暂不可用。声部本身超限时仍可看谱并改用较短的选段。构建包含 Bravura 及 [Noto Sans CJK SC 的常用字子集](assets/OFL.txt)，其他字符可能需要系统字体回退。
 
 ## 验证
@@ -102,5 +102,7 @@ flutter analyze --no-pub
 flutter test --no-pub
 flutter build web --no-pub --no-web-resources-cdn
 ```
+
+在 `demo/` 下运行 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`，可在 Chrome 中用静音音轨检查高亮、停顿、定位、变速和重播。
 
 测试覆盖五份内置样谱、桌面拖放、导入限制、播放取消与临时文件清理、路线与歌词、音色和 WAV、两种谱式、PDF 分页及窄屏交互。设备音频延迟需另外实测。

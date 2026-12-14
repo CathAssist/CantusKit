@@ -15,8 +15,39 @@ jobs:
         env:
           MAX_RSS_MIB: '512'
       - run: PUB_OFFLINE=1 tool/package.sh linux-aot
-      - run: flutter build web --release --no-pub --no-web-resources-cdn
+      - name: Build web demo
         working-directory: demo
+        run: |
+          flutter build web --release --no-pub --no-web-resources-cdn --base-href "/${GITHUB_REPOSITORY#*/}/"
+          printf '{"commit":"%s"}\n' "$GITHUB_SHA" > build/web/build-info.json
+      - uses: actions/upload-pages-artifact@v4
+        if: github.repository == 'CathAssist/CantusKit' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: demo/build/web
+
+  pages:
+    if: github.repository == 'CathAssist/CantusKit' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check for newer pushes
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "sha=$head_sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/deploy-pages@v4
+        id: deployment
+        if: steps.main.outputs.sha == github.sha
 
   desktop-demo:
     strategy:

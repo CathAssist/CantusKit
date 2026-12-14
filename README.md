@@ -375,9 +375,11 @@ if (target != null) player.seek(target);
   must be in the MIDI range 0–127. Seeking into a held tone restores its
   phase and envelope. Seeking or reconfiguring starts a fresh room tail.
 - Use the controller's mute, solo and volume settings while playing.
-  The next rendered block uses the updated mix. Up to 100 ms of audio
-  may already be queued. A hidden voice can still sound and a muted voice
-  can still supply lyrics. The engine plays the parts written in the score.
+  The next rendered block uses the updated mix. The built-in Android
+  output queues up to 320 ms of PCM to cover burst reads. Other outputs
+  queue up to 100 ms. Only consumed frames advance the score position.
+  A hidden voice can still sound and a muted voice can still supply lyrics.
+  The engine plays the parts written in the score.
 - Enable the metronome with `player.configure(metronomeGain: .6)`. Set the
   gain to zero to turn it off (the default). The range is 0–1. Changing only
   this gain updates the next block without restarting playback. Downbeats

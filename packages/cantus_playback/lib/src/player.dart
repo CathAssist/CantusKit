@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:cantus_core/cantus_core.dart';
@@ -27,7 +28,13 @@ final class CantusPlayer {
   Duration _cursor = Duration.zero;
   int _origin = 0, _underruns = 0;
   late PcmReader _reader;
-  int get _capacity => _renderer.sampleRate ~/ 10;
+  // Android can request multiple bursts before the producer runs again.
+  // A single burst can exceed 100 ms (4810 frames at 48 kHz). Keeping
+  // additional PCM ready does not advance the device clock.
+  late final int _capacity =
+      _renderer.sampleRate *
+      (Platform.isAndroid && _output == null ? 320 : 100) ~/
+      1000;
 
   CantusController get controller => _renderer.controller;
   Duration get duration => controller.timeline.duration;

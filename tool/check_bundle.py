@@ -54,9 +54,13 @@ def check_apple(target, product):
     assets = app / "Resources/flutter_assets" if target == "macos" else app / "flutter_assets"
     manifest = check_assets(assets)
     library = "cantus_playback.framework/cantus_playback"
+    allowed = [["absolute", "@rpath/" + library]]
+    if target == "macos":
+        # Flutter also emits the path relative to Contents/Frameworks.
+        allowed.append(["absolute", library])
     for arch in subprocess.check_output(["lipo", "-archs", app / "App"], text=True).split():
         name = "x64" if arch == "x86_64" else arch
-        if manifest[f"{target}_{name}"][DEVICE] != ["absolute", "@rpath/" + library]:
+        if manifest[f"{target}_{name}"][DEVICE] not in allowed:
             raise SystemExit(f"Incorrect native asset for {arch}")
         check_symbols(["nm", "-arch", arch, "-gUj", frameworks / library], "_")
 

@@ -29,6 +29,11 @@ flutter run -d windows   # or -d macos / -d linux on the corresponding host
 flutter run -d chrome --release --no-web-resources-cdn
 ```
 
+To distribute the macOS demo, run [`tool/package_demo_macos.sh`](tool/package_demo_macos.sh)
+from the repository root after [one-time signing and Keychain setup](demo/README.md#macos-签名安装包).
+It signs and notarizes both the app and the drag-and-drop DMG, then verifies the
+mounted image and writes the DMG and SHA-256 file to `build/demo-macos/`.
+
 ## Package structure
 
 - `cantus_core` owns MusicXML parsing, score data, voice selection and
@@ -44,8 +49,9 @@ flutter run -d chrome --release --no-web-resources-cdn
 
 ## Delivery checks
 
-Run `tool/verify.sh` from the repository root with Flutter and Dart on PATH.
-It checks all three packages and the demo, runs the [offline Flutter host](tool/acceptance/)
+Run `tool/verify.sh` from the repository root with Flutter, Dart and Python 3 on PATH.
+It tests the packaging tools without signing credentials, checks all three
+packages and the demo, runs the [offline Flutter host](tool/acceptance/)
 with a controlled PCM sink and benchmarks a 1,024-measure score. Once the
 SDK and dependencies are cached, use `PUB_OFFLINE=1 tool/verify.sh`.
 

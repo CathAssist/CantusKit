@@ -27,6 +27,42 @@ flutter build web --no-web-resources-cdn
 python3 -m http.server 4173 --bind 127.0.0.1 --directory build/web
 ```
 
+## macOS 签名安装包
+
+从**仓库根目录**运行 [打包脚本](../tool/package_demo_macos.sh)。首次配置完成后，每次发布只需一条命令。
+
+```sh
+tool/package_demo_macos.sh
+```
+
+成功后在 `build/demo-macos/` 取用 `CantusKit-<版本>-<构建号>-macOS-<架构>-signed.dmg` 和同名的 `.sha256` 文件。双击 DMG，将 CantusKit 拖到「应用程序」。架构取自实际可执行文件，`arm64` 适用于 Apple Silicon。版本取自应用的 Info.plist，构建号默认使用当前 Git 提交总数。浅克隆、同一提交重复发版或需要指定编号时，可用 `BUILD_NUMBER=18 tool/package_demo_macos.sh`。同版本、构建号和架构的成品在验证成功后会被替换。
+
+### 首次配置
+
+1. 打包用的 Mac 需要支持 `diskutil image` 和 `syspolicy_check`，安装完整 Xcode、Flutter、Git 和 Python 3.11+。脚本在 `build/demo-macos/venv/` 内安装固定版本的 dmgbuild 及其依赖。签名时间戳和 Apple 公证需要联网。
+2. 在「钥匙串访问 → 登录」中确认团队的 **Developer ID Application** 证书及配套私钥可用。用 `security find-identity -v -p codesigning` 核对。缺少本地证书时，请账户持有人按 [Apple 的证书申请指南](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/) 在这台 Mac 上生成证书请求并安装签发的证书。仅有云托管证书时，本地 `codesign` 无法直接签署 DMG。
+3. 登录 [Apple 账户](https://account.apple.com/)，在「登录和安全 → App 专用密码」中[生成专用密码](https://support.apple.com/zh-cn/102654)。将下方示例邮箱替换为该团队的 Apple 账户邮箱，在终端执行一次。出现密码提示后粘贴专用密码并按回车，输入时不会显示字符。
+
+```sh
+tool/package_demo_macos.sh --setup-notary you@example.com
+```
+
+Apple 的 `notarytool` 验证后会把凭据保存到本机登录钥匙串的 **`CantusKit-Kenahan`** 配置中。相同 Mac 用户下重复打包会自动读取。换电脑、切换 Mac 用户或专用密码失效时，重新执行上面的配置命令。不要把密码填进脚本、命令参数或仓库。若系统询问钥匙串访问权限，请先核对请求程序和签名身份。
+
+默认团队为 Kenahan（Beijing Canaan Technology Co., Ltd.，`9N2X3NEXD7`）。切换团队时，配置和打包都要同时指定 `MACOS_TEAM_ID` 和独立的 `NOTARY_PROFILE`。脚本会阻止其他团队使用或覆盖 `CantusKit-Kenahan`。同一团队有多张可用证书时，用 `MACOS_SIGN_IDENTITY` 指定目标证书的 40 位 SHA-1 指纹。
+
+### 构建、验证与恢复
+
+脚本使用当前工作区的源码，在 `demo/` 下获取依赖、静态分析、运行测试并执行 macOS Release 构建。在独立目录里先签署内嵌框架，再按 `Release.entitlements` 签署应用并启用强化运行时。应用公证通过并附加票据后，脚本生成带「应用程序」快捷方式的 DMG，再为镜像签名、公证并附加票据。最后校验签名、Gatekeeper、磁盘校验和、安装窗口、样谱、字体与原生音频库。这个流程只向 Apple 提交公证，不会发布到 App Store。
+
+若提交后网络中断，使用终端输出的实际 `run.*` 目录继续。脚本会读取已保存的提交编号并跳过已附票据的步骤。应用和 DMG 的公证票据都有效时，复验无需签名私钥和公证凭据。复验会对照当前源码中的资源，若已更新源码，请直接运行不带参数的命令重新构建。
+
+```sh
+tool/package_demo_macos.sh --resume build/demo-macos/run.XXXXXX
+```
+
+Apple 拒绝时查看该目录的 `app.log.json` 或 `dmg.log.json`，修复后重新构建。可在成品目录执行 `shasum -a 256 -c 文件名.dmg.sha256` 核对下载的文件。
+
 ## 试用
 
 | 操作 | 可以观察到的结果 |

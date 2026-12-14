@@ -10,6 +10,7 @@ check_format() {
   dart format --output=none --set-exit-if-changed "${dirs[@]}"
 }
 
+python3 -B tool/test_packaging.py
 flutter --version
 for package in packages/cantus_core packages/cantus_playback; do
   (

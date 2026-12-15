@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-part 'tones.dart';
+part 'choir_data.g.dart';
+part 'sampled_choir.dart';
 
 /// Write a mono tone at an absolute sample offset from its attack. Implementors
 /// must support random access: playback can resume in the middle of a tie.
@@ -16,7 +18,7 @@ abstract interface class PlaybackInstrument {
   );
 }
 
-/// Built-in oscillators are deterministic and can share cached samples.
+/// The offline instruments supplied by the playback library.
 sealed class BuiltInInstrument implements PlaybackInstrument {
   const BuiltInInstrument();
 }
@@ -25,16 +27,7 @@ sealed class BuiltInInstrument implements PlaybackInstrument {
 /// in MusicXML. Hosts can localize the names without maintaining a bank.
 enum BuiltInTone {
   piano(1, Piano()),
-  softGrand(3, _SoftGrand()),
-  electricPiano(5, _ElectricPiano()),
-  musicBox(11, _MusicBox()),
-  pipeOrgan(20, PipeOrgan()),
-  nylonGuitar(25, _Plucked(harp: false)),
-  harp(47, _Plucked(harp: true)),
-  strings(49, _Ensemble(pad: false)),
-  choir(53, _Choir()),
-  flute(74, _Flute()),
-  warmPad(90, _Ensemble(pad: true));
+  choir(53, SampledChoir());
 
   const BuiltInTone(this.program, this.instrument);
   final int program;
@@ -273,28 +266,5 @@ final class Piano extends BuiltInInstrument {
     _partial(mono, sampleRate, offset, 113, .061, 41, .3);
     _partial(mono, sampleRate, offset, 207, .045, 52, 1.3);
     _partial(mono, sampleRate, offset, 1830, .024, 120, 2.2);
-  }
-}
-
-/// A sustained open pipe with an octave rank and a soft onset.
-final class PipeOrgan extends BuiltInInstrument {
-  const PipeOrgan();
-  static const _levels = [.68, .32, .135, .092, .054, .032, .017, .009];
-  @override
-  void render(
-    Float64List mono,
-    int sampleRate,
-    double hz,
-    int offset,
-    int velocity,
-  ) {
-    for (final (i, level) in _levels.indexed) {
-      _partial(mono, sampleRate, offset, hz * (i + 1), level, 0, i * 1.27);
-    }
-    _partial(mono, sampleRate, offset, hz * 2.003, .085, 0, .7);
-    _partial(mono, sampleRate, offset, hz * 3, .09, 39, 1.2);
-    for (var i = 0; i < mono.length && i + offset < sampleRate * .035; i++) {
-      mono[i] *= (i + offset) / (sampleRate * .035);
-    }
   }
 }

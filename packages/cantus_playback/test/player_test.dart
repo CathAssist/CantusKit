@@ -135,10 +135,10 @@ void main() {
       player.play();
       devices.single.played = 1200;
       const at = Duration(milliseconds: 50);
-      final overrides = {lead: BuiltInTone.harp.program};
+      final overrides = {lead: BuiltInTone.choir.program};
       player.configure(programs: overrides);
       overrides.clear();
-      expect(player.programs, {lead: 47});
+      expect(player.programs, {lead: 53});
       expect(player.state, PlaybackState.playing);
       expect(player.position, at);
       expect(devices.first.closed, isTrue);
@@ -146,18 +146,18 @@ void main() {
         control,
         sampleRate: 24000,
         ambience: 0,
-        programs: {lead: 47},
+        programs: {lead: 53},
       );
       expect(
         devices.last.last,
         orderedEquals(expected.open(startFrame: 1200).read(2400)),
       );
-      player.configure(programs: {lead: 47});
+      player.configure(programs: {lead: 53});
       expect(() => player.configure(programs: {lead: 129}), throwsRangeError);
       expect(devices, hasLength(2));
       expect(devices.last.closed, isFalse);
       player.configure(speed: 1.5);
-      expect(player.programs, {lead: 47});
+      expect(player.programs, {lead: 53});
       player.pause();
       player.configure(programs: const {});
       expect(player.programs, isEmpty);

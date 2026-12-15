@@ -153,9 +153,9 @@ void main() {
     s.sound
       ..transpose = 2
       ..speed = 2
-      ..programs[solo] = 74;
+      ..programs[solo] = 53;
     final renderer = s.sound.renderer(s.control, export: true);
-    expect(renderer.audibleNotes.first.program, 74);
+    expect(renderer.audibleNotes.first.program, 53);
     expect(renderer.audibleNotes.first.midi, 62);
     final export = s.exportWave();
     s.control.setMuted(solo, true);
@@ -286,10 +286,10 @@ void main() {
     );
     expect(find.text('跟随原谱'), findsOneWidget);
     expect(s.sound.renderer(s.control).notes.map((n) => n.program), [3, 74]);
-    s.edit(() => s.sound.programs[doc.voices.single] = 47);
+    s.edit(() => s.sound.programs[doc.voices.single] = 53);
     await tester.pump();
-    expect(find.text('竖琴'), findsOneWidget);
-    expect(s.sound.renderer(s.control).notes.map((n) => n.program), [47, 47]);
+    expect(find.text('合唱'), findsOneWidget);
+    expect(s.sound.renderer(s.control).notes.map((n) => n.program), [53, 53]);
   });
 
   testWidgets(
@@ -323,22 +323,21 @@ void main() {
       Future<void> select(String name) async {
         await tester.tap(find.byTooltip('切换音色').first);
         await tester.pumpAndSettle();
-        expect(
-          find.byType(CheckedPopupMenuItem<int>),
-          findsNWidgets(BuiltInTone.values.length + 1),
-        );
+        expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(3));
         await tester.tap(find.widgetWithText(CheckedPopupMenuItem<int>, name));
         await tester.pumpAndSettle();
         expect(s.control.timeline, same(timeline));
         expect(s.player.position.value, at);
       }
 
-      await select('柔音钢琴');
-      expect(s.sound.programs, {lead: 3});
-      expect(find.text('柔音钢琴'), findsOneWidget);
+      await select('钢琴');
+      expect(s.sound.programs, {lead: BuiltInTone.piano.program});
+      await select('合唱');
+      expect(s.sound.programs, {lead: BuiltInTone.choir.program});
+      expect(find.text('合唱'), findsWidgets);
       for (final export in [false, true]) {
         final r = s.sound.renderer(s.control, export: export);
-        expect(r.notes.firstWhere((n) => n.voice == lead).program, 3);
+        expect(r.notes.firstWhere((n) => n.voice == lead).program, 53);
         expect(
           r.notes.firstWhere((n) => n.voice == s.doc.voices.last).program,
           20,

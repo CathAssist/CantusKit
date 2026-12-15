@@ -14,7 +14,7 @@ flutter create --empty --no-pub --platforms="$platform" \
   --project-name=cantus_acceptance "$app"
 mkdir -p "$app/assets"
 cp tool/acceptance/pubspec.yaml "$app/"
-cp tool/acceptance/lib/main.dart "$app/lib/"
+cp tool/acceptance/lib/{main,accompaniment}.dart "$app/lib/"
 cp packages/cantus_core/example/morning.musicxml "$app/assets/"
 cd "$app"
 flutter pub get ${PUB_OFFLINE:+--offline}

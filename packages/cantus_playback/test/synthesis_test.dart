@@ -62,9 +62,13 @@ void main() {
     'the default bank has distinct, seekable tones and allows overrides',
     () {
       final bank = InstrumentBank();
-      expect(bank.programs.keys, [1, 3, 5, 11, 20, 25, 47, 49, 53, 74, 90]);
-      expect(bank[128], isA<Piano>());
-      expect(BuiltInTone.fromProgram(128), isNull);
+      expect(BuiltInTone.values, [BuiltInTone.piano, BuiltInTone.choir]);
+      expect(bank.programs.keys, [1, 53]);
+      expect(bank[53], isA<SampledChoir>());
+      for (final id in [3, 5, 11, 20, 25, 47, 49, 54, 55, 74, 90, 128]) {
+        expect(bank[id], isA<Piano>());
+        expect(BuiltInTone.fromProgram(id), isNull);
+      }
       final custom = _Patch(const Piano());
       expect(InstrumentBank(programs: {74: custom})[74], same(custom));
 
@@ -90,7 +94,20 @@ void main() {
     },
   );
 
-  test('parallel voices on one pitch cache each instrument separately', () {
+  test('sampled choir resumes during both attack and sustain', () {
+    final choir = BuiltInTone.choir.instrument;
+    for (final rate in [8000, 44100, 48000]) {
+      final note = Float64List(rate * 2);
+      choir.render(note, rate, 196, 0, 75);
+      for (final start in [17, rate ~/ 10, rate + 129]) {
+        final slice = Float64List(1024);
+        choir.render(slice, rate, 196, start, 75);
+        expect(slice, orderedEquals(note.sublist(start, start + slice.length)));
+      }
+    }
+  });
+
+  test('piano and choir on one pitch stay independent when soloed', () {
     final unison = readMusicXml('''<score-partwise>
       <part id="P"><measure><attributes><divisions>1</divisions></attributes>
         <note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><voice>1</voice></note>
@@ -98,21 +115,16 @@ void main() {
         <note><pitch><step>C</step><octave>5</octave></pitch><duration>2</duration><voice>2</voice></note>
       </measure></part></score-partwise>''');
     final control = CantusController(unison);
-    final programs = {unison.voices.first: 3, unison.voices.last: 49};
-    final cached = CantusRenderer(control, programs: programs);
-    final raw = CantusRenderer(
-      control,
-      programs: programs,
-      bank: InstrumentBank(
-        programs: {
-          for (final id in programs.values) id: _Patch(cached.bank[id]),
-        },
-      ),
-    );
+    final programs = {unison.voices.first: 1, unison.voices.last: 53};
+    final mixed = CantusRenderer(control, programs: programs);
     for (final voice in unison.voices) {
       control.setSolo(voice, true);
-      final actual = cached.open(startFrame: 1261).read(8000);
-      final expected = raw.open(startFrame: 1261).read(8000);
+      final isolated = CantusRenderer(
+        control,
+        programs: {voice: programs[voice]!},
+      );
+      final actual = mixed.open(startFrame: 1261).read(8000);
+      final expected = isolated.open(startFrame: 1261).read(8000);
       expect(_error(actual, expected), lessThan(1e-5));
       control.setSolo(voice, false);
     }
@@ -142,8 +154,8 @@ void main() {
 
   test('seeking after tone cache eviction preserves phase and pan', () {
     final sustained = readMusicXml('''<score-partwise>
-      <part-list><score-part id="P"><part-name>Organ</part-name>
-        <midi-instrument id="O"><midi-program>20</midi-program><pan>-90</pan></midi-instrument>
+      <part-list><score-part id="P"><part-name>Piano</part-name>
+        <midi-instrument id="O"><midi-program>1</midi-program><pan>-90</pan></midi-instrument>
       </score-part></part-list>
       <part id="P"><measure><attributes><divisions>1</divisions></attributes>
         <sound tempo="60"/>
@@ -166,12 +178,11 @@ void main() {
 
   test('mix changes and seeks agree with uncached host instruments', () {
     final controller = CantusController(score);
-    final choir = _Patch(BuiltInTone.choir.instrument),
-        organ = _Patch(const PipeOrgan());
+    final piano = _Patch(const Piano());
     final normal = CantusRenderer(controller);
     final reference = CantusRenderer(
       controller,
-      bank: InstrumentBank(programs: {53: choir, 20: organ}),
+      bank: InstrumentBank(programs: {20: piano}),
     );
     final lead = score.voices.first;
     for (final start in [0, 17021, 32500, 0, 17021, 32500]) {
@@ -180,11 +191,11 @@ void main() {
       controller.setVolume(score.voices.last, muted ? .25 : 1);
       final a = normal.open(startFrame: start);
       final b = reference.open(startFrame: start);
-      final count = choir.calls + organ.calls;
+      final count = piano.calls;
       for (final n in [115, 711, 1025, 1957]) {
         expect(_error(a.read(n), b.read(n)), lessThan(1e-5));
       }
-      expect(choir.calls + organ.calls, greaterThan(count));
+      expect(piano.calls, greaterThan(count));
     }
   });
 }

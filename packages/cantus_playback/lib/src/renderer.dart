@@ -51,6 +51,13 @@ final class CantusRenderer {
   late final int frameCount;
   late final int _release = (sampleRate * .34).round();
   late final _tail = _releaseCurve(_release);
+  // Choir Aahs release is 919 timecents after preset adjustments.
+  late final _choirTail = _choirRelease(sampleRate);
+
+  // Only used during synchronous stereo synthesis. Even a whole-score read
+  // needs at most 64 KiB of temporary choir PCM, shared across notes.
+  late final _choirLeft = Float64List(4096);
+  late final _choirRight = Float64List(_choirLeft.length);
   final _latest = <int>[];
   final _tones = _ToneCache();
   bool _centered = true;
@@ -185,8 +192,9 @@ final class CantusRenderer {
       final start = frameAt(sound.attack.start);
       final end = frameAt(sound.end);
       if (start >= end) continue;
-      if (pan != 0) _centered = false;
-      longest = math.max(longest, end + _release);
+      final patch = bank[program];
+      if (pan != 0 || patch is SampledChoir) _centered = false;
+      longest = math.max(longest, end + _envelope(patch).length);
       _latest.add(longest);
       yield PlaybackNote._(
         sound,
@@ -197,7 +205,7 @@ final class CantusRenderer {
         velocity,
         volume,
         pan,
-        bank[program],
+        patch,
       );
     }
   }
@@ -227,12 +235,28 @@ final class CantusRenderer {
       final n = notes[index];
       if (n.startFrame >= start + count) break;
       final from = math.max(start, n.startFrame);
-      final to = math.min(start + count, n.endFrame + _release);
+      final to = math.min(
+        start + count,
+        n.endFrame + _envelope(n._instrument).length,
+      );
       if (from >= to || n.velocity == 0) continue;
       final gain = controller.gain(n.voice) * n.velocity / 127 * .58;
       if (gain == 0) continue;
       final instrument = n._instrument;
-      if (instrument is BuiltInInstrument) {
+      if (instrument is SampledChoir) {
+        for (var at = from; at < to;) {
+          final len = math.min(_choirLeft.length, to - at);
+          instrument.renderStereo(
+            Float64List.sublistView(_choirLeft, 0, len),
+            Float64List.sublistView(_choirRight, 0, len),
+            sampleRate,
+            n.hz,
+            at - n.startFrame,
+          );
+          _mix(result, _choirLeft, 0, n, gain, start, at, len, _choirRight);
+          at += len;
+        }
+      } else if (instrument is BuiltInInstrument) {
         // Only the built-in oscillators are known to be pure. Gain, pan,
         // note duration and the room state are never part of a cached tone.
         for (var at = from; at < to;) {
@@ -282,6 +306,19 @@ final class CantusRenderer {
     return result;
   }
 
+  Float64List _envelope(PlaybackInstrument instrument) =>
+      instrument is SampledChoir ? _choirTail : _tail;
+
+  static Float64List _choirRelease(int rate) {
+    final count = (rate * math.pow(2, 919 / 1200)).round();
+    final tail = Float64List(count);
+    // Exponential release to -100 dB. Do not shorten the sample loop.
+    for (var i = 0; i < count; i++) {
+      tail[i] = math.exp(-5 * math.ln10 * i / count);
+    }
+    return tail;
+  }
+
   static Float64List _releaseCurve(int count) {
     final curve = Float64List(count);
     for (var i = 0; i < count; i++) {
@@ -299,8 +336,10 @@ final class CantusRenderer {
     double gain,
     int start,
     int from,
-    int len,
-  ) {
+    int len, [
+    Float64List? rightSamples,
+  ]) {
+    final tail = _envelope(n._instrument);
     final attack = sampleRate * .003;
     final offset = from - n.startFrame;
     final release = n.endFrame - from;
@@ -311,10 +350,12 @@ final class CantusRenderer {
     var i = 0;
     // A short note may have overlapping attack and release.
     for (; i < len && i + offset < attack; i++, j += step) {
-      var x = mono[first + i] * gain * ((i + offset) / attack);
-      if (i >= release) x *= _tail[i - release];
-      stereo[j] += x * left;
-      if (step == 2) stereo[j + 1] += x * right;
+      var x = gain * ((i + offset) / attack);
+      if (i >= release) x *= tail[i - release];
+      stereo[j] += mono[first + i] * x * left;
+      if (step == 2) {
+        stereo[j + 1] += (rightSamples ?? mono)[first + i] * x * right;
+      }
     }
     if (step == 1) {
       final level = gain * left;
@@ -322,16 +363,16 @@ final class CantusRenderer {
         stereo[j] += mono[first + i] * level;
       }
       if (i == len) return;
-      final tail = _tail;
+
       for (; i < len; i++, j++) {
         stereo[j] += mono[first + i] * level * tail[i - release];
       }
     } else {
       for (; i < len; i++, j += 2) {
-        var x = mono[first + i] * gain;
-        if (i >= release) x *= _tail[i - release];
-        stereo[j] += x * left;
-        stereo[j + 1] += x * right;
+        var x = gain;
+        if (i >= release) x *= tail[i - release];
+        stereo[j] += mono[first + i] * x * left;
+        stereo[j + 1] += (rightSamples ?? mono)[first + i] * x * right;
       }
     }
   }

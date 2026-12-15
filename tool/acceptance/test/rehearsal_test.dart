@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:cantus_acceptance/accompaniment.dart';
 import 'package:cantus_acceptance/main.dart';
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
@@ -142,7 +143,11 @@ void main() {
       score,
       plan: PerformancePlan.verses(score, ['1', '2']),
     );
-    final renderer = CantusRenderer(reference, masterGain: .5);
+    final renderer = CantusRenderer(
+      reference,
+      masterGain: .5,
+      bank: rehearsalBank(),
+    );
     expect(
       renderer.notes
           .where((n) => n.voice == organ)

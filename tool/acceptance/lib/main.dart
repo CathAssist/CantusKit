@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
+import 'accompaniment.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final player = await loadMorning();
@@ -23,7 +25,11 @@ Future<CantusPlayer> loadMorning({AudioOutputFactory? output}) async {
     score,
     plan: PerformancePlan.verses(score, ['1', '2']),
   )..followVoice = score.voices.singleWhere((v) => v.part == 'PS');
-  return CantusPlayer(CantusRenderer(control, masterGain: .5), output: output);
+  final bank = rehearsalBank();
+  return CantusPlayer(
+    CantusRenderer(control, masterGain: .5, bank: bank),
+    output: output,
+  );
 }
 
 class Rehearsal extends StatefulWidget {

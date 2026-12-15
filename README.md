@@ -391,22 +391,34 @@ if (target != null) player.seek(target);
   `metronomeGain`. `renderWave` includes the selected gain. For a clean export
   use `renderWave(renderer.withSettings(metronomeGain: 0))`. The demo keeps
   its practice click in the preview only.
-- `InstrumentBank` includes piano (1), soft electric grand (3), electric
-  piano (5), music box (11), pipe organ (20), nylon guitar (25), harp (47),
-  strings (49), choir (53), flute (74) and warm pad (90). These synthesized
-  tones work offline without sample downloads. Choir sustains a vowel.
+- The playback library provides two offline tones, piano (1) and sampled
+  choir (53, Choir Aahs). Hosts can supply their own instruments, as the
+  [acceptance app](tool/acceptance/lib/accompaniment.dart) does for organ.
   Enumerate `BuiltInTone.values` or look up a one-based MusicXML program
   with `BuiltInTone.fromProgram`. Unknown programs default to piano.
   Local `SampleInstrument` patches or custom `PlaybackInstrument` entries in
   `InstrumentBank(programs: ...)` override built-ins.
+- The choir uses 15 stereo pairs from MuseScore General 0.2.1, bank 0,
+  zero-based preset 52. It plays the original 32 kHz samples with cubic
+  interpolation, pitch correction, sustain loops and an exponential release.
+  `SampledChoir.render` supplies mono to custom callers. The renderer uses
+  both channels. The player preserves the timeline end even during release.
+  Each pair is decoded on first use and shared within its Dart isolate
+  (about 4.53 MiB of PCM for all pairs, separate from the renderer cache).
+  No SoundFont player, network or runtime file loading is required.
+  Keep the [sample notices](packages/cantus_playback/NOTICES) with distributions.
+  To rebuild the embedded data, extract
+  [the Debian SoundFont package](https://deb.debian.org/debian/pool/main/m/musescore-general-soundfont/musescore-general-soundfont_0.2.1-1_all.deb)
+  and run `python3 packages/cantus_playback/tool/extract_choir.py /path/to/MuseScore_General_Full.sf3`
+  with FFmpeg installed.
 - Set per-voice overrides with `CantusRenderer(programs: ...)`. For example,
-  `player.configure(programs: {...player.programs, lead: BuiltInTone.softGrand.program})`
+  `player.configure(programs: {...player.programs, lead: BuiltInTone.choir.program})`
   changes the lead while preserving the playhead and other voices.
   Both `configure` and `renderer.withSettings` replace the override map when
   supplied. Omit it to keep the selection or pass `const {}` to follow the score.
   The first instrument ID, volume, pan, numeric dynamics and simple dynamic
   marks are supported. The renderer does not implement the full GM library.
-- Each renderer reuses up to 16 MiB of built-in tone samples in 1,024-frame
+- Each renderer reuses up to 16 MiB of synthesized tone samples in 1,024-frame
   pages. The cache grows on demand. Custom patches always receive the
   requested range. Gain, attack, release, pan and room reflections are
   applied at read time. Each reader has its own room state.

@@ -18,7 +18,8 @@ void main() {
       ..followVoice = lead
       ..setVisible(organ, false)
       ..setSolo(organ, true);
-    final r = CantusRenderer(control, ambience: 0);
+    // Keep the three simultaneous piano attacks below the limiter.
+    final r = CantusRenderer(control, ambience: 0, masterGain: .35);
     expect(r.audibleNotes.first.program, 20);
     expect(r.audibleNotes.where((n) => n.startFrame == 0), hasLength(3));
     expect(control.at(Duration.zero).lyrics.single.note.voice, lead);
@@ -162,7 +163,7 @@ void main() {
     expect(() => CantusRenderer(c, programs: {lead: 129}), throwsRangeError);
     for (final program in [0, 129]) {
       expect(
-        () => InstrumentBank(programs: {program: const PipeOrgan()}),
+        () => InstrumentBank(programs: {program: const Piano()}),
         throwsRangeError,
       );
     }

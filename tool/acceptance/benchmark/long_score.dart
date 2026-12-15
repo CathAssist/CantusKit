@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cantus_acceptance/accompaniment.dart';
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:cantus_playback/cantus_playback.dart';
@@ -69,7 +70,11 @@ void main() {
       )..followVoice = score.voices.first,
     );
     final timeline = control.timeline;
-    final renderer = measure('schedule', () => CantusRenderer(control));
+    final bank = rehearsalBank();
+    final renderer = measure(
+      'schedule',
+      () => CantusRenderer(control, bank: bank),
+    );
     expect(score.measures, hasLength(copies * 4));
     expect(timeline.visits, hasLength(copies * 8));
     expect(timeline.events, hasLength(copies * 77 * 2));

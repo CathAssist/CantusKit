@@ -25,7 +25,7 @@ void main() {
       final p = Playback(
         CantusController(score),
         const RouteSpec(),
-        Sound(),
+        Sound()..programs[score.voices.single] = 53,
         localUrl,
         createTrack: () {
           final audio = web.HTMLAudioElement()..muted = true;

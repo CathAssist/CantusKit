@@ -11,16 +11,7 @@ import 'studio.dart';
 extension on BuiltInTone {
   String get label => switch (this) {
     BuiltInTone.piano => '钢琴',
-    BuiltInTone.softGrand => '柔音钢琴',
-    BuiltInTone.electricPiano => '电钢琴',
-    BuiltInTone.musicBox => '八音盒',
-    BuiltInTone.pipeOrgan => '管风琴',
-    BuiltInTone.nylonGuitar => '尼龙吉他',
-    BuiltInTone.harp => '竖琴',
-    BuiltInTone.strings => '弦乐',
     BuiltInTone.choir => '合唱',
-    BuiltInTone.flute => '长笛',
-    BuiltInTone.warmPad => '暖音垫',
   };
 }
 

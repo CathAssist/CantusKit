@@ -1,6 +1,6 @@
 # 第五阶段 · 性能与交付验收
 
-验收应用在宿主层组合四个包。使用原创样谱[《晨光》](../../packages/cantus_core/example/morning.musicxml)，四个人声声部和一部管风琴，女高音有两段歌词。四个人声使用内置合唱音色 53，管风琴使用 20。合唱模拟持续的元音，不演唱歌词。
+验收应用在宿主层组合四个包。使用原创样谱[《晨光》](../../packages/cantus_core/example/morning.musicxml)，四个人声声部和一部管风琴，女高音有两段歌词。四个人声使用内置合唱（53）的元音采样。验收应用在[宿主层](lib/accompaniment.dart)自行实现并注册管风琴（20）。播放库只提供钢琴和合唱。
 
 在 Android 8+ 或 iOS 上，选简谱或五线谱，切换「只看旋律」，点谱式旁的 PDF 按钮。检查系统分享页显示 `morning.pdf`，保存后放大查看标题、歌词、符头和连线。验收应用不打包中文字体，系统轮廓形式的汉字不支持文字检索。
 
@@ -13,7 +13,7 @@ tool/verify.sh
 PUB_OFFLINE=1 MAX_RSS_MIB=512 tool/verify.sh
 ```
 
-首次准备 Flutter SDK 和依赖需要网络。`PUB_OFFLINE=1` 让 pub 只读本地缓存。运行时从 Flutter 资源包读取 MusicXML，Bravura 和许可随展示包提供，歌词使用系统字体。验收不读取参考 MIDI、PDF、录音或外部音色库。
+首次准备 Flutter SDK 和依赖需要网络。`PUB_OFFLINE=1` 让 pub 只读本地缓存。运行时从 Flutter 资源包读取 MusicXML，Bravura 和许可随展示包提供，歌词使用系统字体。合唱采样内嵌在播放库中。验收不读取参考 MIDI、PDF 或外部音色库。
 
 [跨包测试](test/rehearsal_test.dart)使用真实的播放器和立体声合成，只替换硬件输出。它控制已消费的帧数，检查队列容量、简谱与五线谱的实绘高亮、谱式和显示声部切换、管风琴独奏、第二段首帧换词、点击歌词回跳和退出释放。独奏后的首个新音频块与另一个按相同历史混响、逐一静音人声的渲染器逐样本比较。
 

@@ -36,14 +36,11 @@ class Studio extends ChangeNotifier {
   }
 
   void step(int direction) {
-    final visits = control.timeline.visits;
-    final visit = control.timeline.visitAt(player.position.value);
-    final index = visit == null ? visits.length : visits.indexOf(visit);
-    seek(
-      index + direction >= visits.length
-          ? player.duration
-          : visits[(index + direction).clamp(0, visits.length - 1)].start,
-    );
+    final timeline = player.timeline;
+    final visits = timeline.visits;
+    final index = timeline.visitIndexAt(player.position.value) ?? visits.length;
+    final target = (index + direction).clamp(0, visits.length);
+    seek(target == visits.length ? timeline.duration : visits[target].start);
   }
 
   void seek(Duration at) {

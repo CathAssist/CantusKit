@@ -129,9 +129,16 @@ void main() {
       // At three ticks per quarter, 6/8 would click at 0, 3 and 6 instead of
       // 0 and 4.5. MusicXML imports automatically raise the resolution.
       expect(() => Timeline(score).beats.toList(), throwsArgumentError);
+      expect(() => score.columnTicks(0), throwsArgumentError);
       expect(() => score.columns(0, 200), throwsArgumentError);
     },
   );
+
+  test('tick-only layout enforces the same beat limit as coordinates', () {
+    final score = Score(1, 1, [Measure(4097, 120, [])]);
+    expect(() => score.columnTicks(0), throwsUnsupportedError);
+    expect(() => score.columns(0, 1, minGap: 0), throwsUnsupportedError);
+  });
 
   test('beats follow meter groups, gaps, tempo offsets and section order', () {
     final score = readMusicXml('''

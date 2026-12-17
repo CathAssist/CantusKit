@@ -520,7 +520,13 @@ void inspect(String musicXml) {
   Pass `includeHarmonies: false` to skip chord-only anchors. It uses quarter
   boundaries when no meter is known. Explicit free time omits beat anchors.
   Insufficient width raises `ArgumentError`.
+  Use `score.columnTicks(index, voices: control.visibleVoices)` for just the
+  sorted, distinct ticks, including zero and the bar end. It accepts the same
+  `includeHarmonies` option and skips computing horizontal positions.
 - `Timeline.visits` records each performed measure, including silent gaps.
+  `timeline.visitIndexAt(position)` gives the zero-based index into that
+  performance order. Each repeat has its own index. The result is null
+  outside the half-open interval `[Duration.zero, timeline.duration)`.
   `visitAt` and `activeAt` use half-open intervals. Active notes include rests.
   During a melisma the note ID changes while `lyricSourceId` and
   `timeline.lyricLineOf(event)` identify the printed syllable.

@@ -165,6 +165,14 @@ void main() {
     expect(() => JianpuLayout(s, width: 320), throwsUnsupportedError);
   });
 
+  test('a dash between compound beats precedes the next attack', () {
+    final s = _score(_note('C', duration: 8) + _note('D'), beats: 6, unit: 8);
+    expect(s.columnTicks(0), [0, 6, 8, 12]);
+    final hits = JianpuLayout(s, width: 390).systems.single.hits;
+    expect(hits.map((h) => h.tick), [0, 4, 8]);
+    expect(hits[1].rect.center.dx, lessThan(hits.last.rect.center.dx));
+  });
+
   test('dotted beats, long rests and dashes keep their source note', () {
     final s = _score(
       '${_note('D', duration: 6, extra: '<type>quarter</type><dot/>')}${_note('F', duration: 2)}${_note('B', duration: 12, extra: '<type>half</type><dot/>')}<note><rest/><duration>8</duration></note>',

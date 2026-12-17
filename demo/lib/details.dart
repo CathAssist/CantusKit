@@ -38,12 +38,7 @@ class Details extends StatelessWidget {
             final i = visit.measure;
             final m = score.measures[i];
             final frame = s.control.at(s.player.position.value);
-            final columns = score.columns(
-              i,
-              1,
-              minGap: 0,
-              voices: s.control.visibleVoices,
-            );
+            final ticks = score.columnTicks(i, voices: s.control.visibleVoices);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -56,7 +51,7 @@ class Details extends StatelessWidget {
                       '${number(change.bpm)} @${change.tick}',
                   ].join(' → '),
                 ),
-                _item('对齐刻度', columns.keys.join(' · ')),
+                _item('对齐刻度', ticks.join(' · ')),
                 if (m.harmonies.isNotEmpty)
                   _item(
                     '和弦',

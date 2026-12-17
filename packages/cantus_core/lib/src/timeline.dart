@@ -215,7 +215,9 @@ final class Timeline {
     }
   }
 
-  int? _visitIndex(Duration position) {
+  /// Zero-based index in [visits], including repeats and silent gaps.
+  /// Returns null before the start and at or beyond [duration].
+  int? visitIndexAt(Duration position) {
     if (position < Duration.zero || position >= duration) return null;
     var lo = 0, hi = visits.length;
     while (lo < hi) {
@@ -230,14 +232,14 @@ final class Timeline {
   }
 
   MeasureVisit? visitAt(Duration position) {
-    final index = _visitIndex(position);
+    final index = visitIndexAt(position);
     return index == null ? null : visits[index];
   }
 
   /// Continuous written position, including rests and silent gaps. Grace
   /// notes borrow time within this grid without changing the written tempo.
   ({int measure, double tick})? writtenPositionAt(Duration position) {
-    final index = _visitIndex(position);
+    final index = visitIndexAt(position);
     if (index == null) return null;
     return (
       measure: visits[index].measure,

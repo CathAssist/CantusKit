@@ -1,8 +1,6 @@
 import 'beat_grid.dart';
 import 'notation.dart';
 
-part 'layout.dart';
-
 /// A voice label is local to its part and staff.
 typedef Voice = ({String part, String staff, String voice});
 typedef Pitch = ({String step, int octave, double alter});
@@ -275,6 +273,47 @@ final class Score {
     });
   }
 
+  /// Sorted, distinct written ticks for [columns], including both bar edges.
+  List<int> columnTicks(
+    int measure, {
+    Set<Voice>? voices,
+    bool includeHarmonies = true,
+  }) {
+    final bar = measures[measure];
+    final ticks = <int>{0, bar.length};
+    if (includeHarmonies) {
+      for (final h in bar.harmoniesFor(voices)) {
+        ticks.add(h.tick);
+      }
+    }
+    final meters = <TimeSignature?>{};
+    for (final note in bar.notes) {
+      if (voices != null && !voices.contains(note.voice)) continue;
+      ticks.add(note.start);
+      meters.add(bar.staffFor(note.voice).time);
+    }
+    if (meters.isEmpty) {
+      for (final staff in bar.staves.entries) {
+        if (voices == null ||
+            voices.any(
+              (v) => v.part == staff.key.part && v.staff == staff.key.staff,
+            )) {
+          meters.add(staff.value.time);
+        }
+      }
+    }
+    if (meters.length > 1) meters.remove(null);
+    if (meters.isEmpty) meters.add(null);
+    if (!bar.freeTime) {
+      for (final meter in meters) {
+        for (final beat in beatGrid(meter, ticksPerQuarter, bar.length)) {
+          ticks.add(beat.tick);
+        }
+      }
+    }
+    return ticks.toList()..sort();
+  }
+
   /// Shared horizontal anchors for the given visible voices.
   Map<int, double> columns(
     int measure,
@@ -282,12 +321,24 @@ final class Score {
     double minGap = 20,
     Set<Voice>? voices,
     bool includeHarmonies = true,
-  }) => _columns(
-    measures[measure],
-    ticksPerQuarter,
-    width,
-    minGap,
-    voices,
-    includeHarmonies,
-  );
+  }) {
+    final ticks = columnTicks(
+      measure,
+      voices: voices,
+      includeHarmonies: includeHarmonies,
+    );
+    final extra = width - minGap * (ticks.length - 1);
+    if (!width.isFinite ||
+        width <= 0 ||
+        !minGap.isFinite ||
+        minGap < 0 ||
+        extra < 0) {
+      throw ArgumentError('Invalid or insufficient space for measure');
+    }
+    final length = measures[measure].length;
+    return {
+      for (var i = 0; i < ticks.length; i++)
+        ticks[i]: i * minGap + extra * ticks[i] / length,
+    };
+  }
 }

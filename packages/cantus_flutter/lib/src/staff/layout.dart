@@ -196,10 +196,8 @@ class _Book {
     _previous = states;
     if (pattern != null && pattern[i] == i) _after[i] = states;
     final starts = <(Voice, Pitch)>{};
-    final anchors = score.columns(
+    final anchors = score.columnTicks(
       i,
-      1,
-      minGap: 0,
       voices: selected,
       includeHarmonies: style.showHarmonies,
     );
@@ -262,13 +260,8 @@ class _Book {
       );
     }
     _tied = starts;
-    final ticks = clefs.isEmpty
-        ? anchors.keys
-        : (columns.keys.toList()..sort());
-    final cols = grace.merge([
-      for (final tick in ticks)
-        if (columns.containsKey(tick)) columns[tick]!,
-    ]);
+    final ticks = clefs.isEmpty ? anchors : (columns.keys.toList()..sort());
+    final cols = grace.merge([for (final tick in ticks) ?columns[tick]]);
     // Read links in source order, before sorting chord tones by height.
     for (final col in cols) {
       col.index = _next++;

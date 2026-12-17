@@ -57,7 +57,7 @@ class Transport extends StatelessWidget {
       final progress = ValueListenableBuilder(
         valueListenable: p.position,
         builder: (_, at, _) {
-          final visit = p.timeline.visitAt(at);
+          final visit = p.current.value.$1;
           final lyrics = s.control
               .at(at)
               .lyrics

@@ -154,6 +154,12 @@ void main() {
     expect(t.lyricLineOf(t.events[4]), 'R');
     expect(t.events[1].note.id, t.events[5].note.id);
     expect(t.duration, const Duration(seconds: 4));
+    for (final (i, visit) in t.visits.indexed) {
+      expect(t.visitIndexAt(visit.start), i);
+      expect(t.visitIndexAt(visit.end - const Duration(microseconds: 1)), i);
+    }
+    expect(t.visitIndexAt(const Duration(microseconds: -1)), isNull);
+    expect(t.visitIndexAt(t.duration), isNull);
     expect(t.visitAt(const Duration(seconds: 2)), t.visits[4]);
     expect(t.visitAt(Duration.zero), t.visits.first);
     expect(t.visitAt(t.duration), isNull);
@@ -191,6 +197,7 @@ void main() {
       expect(t.visits.map((v) => v.measure), [0, 1, 2, 1, 2, 3]);
       expect(t.visits.map((v) => v.pass), [1, 1, 1, 2, 2, 1]);
       expect(t.activeAt(const Duration(milliseconds: 500)), isEmpty);
+      expect(t.visitIndexAt(const Duration(milliseconds: 750)), 1);
       expect(t.visitAt(const Duration(milliseconds: 500))!.measure, 1);
       expect(t.activeAt(const Duration(milliseconds: 1500)).single.pass, 2);
       expect(t.duration, const Duration(seconds: 3));

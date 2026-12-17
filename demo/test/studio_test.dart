@@ -58,6 +58,11 @@ void main() {
           .firstWhere((e) => e.note.voice.staff == '2' && e.note.start == tick);
       s.seek(e.start);
       await tester.pump();
+      final ticks = s.doc.score.columnTicks(
+        13,
+        voices: s.control.visibleVoices,
+      );
+      expect(find.text(ticks.join(' · ')), findsOneWidget);
       final label = tester
           .widgetList<Text>(find.byType(Text))
           .map((t) => t.data ?? '')
@@ -200,6 +205,36 @@ void main() {
     expect(s.player.current.value.$1, s.control.timeline.visits[1]);
     s.step(1);
     expect(s.player.current.value.$1, s.control.timeline.visits[2]);
+  });
+
+  testWidgets('step buttons track repeats and clamp at both ends', (
+    tester,
+  ) async {
+    final s = studio('choir');
+    addTearDown(s.dispose);
+    final t = s.control.timeline;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Workspace(s)),
+      ),
+    );
+    Future<void> step(String tip, Duration expected) async {
+      await tester.tap(find.byTooltip(tip));
+      await tester.pumpAndSettle();
+      expect(s.player.position.value, expected);
+    }
+
+    await step('上一小节', Duration.zero);
+    s.seek(t.visits[1].start);
+    await step('下一小节', t.visits[2].start);
+    expect(find.textContaining('第 1 / 2 小节   ·   第 2 轮'), findsOneWidget);
+    await step('下一小节', t.visits.last.start);
+    await step('下一小节', t.duration);
+    expect(find.text('已结束'), findsOneWidget);
+    await step('下一小节', t.duration);
+    await step('上一小节', t.visits.last.start);
+    expect(find.textContaining('第 2 / 2 小节   ·   第 2 轮'), findsOneWidget);
   });
 
   test('custom routes can reuse or omit the shared ending', () {

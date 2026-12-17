@@ -106,16 +106,14 @@ class _Book {
 
     // The core contributes actual beat groups and onsets, including rests.
     // Long notes add their own extension marks, even between beat groups.
-    final anchors = score.columns(
+    final ticks = score.columnTicks(
       index,
-      1,
-      minGap: 0,
       voices: _selected,
       includeHarmonies: fonts.style.showHarmonies,
     );
     final grace = GraceColumns(_Column.new);
     final byTick = {
-      for (final tick in anchors.keys)
+      for (final tick in ticks)
         if (tick < bar.length) tick: _Column(index, tick),
     };
     for (final note in bar.notes) {
@@ -134,9 +132,13 @@ class _Book {
         (col.tones[note.voice] ??= []).add(tone);
       }
     }
-    final cols = grace.merge(
-      byTick.values.toList()..sort((a, b) => a.tick.compareTo(b.tick)),
-    );
+    final ordinary = byTick.values.toList();
+    // The anchors are sorted and omit the bar end here. Only new dashes
+    // between beats require another sort.
+    if (ordinary.length != ticks.length - 1) {
+      ordinary.sort((a, b) => a.tick.compareTo(b.tick));
+    }
+    final cols = grace.merge(ordinary);
     for (final (i, col) in cols.indexed) {
       col.index = _nextColumn++;
       final until = i + 1 < cols.length ? cols[i + 1].tick : bar.length;

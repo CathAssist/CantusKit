@@ -35,6 +35,10 @@ void main() {
     ]);
     expect(bar.harmoniesFor({(part: 'Q', staff: '1', voice: '1')}), isEmpty);
     expect(score.columns(0, 300).keys, [0, 1, 4, 6, 8]);
+    expect(score.columnTicks(0), [0, 1, 4, 6, 8]);
+    expect(score.columnTicks(0, includeHarmonies: false), [0, 4, 8]);
+    expect(score.columnTicks(0, voices: {}), [0, 4, 8]);
+    expect(score.columns(0, 240, minGap: 10).values, [0, 35, 120, 180, 240]);
     expect(score.columns(0, 300, includeHarmonies: false).keys, [0, 4, 8]);
     expect(bar.length, 8);
     expect(bar.notes.single.start, 0);

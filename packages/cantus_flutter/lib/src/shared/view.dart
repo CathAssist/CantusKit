@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'cache.dart';
+import 'header.dart';
+import 'lyrics.dart';
 import 'reflow.dart';
 import 'system.dart';
 
@@ -15,10 +17,13 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
     super.key,
     required this.score,
     this.voices,
+    this.lyricMode = JianpuLyricMode.automatic,
+    this.lyricVoice,
     this.scale = 1,
     this.onScaleChanged,
     this.onTap,
     this.onMeasureTap,
+    this.layoutErrorBuilder,
     this.timeline,
     this.position,
     this.followPlayback = true,
@@ -29,6 +34,10 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
 
   final Score score;
   final Set<Voice>? voices;
+  final JianpuLyricMode lyricMode;
+
+  /// Optional visible singing voice to follow for shared or automatic lyrics.
+  final Voice? lyricVoice;
   final double scale;
   final ValueChanged<double>? onScaleChanged;
   final ValueChanged<H>? onTap;
@@ -36,6 +45,10 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
   /// Receives the written measure index for taps within its painted area.
   /// A note or lyric handled by [onTap] takes precedence.
   final ValueChanged<int>? onMeasureTap;
+
+  /// Replaces the score when layout throws [UnsupportedError]. Without a
+  /// builder the error propagates. Changing the layout inputs retries it.
+  final Widget Function(BuildContext, UnsupportedError)? layoutErrorBuilder;
   final Timeline? timeline;
   final ValueListenable<Duration>? position;
 
@@ -46,7 +59,8 @@ abstract class ScoreViewport<H extends ScoreHit, S extends ScoreSystem<H>>
   final ScrollController? scrollController;
   final bool showHeader;
 
-  Object get layoutOptions;
+  ScoreStyle get style;
+  Object get layoutOptions => (lyricMode, lyricVoice, style);
   List<S> buildSystems(double width, Set<Voice>? voices);
   Widget header(double width);
   CustomPainter painter(S system);
@@ -79,6 +93,7 @@ class _SystemDelegate extends SliverChildBuilderDelegate {
 class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     extends State<ScoreViewport<H, S>> {
   SystemIndex<S>? _cached;
+  UnsupportedError? _layoutError;
   ScrollController? _ownScroll;
   ScrollController get _scroll =>
       widget.scrollController ?? (_ownScroll ??= ScrollController());
@@ -88,19 +103,15 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
   final _cursor = ValueNotifier<PlaybackCursor?>(null);
   Future<void>? _followAnimation;
 
-  void _bindClock() {
+  void _unbindClock() {
     _highlight?.clock.removeListener(_advance);
     _highlight?.dispose();
-    _highlight = widget.position == null
-        ? null
-        : HighlightClock(widget.timeline!, widget.position!);
-    widget.position?.addListener(_advance);
+    _highlight = null;
   }
 
   @override
   void initState() {
     super.initState();
-    _bindClock();
     PaintingBinding.instance.systemFonts.addListener(_fontsChanged);
   }
 
@@ -109,8 +120,7 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
   @override
   void dispose() {
     PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
-    _highlight?.clock.removeListener(_advance);
-    _highlight?.dispose();
+    _unbindClock();
     _cursor.dispose();
     _ownScroll?.dispose();
     super.dispose();
@@ -288,7 +298,7 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
         oldWidget.position != widget.position ||
         oldWidget.timeline != widget.timeline;
     if (clockChanged || !widget.followPlayback) _cancelFollow();
-    if (clockChanged) _bindClock();
+    if (clockChanged) _unbindClock();
     if ((clockChanged || !oldWidget.followPlayback) && widget.followPlayback) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.followPlayback) _follow();
@@ -297,9 +307,8 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     if (oldWidget.score != widget.score ||
         oldWidget.scrollController != widget.scrollController) {
       _cached = null;
-    }
-    if (oldWidget.score != widget.score ||
-        oldWidget.layoutOptions != widget.layoutOptions ||
+      _width = null;
+    } else if (oldWidget.layoutOptions != widget.layoutOptions ||
         oldWidget.scale != widget.scale ||
         oldWidget.padding != widget.padding ||
         oldWidget.showHeader != widget.showHeader ||
@@ -337,32 +346,55 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
     builder: (context, constraints) {
       final width = constraints.maxWidth - widget.padding.horizontal;
       if (width <= 0) return const SizedBox.shrink();
-      if (_width != width || _cached == null) {
-        final initial = _cached == null;
-        final anchor = _readingPosition();
-        _width = width;
+      final changed = _width != width;
+      final initial = _cached == null;
+      final anchor = changed ? _readingPosition() : null;
+      if (changed) {
         _voices = widget.voices?.toSet();
-        _cached = ScoreRenderCache.instance.systems<S>(
-          widget.score,
-          (
-            widget.runtimeType,
-            width,
-            widget.scale,
-            widget.layoutOptions,
-            widget.padding.top,
-            widget.showHeader,
-          ),
-          _voices,
-          () => widget.buildSystems(width, _voices),
-        );
-        _cursor.value = _locate(_cached!);
-        if (initial) _startAtPlayback(_cached!, constraints.maxHeight);
-        _restore(_cached!, anchor, initial: initial);
-      } else {
-        _cursor.value = _locate(_cached!);
+        try {
+          _cached = ScoreRenderCache.instance.systems<S>(
+            widget.score,
+            (
+              widget.runtimeType,
+              width,
+              widget.scale,
+              widget.layoutOptions,
+              widget.padding.top,
+              widget.showHeader,
+            ),
+            _voices,
+            () => widget.buildSystems(width, _voices),
+          );
+          _layoutError = null;
+        } on UnsupportedError catch (error) {
+          _unbindClock();
+          if (widget.layoutErrorBuilder == null) rethrow;
+          // A failed pinch removes the listener before the fingers lift.
+          _touches.clear();
+          _initialDistance = null;
+          _cached = null;
+          _layoutError = error;
+        }
+        _width = width;
       }
-      final layout = _cached!.systems;
-      final metrics = _cached!.metrics;
+      if (_layoutError case final error?) {
+        final builder = widget.layoutErrorBuilder;
+        if (builder == null) throw error;
+        return builder(context, error);
+      }
+      final index = _cached!;
+      final position = widget.position;
+      if (_highlight == null && position != null) {
+        _highlight = HighlightClock(widget.timeline!, position);
+        position.addListener(_advance);
+      }
+      _cursor.value = _locate(index);
+      if (changed) {
+        if (initial) _startAtPlayback(index, constraints.maxHeight);
+        _restore(index, anchor, initial: initial);
+      }
+      final layout = index.systems;
+      final metrics = index.metrics;
       if (layout.isEmpty) return const SizedBox.shrink();
       final padding = widget.padding;
       return Listener(
@@ -387,7 +419,7 @@ class _ViewportState<H extends ScoreHit, S extends ScoreSystem<H>>
               sliver: SliverVariedExtentList(
                 delegate: _SystemDelegate(
                   (context, i) => _system(layout[i], i),
-                  _cached!.offsets.last,
+                  index.offsets.last,
                   childCount: layout.length,
                 ),
                 itemExtentBuilder: (i, _) =>

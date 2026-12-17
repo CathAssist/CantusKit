@@ -9,13 +9,14 @@ class JianpuView extends ScoreViewport<JianpuHit, JianpuSystem> {
     super.key,
     required super.score,
     super.voices,
-    this.lyricMode = JianpuLyricMode.automatic,
-    this.lyricVoice,
+    super.lyricMode,
+    super.lyricVoice,
     this.style = const JianpuStyle(),
     super.scale,
     super.onScaleChanged,
     super.onTap,
     super.onMeasureTap,
+    super.layoutErrorBuilder,
     super.timeline,
     super.position,
     super.followPlayback,
@@ -24,15 +25,8 @@ class JianpuView extends ScoreViewport<JianpuHit, JianpuSystem> {
     super.showHeader,
   });
 
-  final JianpuLyricMode lyricMode;
-
-  /// Optional reference for shared lyrics. Automatic mode follows this
-  /// voice when visible and singing, otherwise it compares the written rows.
-  final Voice? lyricVoice;
-  final JianpuStyle style;
-
   @override
-  Object get layoutOptions => (lyricMode, lyricVoice, style);
+  final JianpuStyle style;
 
   @override
   List<JianpuSystem> buildSystems(double width, Set<Voice>? voices) =>

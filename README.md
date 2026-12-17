@@ -181,6 +181,12 @@ measure wraps at shared beat groups when possible, then at individual
 columns. The host owns the clock and disposes its notifier. The timeline
 and position are optional for static reading.
 
+Both views accept an optional `layoutErrorBuilder: (context, error) => ...`.
+It can show a fallback when layout throws `UnsupportedError`, for example
+when a staff column cannot fit. The view retries when the layout inputs
+change. Without a builder, the error propagates as usual. Direct calls to
+`buildSystems` and PDF export still propagate layout errors.
+
 For vector export, implement `ScoreCanvas` and call
 `JianpuSystemPainter.draw` or `StaffSystemPainter.draw` on each measured
 system. Coordinates are logical pixels from the upper left. Replay

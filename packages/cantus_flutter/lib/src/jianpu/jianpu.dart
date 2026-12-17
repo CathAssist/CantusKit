@@ -28,18 +28,18 @@ part 'view.dart';
 /// Default sizes are logical pixels. The view's scale changes the notation
 /// size and reflows measures, keeping the screen width fixed.
 @immutable
-class JianpuStyle implements ScoreTypography {
+class JianpuStyle extends ScoreStyle {
   const JianpuStyle({
     this.size = 20,
     this.octaveShift = 0,
-    this.noteFamily,
-    this.lyricFamily,
-    this.showHarmonies = true,
-    this.ink = const Color(0xff17202a),
-    this.lyricInk = const Color(0xff283039),
-    this.secondary = const Color(0xff52616c),
-    this.highlight = const Color(0xff186235),
-    this.playhead = const Color(0xff56bf42),
+    super.noteFamily,
+    super.lyricFamily,
+    super.ink,
+    super.lyricInk,
+    super.secondary,
+    super.highlight,
+    super.playhead,
+    super.showHarmonies,
   }) : assert(size > 0);
 
   final double size;
@@ -47,22 +47,6 @@ class JianpuStyle implements ScoreTypography {
   /// Octaves added to printed pitches only. Playback and staff notation
   /// always use the original score. The supported range is −9 to 9.
   final int octaveShift;
-  @override
-  final String? noteFamily;
-  @override
-  final String? lyricFamily;
-  @override
-  final Color ink;
-  final Color lyricInk;
-  @override
-  final Color secondary;
-  final Color highlight;
-
-  /// Tint for the current measure and the vertical playback cursor.
-  final Color playhead;
-
-  /// Show chord symbols from the visible source parts above each system.
-  final bool showHarmonies;
 }
 
 /// Each tone in a chord has a separate target. Continuations carry the

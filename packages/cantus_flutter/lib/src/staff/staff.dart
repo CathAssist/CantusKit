@@ -27,36 +27,20 @@ part 'painter.dart';
 /// [space] is the distance between adjacent staff lines in logical pixels.
 /// The included music font is independent of the host's text fonts.
 @immutable
-class StaffStyle implements ScoreTypography {
+class StaffStyle extends ScoreStyle {
   const StaffStyle({
     this.space = 8.25,
-    this.lyricFamily,
-    this.showHarmonies = true,
-    this.noteFamily,
-    this.ink = const Color(0xff17202a),
-    this.lyricInk = const Color(0xff283039),
-    this.secondary = const Color(0xff52616c),
-    this.highlight = const Color(0xff186235),
-    this.playhead = const Color(0xff56bf42),
+    super.noteFamily,
+    super.lyricFamily,
+    super.ink,
+    super.lyricInk,
+    super.secondary,
+    super.highlight,
+    super.playhead,
+    super.showHarmonies,
   }) : assert(space > 0);
 
   final double space;
-  @override
-  final String? lyricFamily;
-  @override
-  final String? noteFamily;
-  @override
-  final Color ink;
-  final Color lyricInk;
-  @override
-  final Color secondary;
-  final Color highlight;
-
-  /// Tint for the current measure and the vertical playback cursor.
-  final Color playhead;
-
-  /// Show chord symbols from the visible source parts above each system.
-  final bool showHarmonies;
 }
 
 /// Written position in half-spaces from the bottom line (0), or null for
@@ -92,13 +76,14 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
     super.key,
     required super.score,
     super.voices,
-    this.lyricMode = JianpuLyricMode.automatic,
-    this.lyricVoice,
+    super.lyricMode,
+    super.lyricVoice,
     this.style = const StaffStyle(),
     super.scale,
     super.onScaleChanged,
     super.onTap,
     super.onMeasureTap,
+    super.layoutErrorBuilder,
     super.timeline,
     super.position,
     super.followPlayback,
@@ -106,14 +91,9 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
     super.scrollController,
     super.showHeader,
   });
-  final JianpuLyricMode lyricMode;
-
-  /// Optional visible singing voice to follow for shared or automatic lyrics.
-  final Voice? lyricVoice;
-  final StaffStyle style;
 
   @override
-  Object get layoutOptions => (lyricMode, lyricVoice, style);
+  final StaffStyle style;
 
   @override
   List<StaffSystem> buildSystems(double width, Set<Voice>? voices) =>

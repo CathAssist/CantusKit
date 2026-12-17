@@ -4,8 +4,33 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'canvas.dart';
 import 'reflow.dart';
 import 'system.dart';
+
+/// Only viewport painters reuse pictures. A direct draw always emits vectors.
+abstract class SystemPainter<S extends ScoreSystem> extends CustomPainter {
+  const SystemPainter(this.system) : _cached = false;
+  const SystemPainter.cached(this.system) : _cached = true;
+
+  final S system;
+  final bool _cached;
+
+  void draw(ScoreCanvas canvas);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (_cached) {
+      ScoreRenderCache.instance._paint(this, canvas);
+    } else {
+      draw(FlutterScoreCanvas(canvas));
+    }
+  }
+
+  @override
+  bool shouldRepaint(SystemPainter<S> oldDelegate) =>
+      oldDelegate.system != system;
+}
 
 typedef _Layout = ({Object key, Set<Voice>? voices, SystemIndex rows});
 
@@ -47,11 +72,12 @@ class ScoreRenderCache with WidgetsBindingObserver {
 
   // Record vector commands in local coordinates. There is no bitmap scaling
   // or resolution-dependent cache, and the moving overlay is never recorded.
-  void paint(ScoreSystem row, Canvas canvas, void Function(Canvas) draw) {
+  void _paint(SystemPainter painter, Canvas canvas) {
+    final row = painter.system;
     var picture = _pictures.remove(row);
     if (picture == null) {
       final recorder = ui.PictureRecorder();
-      draw(Canvas(recorder));
+      painter.draw(FlutterScoreCanvas(Canvas(recorder)));
       picture = recorder.endRecording();
       _bytes += picture.approximateBytesUsed;
     }

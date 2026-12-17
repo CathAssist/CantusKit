@@ -5,6 +5,8 @@ import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'highlighted_hits.dart';
+
 class _Clock extends ValueNotifier<Duration> {
   _Clock(super.value);
   bool get connected => hasListeners;
@@ -119,6 +121,52 @@ void main() {
       expect(second.connected, isFalse);
     },
   );
+
+  testWidgets('an invalid staff detaches until it can reflow', (tester) async {
+    final xml = File(
+      '../cantus_core/example/morning.musicxml',
+    ).readAsStringSync();
+    final song = readMusicXml(xml.replaceFirst('<sign>G', '<sign>percussion'));
+    final plan = Timeline(song);
+    final supported = song.voices.skip(1).toSet();
+    final clock = _Clock(Duration.zero);
+    addTearDown(clock.dispose);
+    final failures = <UnsupportedError>[];
+    Future<void> show({Set<Voice>? voices, double scale = 1}) =>
+        tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: StaffView(
+              score: song,
+              timeline: plan,
+              position: clock,
+              voices: voices,
+              scale: scale,
+              layoutErrorBuilder: (_, error) {
+                failures.add(error);
+                return const Text('unsupported');
+              },
+            ),
+          ),
+        );
+    await show(voices: supported);
+    expect(clock.connected, isTrue);
+    await show();
+    expect(find.text('unsupported'), findsOneWidget);
+    expect(clock.connected, isFalse);
+    clock.value = plan.visits.last.start;
+    await show();
+    expect(failures.last, same(failures.first));
+    await show(scale: 1.5);
+    expect(failures.last, isNot(same(failures.first)));
+    await show(voices: supported);
+    await tester.pumpAndSettle();
+    expect(find.text('unsupported'), findsNothing);
+    expect(clock.connected, isTrue);
+    expect(highlightedHits(tester).first.measure, plan.visits.last.measure);
+    await tester.pumpWidget(StaffView(score: song));
+    expect(tester.takeException(), isA<UnsupportedError>());
+  });
 
   testWidgets('an extended syllable highlights the right verse on each pass', (
     tester,

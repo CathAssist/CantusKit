@@ -54,6 +54,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 
 ## Flutter 乐谱视图
 
+- 简谱和五线谱视图可通过 `layoutErrorBuilder` 显示排版阶段的 `UnsupportedError`，排版条件改变后重试。未设置时照常抛出。演示在五线谱视图中显示错误，避免在挂载前重复排版。直接调用 `buildSystems` 和 PDF 导出仍抛出排版异常。
 - `JianpuView` 与 `StaffView` 共用 `ScoreHeader`。中文署名整块靠右，块内左对齐，作词在上、作曲在下，角色前置并用全角冒号分隔。繁体中文使用“作詞”。从 MusicXML 读取姓名，其他语言保留源署名。
 - 两种视图共用 `ScoreViewport`。用 `ScoreHit.positionIn` 通过 `Timeline.eventsInMeasure` 在目标书面小节的历次访问中按源音符、歌词行和演唱轮次定位，切换谱式后首次挂载时定位播放小节。改变宽度、字号或可见声部时保留阅读位置。`JianpuSystemPainter`、`StaffSystemPainter` 绘制静态谱面，整组懒加载。滚动范围使用实测总高度，避免低估长谱末行的位置。音符和歌词高亮只在活动事件变化时更新，勿每帧重新解析或排整首谱。
 - 两种谱式的播放底色和竖线由样式的 `playhead` 指定，独立绘制在谱面下方。用 `Timeline.writtenPositionAt` 取得书面小节索引和小节内连续刻度，按排版列插值，兼顾变速、长音、空档和拆行。两种视图默认 `followPlayback: true`，换小节或换行时按需滚动。关闭后仍显示高亮，重新开启时定位当前行。演示在「声部 → 歌词与谱面」提供开关。

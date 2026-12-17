@@ -414,6 +414,49 @@ void main() {
     expect(p.current.value.$1!.pass, 2);
   });
 
+  testWidgets('recover from an unsupported clef without losing the song', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final xml = fixture('morning').replaceFirst('<sign>G', '<sign>percussion');
+    final s = Studio(Document.read('clef.musicxml', xml));
+    addTearDown(s.dispose);
+    final timeline = s.control.timeline;
+    final at = timeline.visits.last.start;
+    s.player.seek(at);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: studioTheme(),
+        home: Scaffold(body: Workspace(s)),
+      ),
+    );
+    await tester.tap(find.text('五线谱'));
+    await tester.pumpAndSettle();
+    final error = find.textContaining('当前五线谱无法排版');
+    expect(
+      find.descendant(of: find.byType(StaffView), matching: error),
+      findsOneWidget,
+    );
+    s.edit(() => s.control.setVisible(s.doc.voices.first, false));
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    final rows = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((w) => w.painter)
+        .whereType<StaffSystemPainter>();
+    expect(rows.last.system.lastMeasure, timeline.visits.last.measure);
+    s.edit(() => s.control.setVisible(s.doc.voices.first, true));
+    await tester.pumpAndSettle();
+    expect(error, findsOneWidget);
+    await tester.tap(find.text('简谱'));
+    await tester.pumpAndSettle();
+    expect(find.byType(JianpuView), findsOneWidget);
+    expect(s.control.timeline, same(timeline));
+    expect(s.player.position.value, at);
+  });
+
   testWidgets('follow switch stays in sync across notations on a phone', (
     tester,
   ) async {

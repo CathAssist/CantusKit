@@ -203,8 +203,6 @@ class _MusicState extends State<_Music> {
   // Stable styles let the package reuse its layout cache across mix edits.
   final _styles = <(bool, int), JianpuStyle>{};
   final _staff = <bool, StaffStyle>{};
-  Object? _checked;
-  String? _invalid;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -271,7 +269,7 @@ class _MusicState extends State<_Music> {
           followPlayback: s.followPlayback,
         );
       }
-      final view = StaffView(
+      return StaffView(
         key: key,
         score: s.doc.score,
         voices: voices,
@@ -285,29 +283,11 @@ class _MusicState extends State<_Music> {
         timeline: control.timeline,
         position: s.player.position,
         followPlayback: s.followPlayback,
-      );
-      // A staff can reject a clef or a column that doesn't fit on a phone.
-      // Keep the numbered view and transport usable in that case.
-      final options = (
-        size.maxWidth,
-        s.scale,
-        view.layoutOptions,
-        Object.hashAll(voices),
-      );
-      if (_checked != options && size.maxWidth > padding.horizontal) {
-        _checked = options;
-        _invalid = null;
-        try {
-          view.buildSystems(size.maxWidth - padding.horizontal, voices);
-        } on UnsupportedError catch (e) {
-          _invalid = e.message;
-        }
-      }
-      if (_invalid == null) return view;
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Text('当前五线谱无法排版，请缩小或切换简谱。\n$_invalid'),
+        layoutErrorBuilder: (_, error) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text('当前五线谱无法排版，请缩小或切换简谱。\n${error.message}'),
+          ),
         ),
       );
     },

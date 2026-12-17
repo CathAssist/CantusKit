@@ -1,24 +1,12 @@
 part of 'staff.dart';
 
 /// Draws the static contents of one staff system, with no playback state.
-class StaffSystemPainter extends CustomPainter {
-  const StaffSystemPainter(this.system) : _cached = false;
-  const StaffSystemPainter._cached(this.system) : _cached = true;
-  final bool _cached;
-  final StaffSystem system;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (_cached) {
-      ScoreRenderCache.instance.paint(system, canvas, _draw);
-    } else {
-      _draw(canvas);
-    }
-  }
-
-  void _draw(Canvas canvas) => draw(FlutterScoreCanvas(canvas));
+class StaffSystemPainter extends SystemPainter<StaffSystem> {
+  const StaffSystemPainter(super.system);
+  const StaffSystemPainter._cached(super.system) : super.cached();
 
   /// Draw without the screen cache or playback overlays.
+  @override
   void draw(ScoreCanvas canvas) {
     paintHarmonies(canvas, system.harmonies);
     final unit = system._unit;
@@ -53,10 +41,6 @@ class StaffSystemPainter extends CustomPainter {
     }
     music.dispose();
   }
-
-  @override
-  bool shouldRepaint(StaffSystemPainter oldDelegate) =>
-      oldDelegate.system != system;
 }
 
 class _Music extends MusicGlyphs {

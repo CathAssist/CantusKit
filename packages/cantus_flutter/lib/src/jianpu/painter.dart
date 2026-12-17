@@ -2,24 +2,12 @@ part of 'jianpu.dart';
 
 /// Paint one measured group. Consumers with a custom scroll view can reuse
 /// the same system and hit testing as [JianpuView].
-class JianpuSystemPainter extends CustomPainter {
-  const JianpuSystemPainter(this.system) : _cached = false;
-  const JianpuSystemPainter._cached(this.system) : _cached = true;
-  final bool _cached;
-  final JianpuSystem system;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (_cached) {
-      ScoreRenderCache.instance.paint(system, canvas, _draw);
-    } else {
-      _draw(canvas);
-    }
-  }
-
-  void _draw(Canvas canvas) => draw(FlutterScoreCanvas(canvas));
+class JianpuSystemPainter extends SystemPainter<JianpuSystem> {
+  const JianpuSystemPainter(super.system);
+  const JianpuSystemPainter._cached(super.system) : super.cached();
 
   /// Draw without the screen cache or playback overlays.
+  @override
   void draw(ScoreCanvas canvas) {
     paintHarmonies(canvas, system.harmonies);
     final fonts = system._fonts;
@@ -151,10 +139,6 @@ class JianpuSystemPainter extends CustomPainter {
       canvas.drawPath(path, pen);
     }
   }
-
-  @override
-  bool shouldRepaint(JianpuSystemPainter oldDelegate) =>
-      system != oldDelegate.system;
 }
 
 void _paintHit(

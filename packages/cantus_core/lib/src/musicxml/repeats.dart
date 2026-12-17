@@ -6,6 +6,37 @@ final _daCapoText = RegExp(
 );
 final _fineText = RegExp(r'^Fine\.?$', caseSensitive: false);
 
+// A left barline shares the preceding measure's right edge. Resolve the
+// printed strokes independently of repeat/ending navigation and voice cursors.
+void _readBarStyle(
+  XmlElement e,
+  List<_Bar> bars,
+  int index,
+  void Function(String) report,
+) {
+  final raw = _text(e, 'bar-style');
+  if (raw == null || e.getElement('repeat') != null) return;
+  final style = switch (raw) {
+    'regular' => BarlineStyle.regular,
+    'light-light' => BarlineStyle.lightLight,
+    'light-heavy' => BarlineStyle.lightHeavy,
+    _ => null,
+  };
+  final owner = switch (e.getAttribute('location') ?? 'right') {
+    'right' => index,
+    'left' => index - 1,
+    _ => -1,
+  };
+  if (owner < 0 || style == null) {
+    report('bar-style');
+    return;
+  }
+  // A conflicting visual mark must not invalidate an otherwise playable score.
+  final bar = bars[owner];
+  bar.rightBarline ??= style;
+  if (bar.rightBarline != style) report('conflicting-bar-style');
+}
+
 /// Merge navigation repeated on multiple parts before expanding it once.
 final class _Barlines {
   bool forward = false;

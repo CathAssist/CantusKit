@@ -28,7 +28,12 @@ typedef RepeatRange = ({
   int? secondEndingEnd,
 });
 
+/// Written strokes only. Repeat navigation is stored separately.
+enum BarlineStyle { regular, lightLight, lightHeavy }
+
 final class Measure {
+  /// Explicit closing style, or null for the usual inferred barline.
+  final BarlineStyle? rightBarline;
   final int length;
   final String? number;
   final bool implicit;
@@ -52,6 +57,7 @@ final class Measure {
     this.tempo,
     Iterable<ScoreNote> notes, {
     this.number,
+    this.rightBarline,
     this.implicit = false,
     Map<Staff, StaffAttributes> staves = const {},
     Iterable<ClefChange> clefChanges = const [],

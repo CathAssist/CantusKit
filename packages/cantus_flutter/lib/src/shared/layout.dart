@@ -220,6 +220,56 @@ class SystemGrid {
   }
 }
 
+typedef SystemBarline = ({
+  double x,
+  BarlineStyle style,
+  bool repeatStart,
+  bool repeatEnd,
+});
+
+/// A wrapped boundary closes the previous system. Only a forward repeat
+/// (or the plain opening rule in numbered notation) starts the next one.
+Iterable<SystemBarline> systemBarlines(
+  Score score,
+  List<BarPiece> group,
+  SystemGrid grid, {
+  bool drawOpening = false,
+  double rightInset = 0,
+}) sync* {
+  SystemBarline boundary(
+    int i,
+    double x, {
+    bool first = false,
+    bool last = false,
+  }) {
+    final forward = !last && score.repeats.any((r) => r.start == i);
+    final backward = !first && score.repeats.any((r) => r.end == i);
+    var style = BarlineStyle.regular;
+    if (!first && !forward && !backward) {
+      final end =
+          last && (i == score.measures.length || i - 1 == score.daCapoFine);
+      style =
+          score.measures[i - 1].rightBarline ??
+          (end ? BarlineStyle.lightHeavy : BarlineStyle.regular);
+    }
+    return (x: x, style: style, repeatStart: forward, repeatEnd: backward);
+  }
+
+  for (final piece in group) {
+    if (!piece.startBar) continue;
+    final first = piece == group.first;
+    final line = boundary(
+      piece.measure,
+      grid.starts[piece.measure]!,
+      first: first,
+    );
+    if (!first || drawOpening || line.repeatStart) yield line;
+  }
+  if (group.last.endBar) {
+    yield boundary(group.last.measure + 1, grid.right - rightInset, last: true);
+  }
+}
+
 typedef ScoreLabel = ({
   String text,
   Offset center,

@@ -81,6 +81,7 @@ final class _Bar {
   final dynamics = <DynamicMark>[];
   final harmonies = <HarmonyMark>[];
   final navigation = _Barlines();
+  BarlineStyle? rightBarline;
 
   _Bar(XmlElement m)
     : number = m.getAttribute('number'),
@@ -100,6 +101,7 @@ final class _Bar {
       tempos[0] ?? inherited,
       notes,
       number: number,
+      rightBarline: rightBarline,
       implicit: implicit,
       staves: staves,
       clefChanges: clefChanges,
@@ -164,6 +166,7 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
             case 'direction' || 'sound':
               _direction(e, bar, name, cursor, attributes.unit, report);
             case 'barline':
+              _readBarStyle(e, bars, i, report);
               if (bar.navigation.read(e, cursor)) closed = true;
             case 'note' || 'backup' || 'forward':
               if (closed) {

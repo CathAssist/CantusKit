@@ -3,7 +3,6 @@ part of 'jianpu.dart';
 const _markScale = .36;
 typedef _Segment = ({double x, double end, double y});
 typedef _Arc = ({_Segment line, bool left, bool right, String? count});
-typedef _Boundary = ({double x, bool repeatStart, bool repeatEnd});
 
 class JianpuSystem extends ScoreSystem<JianpuHit> {
   JianpuSystem._(
@@ -26,14 +25,13 @@ class JianpuSystem extends ScoreSystem<JianpuHit> {
   final _beams = <_Segment>[];
   final _marks = <({int code, Offset origin, double unit})>[];
   final _arcs = <_Arc>[];
-  final _bars = <_Boundary>[];
+  final _bars = <SystemBarline>[];
   final _rows = <double>[];
   @override
   late final int firstTick;
   @override
   late final int lastTick;
   double _gutter = 0;
-  bool _final = false;
   @override
   late final List<JianpuHit> hits = List.unmodifiable(_notes);
 
@@ -108,36 +106,11 @@ class _SystemBuilder {
         style: fonts.index,
       ));
     }
-    for (final p in group) {
-      if (p.startBar) {
-        _boundary(grid.starts[p.measure]!, p.measure, first: p == first);
-      }
-    }
-    if (group.last.endBar) {
-      final after = group.last.measure + 1;
-      _boundary(right, after, last: true);
-      system._final =
-          after == score.measures.length ||
-          group.last.measure == score.daCapoFine;
-    }
+    system._bars.addAll(systemBarlines(score, group, grid, drawOpening: true));
     for (final row in _rows) {
       row.place();
     }
     return system;
-  }
-
-  void _boundary(
-    double x,
-    int measure, {
-    bool first = false,
-    bool last = false,
-  }) {
-    final repeats = book.score.repeats;
-    system._bars.add((
-      x: x,
-      repeatStart: !last && repeats.any((r) => r.start == measure),
-      repeatEnd: !first && repeats.any((r) => r.end == measure),
-    ));
   }
 }
 

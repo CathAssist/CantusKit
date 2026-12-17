@@ -34,6 +34,7 @@ List<int> _match(Score score) {
     }
     var hash = Object.hash(
       bar.length,
+      bar.rightBarline,
       bar.notes.length,
       Object.hashAll(bar.harmonies),
     );
@@ -77,6 +78,7 @@ class _MeasureKey {
     if (other is! _MeasureKey) return false;
     final b = other.bar;
     if (bar.length != b.length ||
+        bar.rightBarline != b.rightBarline ||
         bar.notes.length != b.notes.length ||
         bar.staves.length != b.staves.length ||
         !listEquals(bar.harmonies, b.harmonies)) {

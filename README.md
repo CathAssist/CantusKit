@@ -641,6 +641,12 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
   override [direction offsets](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/offset/).
   Only direction offsets marked `sound="yes"` affect playback. Offsets must
   use integer divisions and stay within the measure.
+- `Measure.rightBarline` stores explicit `regular`, `light-light` and
+  `light-heavy` strokes. The default location is right. A left mark closes
+  the previous bar, including at a line break. Matching parts share a rule.
+  Conflicts keep the first supported style with a `conflicting-bar-style`
+  diagnostic. Unsupported styles or positions (middle or before the first
+  bar) emit `bar-style`. Repeat signs take precedence over printed strokes.
 - Whole and non-nested section repeats up to 16 passes, including paired
   first and second endings. The limits are 1,000,000 ticks per quarter,
   100,000 performed measures and 1,000,000 events.

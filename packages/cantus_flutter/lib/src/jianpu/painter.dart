@@ -54,12 +54,13 @@ class JianpuSystemPainter extends CustomPainter {
 
     for (final b in system._bars) {
       final x = b.x;
-      final isFinal = system._final && b == system._bars.last;
+      final isFinal = b.style == BarlineStyle.lightHeavy;
       final heavy = isFinal || b.repeatStart || b.repeatEnd;
       for (final y in system._rows) {
         void vertical(double d, double w) =>
             stroke(x + d * em, y - em * .48, x + d * em, y + em * .48, w);
         vertical(0, heavy ? .115 : .065);
+        if (b.style == BarlineStyle.lightLight) vertical(-.18, .065);
         if (isFinal || b.repeatEnd) vertical(-.18, .05);
         if (b.repeatStart) vertical(.18, .05);
         for (final side in [if (b.repeatEnd) -1, if (b.repeatStart) 1]) {

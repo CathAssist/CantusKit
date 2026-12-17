@@ -214,7 +214,6 @@ class _Row {
   void _lines() {
     final start = book.gutter;
     final first = system.group.first;
-    final last = system.group.last;
     final opening = book.signatures[first.measure][voice]!;
     final s = first.startBar
         ? opening.signature
@@ -261,25 +260,13 @@ class _Row {
       digits(meter.beats, 1);
       digits(meter.beatType, 3);
     }
-    final score = book.score;
-    for (final piece in system.group) {
-      if (!piece.startBar) continue;
-      final x = grid.starts[piece.measure]!;
-      final forward = score.repeats.any((r) => r.start == piece.measure);
-      final backward =
-          piece != first && score.repeats.any((r) => r.end == piece.measure);
-      if (piece != first || forward) {
-        _barline(x, forward: forward, backward: backward);
-      }
-    }
-    if (last.endBar) {
-      final after = last.measure + 1;
-      _barline(
-        grid.right - .14,
-        backward: score.repeats.any((r) => r.end == after),
-        finalBar:
-            after == score.measures.length || last.measure == score.daCapoFine,
-      );
+    for (final line in systemBarlines(
+      book.score,
+      system.group,
+      grid,
+      rightInset: .14,
+    )) {
+      _barline(line);
     }
   }
 
@@ -308,14 +295,14 @@ class _Row {
     }
   }
 
-  void _barline(
-    double x, {
-    bool forward = false,
-    bool backward = false,
-    bool finalBar = false,
-  }) {
+  void _barline(SystemBarline line) {
+    final x = line.x;
+    final forward = line.repeatStart, backward = line.repeatEnd;
+    final finalBar = line.style == BarlineStyle.lightHeavy;
     drawing.vertical(x, 0, 4, backward || forward || finalBar ? .32 : .14);
-    if (finalBar || backward) drawing.vertical(x - .56, 0, 4, .14);
+    if (line.style == BarlineStyle.lightLight || finalBar || backward) {
+      drawing.vertical(x - .56, 0, 4, .14);
+    }
     if (forward) drawing.vertical(x + .56, 0, 4, .14);
     for (final side in [if (forward) 1, if (backward) -1]) {
       for (final y in [1.5, 2.5]) {

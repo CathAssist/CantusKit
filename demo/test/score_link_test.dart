@@ -15,6 +15,60 @@ import 'fixtures.dart';
 void main() {
   final uri = Uri.parse('https://example.org/download?id=123');
 
+  test('startup keeps the default sample without an mxl parameter', () {
+    expect(initialScoreLink(null), isNull);
+    expect(
+      initialScoreLink(Uri.parse('https://host/CantusKit/?lang=zh')),
+      isNull,
+    );
+  });
+
+  test('startup accepts direct links and decodes nested URLs once', () {
+    const base = 'https://cathassist.github.io/CantusKit/';
+    expect(
+      initialScoreLink(Uri.parse('$base?mxl=https://host/song.mxl')),
+      Uri.parse('https://host/song.mxl'),
+    );
+    const score = 'https://host/赞歌.mxl?id=1&sig=a%2Fb+c%3D';
+    final page = Uri.parse('$base?lang=zh&mxl=${Uri.encodeComponent(score)}#/');
+    expect(initialScoreLink(page), Uri.parse(score));
+  });
+
+  test('unrelated malformed parameters do not affect startup', () {
+    const page = 'https://host/CantusKit/?ref=%FF';
+    expect(initialScoreLink(Uri.parse(page)), isNull);
+    expect(
+      initialScoreLink(Uri.parse('$page&mxl=https://host/song.mxl')),
+      Uri.parse('https://host/song.mxl'),
+    );
+    expect(
+      () => initialScoreLink(Uri.parse('$page&mxl')),
+      throwsFormatException,
+    );
+  });
+
+  test('invalid or ambiguous startup links fail without echoing secrets', () {
+    for (final value in [
+      '',
+      'file:///secret',
+      'javascript:alert(1)',
+      '%FF',
+      'https://user:secret@host/song.mxl',
+      'https://host/a.mxl&mxl=https://host/b.mxl',
+    ]) {
+      expect(
+        () => initialScoreLink(Uri.parse('https://host/?mxl=$value')),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            isNot(contains('secret')),
+          ),
+        ),
+      );
+    }
+  });
+
   test('only accepts HTTP(S) and keeps query parameters out of filenames', () {
     for (final value in [
       '',

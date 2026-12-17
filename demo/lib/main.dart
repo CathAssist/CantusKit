@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
@@ -21,7 +22,7 @@ void main() => runApp(
     locale: const Locale('zh', 'CN'),
     supportedLocales: const [Locale('zh', 'CN')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: const Demo(),
+    home: Demo(launchUri: kIsWeb ? Uri.base : null),
   ),
 );
 
@@ -36,7 +37,9 @@ const samples = {
 enum _Output { pdf, print, wav, xml }
 
 class Demo extends StatefulWidget {
-  const Demo({super.key});
+  const Demo({super.key, this.launchUri});
+
+  final Uri? launchUri;
 
   @override
   State<Demo> createState() => _DemoState();
@@ -63,7 +66,16 @@ class _DemoState extends State<Demo> {
         return AppExitResponse.exit;
       },
     );
-    _sample(samples.keys.first);
+    try {
+      final link = initialScoreLink(widget.launchUri);
+      if (link == null) {
+        _sample(samples.keys.first);
+      } else {
+        _download(link);
+      }
+    } on FormatException catch (e) {
+      error = (message: e.message, link: null);
+    }
   }
 
   Future<void> _choose() async {

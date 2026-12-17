@@ -2,6 +2,18 @@
 
 这个 Flutter 示例支持 Windows、macOS、Linux 原生窗口和 Web。拖入一份可信的 `.musicxml`、`.xml` 或 `.mxl` 文件，也可以点击「导入乐谱」选择文件，或点击「从链接导入」（窄屏为链接图标）粘贴 HTTP(S) 乐谱直链。应用自动解析、排版并准备音轨。本地文件不会上传，点击播放才出声。导入失败会显示原因并保留原谱。
 
+## 用链接直接打开乐谱
+
+Web 版在启动时读取 `mxl` 参数。将乐谱直链作为一个完整的参数值编码，尤其是带签名、`&` 或 `+` 的地址。
+
+```js
+const demo = new URL('https://cathassist.github.io/CantusKit/');
+demo.searchParams.set('mxl', 'https://example.org/score.mxl?id=123&version=2');
+window.location.href = demo.href;
+```
+
+不传参数时仍打开默认示例。链接无效时页面会提示错误，下载失败时可点击「重试」。乐谱服务器需允许跨域读取，GitHub Pages 请使用 HTTPS 直链。页面地址会留在浏览器历史记录中，分享时请使用公开链接。
+
 ## 运行
 
 需要 Flutter 3.47+ 和 Dart 3.13+。先在对应系统安装 Flutter 桌面工具链，用 `flutter doctor` 检查。五份示例乐谱随 [assets/scores/](assets/scores/) 目录一起打包，独立于引擎测试数据。

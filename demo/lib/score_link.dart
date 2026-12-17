@@ -6,6 +6,30 @@ import 'package:material_ui/material_ui.dart';
 
 import 'score_file.dart';
 
+/// No parameter selects the bundled example. A bad link must not silently
+/// open a different score or include a signed URL in the error message.
+Uri? initialScoreLink(Uri? page) {
+  if (page == null || !page.hasQuery) return null;
+  const invalid = FormatException('mxl 参数无效，请提供一个 HTTP 或 HTTPS 乐谱链接。');
+  // queryParametersAll would also decode malformed values in unrelated fields.
+  String? encoded;
+  for (final field in page.query.split('&')) {
+    if (field == 'mxl') throw invalid;
+    if (!field.startsWith('mxl=')) continue;
+    if (encoded != null) throw invalid;
+    encoded = field.substring('mxl='.length);
+  }
+  if (encoded == null) return null;
+  final String value;
+  try {
+    // Decode the outer URL once, keeping escapes in the score URL intact.
+    value = Uri.decodeQueryComponent(encoded);
+  } on FormatException {
+    throw invalid;
+  }
+  return scoreLink(value) ?? (throw invalid);
+}
+
 Uri? scoreLink(String text) {
   final uri = Uri.tryParse(text.trim());
   if (uri == null ||

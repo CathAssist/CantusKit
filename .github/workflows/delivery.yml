@@ -14,6 +14,11 @@ jobs:
       - run: tool/verify.sh
         env:
           MAX_RSS_MIB: '512'
+      - name: Exercise the Linux playback queue with a silent ALSA device
+        working-directory: packages/cantus_playback
+        run: |
+          printf 'pcm.!default { type null }\n' > "$RUNNER_TEMP/asound.conf"
+          ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf" dart test test/device_output.dart
       - run: PUB_OFFLINE=1 tool/package.sh linux-aot
       - name: Build web demo
         working-directory: demo

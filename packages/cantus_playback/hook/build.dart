@@ -7,14 +7,24 @@ void main(List<String> args) async {
     if (!input.config.buildCodeAssets) return;
     final os = input.config.code.targetOS;
     final apple = os == OS.macOS || os == OS.iOS;
-    if (!apple && os != OS.android) return;
+    final desktop = os == OS.windows || os == OS.linux;
+    if (!apple && !desktop && os != OS.android) return;
     await CBuilder.library(
       name: input.packageName,
       assetName: 'src/device.dart',
-      sources: ['src/device.c'],
+      sources: [desktop ? 'src/desktop.cpp' : 'src/device.c'],
+      includes: [if (desktop) 'src/third_party'],
+      language: desktop ? Language.cpp : Language.c,
+      // Keep miniaudio private if a host loads another version.
+      flags: [if (os == OS.linux) '-fvisibility=hidden'],
       frameworks: [if (apple) 'AudioToolbox'],
-      libraries: [if (os == OS.android) 'dl'],
-      std: 'c11',
+      libraries: [
+        if (os == OS.android || os == OS.linux) 'dl',
+        // CBuilder's implicit -lstdc++ precedes the object files. Link it
+        // after them too so --as-needed keeps the C++ runtime dependency.
+        if (os == OS.linux) ...['pthread', 'm', 'stdc++'],
+      ],
+      std: desktop ? 'c++14' : 'c11',
     ).run(input: input, output: output);
   });
 }

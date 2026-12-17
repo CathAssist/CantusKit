@@ -68,7 +68,11 @@ final class DeviceOutput implements AudioOutput {
   }
 
   static Pointer<Void> _allocate(int rate, int capacity, int length) {
-    if (!(Platform.isMacOS || Platform.isIOS || Platform.isAndroid)) {
+    if (!(Platform.isMacOS ||
+        Platform.isIOS ||
+        Platform.isAndroid ||
+        Platform.isWindows ||
+        Platform.isLinux)) {
       throw UnsupportedError(
         'No built-in output for ${Platform.operatingSystem}',
       );

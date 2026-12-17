@@ -90,11 +90,11 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - `InstrumentBank` 使用 MusicXML 的一基编号，由播放库的 `BuiltInTone.values` 提供钢琴 1、合唱 53（立体声采样）两种音色。验收应用在宿主层提供管风琴伴奏。未注册的编号默认回退到钢琴。演示层只负责本地化名称和切换。用 `CantusRenderer.withSettings(programs: ...)` 或 `CantusPlayer.configure(programs: ...)` 替换声部音色映射，省略时保持原选择，传空映射恢复原谱。可注入 `PlaybackInstrument` 或加载本地归一化单声道 PCM 构造 `SampleInstrument`。音色要能从任意采样位置继续演奏，避免拖动到延音中间重新起音。按谱中写出的声部合成，不自动编配和声。
 - `CantusPlayer` 和 `renderWave` 通过相同的 `PcmReader` 读取交错双声道 PCM。设备回调只搬运采样，缓冲不足时补静音并计数，补入的帧不推进谱面。定时器只补充缓冲和发布位置。用 `player.positions` 更新两种谱式共用的 `ValueNotifier<Duration>`。释放页面时取消订阅并调用 `player.dispose()`。
 - 钢琴按频率、力度和绝对位置缓存纯音色采样，单个渲染器上限 16 MiB。合唱按需解码并共享 15 组立体声采样，按音区使用原始调音和循环点。用 `packages/cantus_playback/tool/extract_choir.py` 生成采样数据，分发时保留 [音源许可](packages/cantus_playback/NOTICES)。混音、包络和混响在读取时计算，自定义音色按调用方要求的范围渲染。保持纯 Dart 合成和宿主音频输出解耦。
-- 原生输出使用 Dart 构建钩子，macOS 和 iOS 接 Audio Unit，Android 8.0 及以上接 AAudio。其他输出可实现 `AudioOutput`。宿主负责音频会话、焦点、中断和生命周期。设备取帧、音频实际传到扬声器或耳机是不同的时间点，记录测试平台和测量方法。
+- 原生输出使用 Dart 构建钩子，macOS 和 iOS 接 Audio Unit，Android 8.0 及以上接 AAudio，Windows 和 Linux 使用播放包内置的 miniaudio 队列。miniaudio 头文件随包提供，更新时同步核对 `NOTICES` 中的版本、校验值和许可。其他输出可实现 `AudioOutput`。宿主负责音频会话、焦点、中断和生命周期。设备取帧、音频实际传到扬声器或耳机是不同的时间点，记录测试平台和测量方法。
 
 ## 开发与验证
 
-[桌面与 Web 演示](demo/README.md)在 `demo/` 中组合四个包，从本地或 HTTP(S) 直链读取 MusicXML / MXL。预览统一用 `CantusPlayer` 流式合成 44.1 kHz 双声道，按已消费帧数更新谱面。macOS 使用内置 Audio Unit，Windows 和 Linux 使用演示程序的 miniaudio 队列，Web 通过 `AudioOutput` 对接 Web Audio API。仅导出 WAV 时组装完整音频并检查 128 MiB 上限。Web 音频同步测试用 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和平台音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。
+[桌面与 Web 演示](demo/README.md)在 `demo/` 中组合四个包，从本地或 HTTP(S) 直链读取 MusicXML / MXL。预览统一用 `CantusPlayer` 流式合成 44.1 kHz 双声道，按已消费帧数更新谱面。桌面端共用播放包的内置设备输出，Web 通过 `AudioOutput` 对接 Web Audio API。仅导出 WAV 时组装完整音频并检查 128 MiB 上限。Web 音频同步测试用 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和 Web 音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。
 
 Web 演示支持 `?mxl=<编码后的乐谱直链>`，启动时只读取一次，复用手动链接导入。未传参数时打开默认示例。GitHub Pages 在 `/CantusKit/` 子路径下运行。
 

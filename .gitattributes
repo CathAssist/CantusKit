@@ -1,1 +1,2 @@
 packages/cantus_playback/lib/src/choir_data.g.dart -diff linguist-generated=true
+packages/cantus_playback/src/third_party/miniaudio.h -text -diff linguist-vendored=true

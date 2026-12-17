@@ -30,7 +30,7 @@ case "$target" in
     product=build/macos/Build/Products/Release/cantus_acceptance.app ;;
   linux-aot)
     # Exercise the release compiler and bundled resources without GTK or
-    # a desktop runner. There is no built-in Linux audio device.
+    # a desktop runner. This does not exercise audio output.
     flutter assemble --output=build -dTargetPlatform=linux-x64 \
       -dBuildMode=release -dTargetFile=lib/main.dart -dTreeShakeIcons=true \
       release_bundle_linux-x64_assets

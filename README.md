@@ -441,8 +441,11 @@ if (target != null) player.seek(target);
   pages. The cache grows on demand. Custom patches always receive the
   requested range. Gain, attack, release, pan and room reflections are
   applied at read time. Each reader has its own room state.
-- Native device output uses Audio Unit on macOS/iOS and AAudio on
-  Android 8.0 or newer. Dart build hooks use the platform C toolchain.
+- Native device output uses Audio Unit on macOS/iOS, AAudio on
+  Android 8.0 or newer, and miniaudio on Windows/Linux. Dart build hooks
+  compile the bundled sources with the platform toolchain (C++14 on
+  Windows/Linux, C11 elsewhere). No runner changes or separate miniaudio
+  download are needed. See [third-party notices](packages/cantus_playback/NOTICES).
   Hosts can also implement `AudioOutput`. The clock counts frames pulled by
   the device. Silence caused by starvation does not advance the score.
   At a note or measure boundary, `positionAt` restores the original score
@@ -462,7 +465,10 @@ dart test
 dart run tool/render_advent.dart
 ```
 
-On a supported host run `dart run tool/play_advent.dart --check` for a
+On a supported host run `dart test test/device_output.dart` to exercise
+native buffer starvation and recovery with silent samples at 44.1 and
+48 kHz. Linux CI uses an ALSA null device for this test.
+Run `dart run tool/play_advent.dart --check` for a
 silent device-clock check. Use `--solo` to hear the melody or no arguments
 for all four voices. For another score, stream an export with
 `await renderWave(renderer).pipe(File('score.wav').openWrite())` using

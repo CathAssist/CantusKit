@@ -186,10 +186,17 @@ NoteNotation _notation(
   final tied = <NotationLine>[],
       slurs = <NotationLine>[],
       tuplets = <NotationLine>[];
+  final marks = <NoteMark>[];
   final lines = {'tied': tied, 'slur': slurs, 'tuplet': tuplets};
   for (final group in e.findElements('notations')) {
     for (final n in group.childElements) {
       final tag = n.name.local;
+      if (tag == 'fermata' || tag == 'ornaments') {
+        if (group.getAttribute('print-object') != 'no') {
+          _readMarks(n, marks, report);
+        }
+        continue;
+      }
       final list = lines[tag];
       if (list == null) {
         report(tag);
@@ -262,6 +269,57 @@ NoteNotation _notation(
     tied: tied,
     slurs: slurs,
     tuplets: tuplets,
+    marks: marks,
     syllables: syllables,
   );
+}
+
+void _readMarks(
+  XmlElement element,
+  List<NoteMark> marks,
+  void Function(String) report,
+) {
+  if (element.name.local == 'fermata') {
+    final kind = switch (element.innerText.trim()) {
+      '' || 'normal' => NoteMarkKind.fermata,
+      'angled' => NoteMarkKind.shortFermata,
+      'square' => NoteMarkKind.longFermata,
+      'double-angled' => NoteMarkKind.veryShortFermata,
+      'double-square' => NoteMarkKind.veryLongFermata,
+      _ => null,
+    };
+    if (kind == null) {
+      report('fermata');
+    } else {
+      marks.add((
+        kind: kind,
+        below: element.getAttribute('type') == 'inverted',
+      ));
+    }
+    return;
+  }
+
+  // Preserve known siblings even if the group also contains a wavy line,
+  // tremolo or an accidental that cannot yet be engraved.
+  var unsupported = false;
+  for (final child in element.childElements) {
+    final kind = switch (child.name.local) {
+      'trill-mark' => NoteMarkKind.trill,
+      'turn' => NoteMarkKind.turn,
+      'inverted-turn' => NoteMarkKind.invertedTurn,
+      'mordent' => NoteMarkKind.mordent,
+      'inverted-mordent' => NoteMarkKind.invertedMordent,
+      _ => null,
+    };
+    if (kind == null ||
+        child.getAttribute('long') == 'yes' ||
+        child.getAttribute('slash') == 'yes' ||
+        child.getAttribute('approach') != null ||
+        child.getAttribute('departure') != null) {
+      unsupported = true;
+      continue;
+    }
+    marks.add((kind: kind, below: child.getAttribute('placement') == 'below'));
+  }
+  if (unsupported) report('ornaments');
 }

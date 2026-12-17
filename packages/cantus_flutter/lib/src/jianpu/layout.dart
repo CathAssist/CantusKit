@@ -101,6 +101,7 @@ class JianpuLayout {
 
 class _Column extends ScoreColumn {
   _Column(super.measure, super.tick);
+  Map<Voice, MarkStack>? marks;
   final tones = <Voice, List<_Tone>>{};
 }
 
@@ -218,6 +219,17 @@ class _Book {
           );
           right = math.max(right, (half + em * .25 * s.dots) * factor);
           if (t.note.start != col.tick) continue;
+          final marks = t.details?.marks;
+          if (marks != null && marks.isNotEmpty) {
+            final symbols = (col.marks ??= {}).putIfAbsent(
+              t.note.voice,
+              MarkStack.new,
+            );
+            symbols.add(marks);
+            final markHalf = symbols.halfWidth * em * _markScale * factor;
+            left = math.max(left, markHalf);
+            right = math.max(right, markHalf);
+          }
           if (patterns == null) spans.read(t.note, t.details, col.index);
           if (shared != null && shared != t.note.voice) continue;
           for (final lyric in t.note.lyrics.values) {

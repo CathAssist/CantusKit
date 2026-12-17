@@ -88,7 +88,9 @@ Future<Uint8List?> renderScorePdf(
   final text = await rootBundle.load(
     textFont?.asset ?? '$_assets/NotoSansDigits.ttf',
   );
-  final music = staff
+  final needsMusic =
+      staff || systems.whereType<JianpuSystem>().any((row) => row.hasNoteMarks);
+  final music = needsMusic
       ? await rootBundle.load('$_assets/CantusMusic.ttf')
       : null;
   if (cancelled?.call() == true) return null;

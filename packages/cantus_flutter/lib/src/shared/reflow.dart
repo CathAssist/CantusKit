@@ -111,6 +111,7 @@ class _MeasureKey {
           x?.accidental != y?.accidental ||
           x?.stem != y?.stem ||
           x?.timeModification != y?.timeModification ||
+          !listEquals(x?.marks, y?.marks) ||
           !listEquals(x?.beams, y?.beams)) {
         return false;
       }

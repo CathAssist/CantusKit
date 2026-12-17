@@ -34,6 +34,13 @@ class JianpuSystemPainter extends CustomPainter {
       canvas.drawLine(Offset(x, y), Offset(x2, y2), pen);
     }
 
+    if (system._marks.isNotEmpty) {
+      final music = MusicGlyphs(canvas, em * _markScale, ink.color);
+      for (final m in system._marks) {
+        music.glyph(m.code, m.origin, m.unit / music.unit);
+      }
+      music.dispose();
+    }
     for (final label in system._labels) {
       paintScoreText(
         canvas,

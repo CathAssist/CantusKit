@@ -59,36 +59,8 @@ class StaffSystemPainter extends CustomPainter {
       oldDelegate.system != system;
 }
 
-// SMuFL specifies four staff spaces per em. Align the glyph's baseline
-// directly to its staff position, independently of platform line metrics.
-class _Music {
-  _Music(this.canvas, this.unit, this.color);
-  final ScoreCanvas canvas;
-  final double unit;
-  final Color color;
-  final _cache = <(int, double), TextPainter>{};
-  void glyph(int code, Offset origin, double scale) {
-    final p = _cache.putIfAbsent(
-      (code, scale),
-      () => scoreTextPainter(
-        String.fromCharCode(code),
-        TextStyle(
-          fontFamily: 'Bravura',
-          package: 'cantus_flutter',
-          fontSize: unit * 4 * scale,
-          color: color,
-        ),
-        double.infinity,
-      ),
-    );
-    canvas.drawText(
-      p,
-      origin.translate(
-        0,
-        -p.computeDistanceToActualBaseline(TextBaseline.alphabetic),
-      ),
-    );
-  }
+class _Music extends MusicGlyphs {
+  _Music(super.canvas, super.unit, super.color);
 
   void hit(StaffSystem system, StaffHit hit, {bool active = false}) {
     final symbol = hit.symbol;
@@ -106,12 +78,6 @@ class _Music {
         active ? system._lyrics.copyWith(color: color) : system._lyrics,
         hit.rect.width + .1,
       );
-    }
-  }
-
-  void dispose() {
-    for (final p in _cache.values) {
-      p.dispose();
     }
   }
 }

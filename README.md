@@ -650,7 +650,17 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
   the corresponding bars. Matching directions on different parts coalesce.
   Both views print one mark per boundary, even on split measures.
 
-Inspect `score.diagnostics` for recognized omissions such as ornaments,
+Both numbered and staff notation, including PDF export, draw note and rest
+marks from `NoteNotation.marks`. Supported fermatas are normal (including an
+empty element), angled, square, double-angled and double-square, upright or
+inverted. Supported ornaments are trill marks, turns, inverted turns, mordents
+and inverted mordents with above/below placement. These are visual marks only.
+They do not add notes or change timing. `JianpuSystem.hasNoteMarks` indicates
+when a numbered row uses the music font. To regenerate the print glyphs alone,
+run `python3 packages/cantus_pdf/tool/pdf_fonts.py --music-only` with fonttools
+4.69.1.
+
+Inspect `score.diagnostics` for recognized omissions such as complex ornaments,
 articulations or instrument changes. Invalid semantic data raises
 `FormatException`. Unsupported timing and navigation such as grace `make-time`, cue notes,
 nested repeats, complex endings, multiple jumps, D.C. combined with repeat

@@ -253,7 +253,7 @@ void main() {
     final s = readBar(
       hold.replaceFirst(
         '</note>',
-        '<notations><ornaments><trill-mark/></ornaments></notations></note>',
+        '<notations><ornaments><tremolo type="single">2</tremolo></ornaments></notations></note>',
       ),
     );
     expect(s.diagnostics.single, (part: 'P', measure: 0, feature: 'ornaments'));

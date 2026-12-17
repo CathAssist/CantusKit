@@ -42,6 +42,19 @@ def convert(source, codes, family, folder=assets):
     font.save(folder / (family + ".ttf"))
 
 
+def convert_music():
+    music = TTFont(assets.parents[1] / "cantus_flutter/assets/bravura/Bravura.otf")
+    # Both painters use Bravura for fermatas and ornaments.
+    convert(music, [*range(0xe000, 0xe0a5), 0xe1e7, *range(0xe240, 0xe265),
+                    *range(0xe4c0, 0xe4ca), *range(0xe4e2, 0xe4ec),
+                    *range(0xe566, 0xe569), 0xe56c, 0xe56d], "CantusMusic")
+
+
+if sys.argv[1:] == ["--music-only"]:
+    convert_music()
+    sys.exit()
+
+
 # https://github.com/notofonts/noto-cjk/blob/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf
 path = Path(sys.argv[1])
 if hashlib.sha256(path.read_bytes()).hexdigest() != "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b":
@@ -58,7 +71,4 @@ for path in (demo / "scores").glob("*.musicxml"):
             codes.update(map(ord, node.text or ""))
 convert(noto, codes, "NotoSansSC-Subset", demo)
 convert(noto, range(32, 127), "NotoSansDigits")
-music = TTFont(assets.parents[1] / "cantus_flutter/assets/bravura/Bravura.otf")
-# SMuFL ranges used by the staff painter, including time signatures and flags.
-convert(music, [*range(0xe000, 0xe0a5), 0xe1e7, *range(0xe240, 0xe265),
-                *range(0xe4e2, 0xe4ec)], "CantusMusic")
+convert_music()

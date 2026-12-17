@@ -45,6 +45,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - `readMusicXml` 返回 `Score`，`readMusicXmlDocument` 额外返回补齐音符 ID、修正重复歌词行号的 XML 供排版器使用。保留源谱原有音符 ID。缺失 ID 时按文档中的 part、小节和音符顺序生成并避开冲突。跨版本保存位置应使用源谱提供的稳定 ID。
 - `Measure.harmonies` 保存可打印的和弦标记，包含 part、可选 staff、小节内 tick 和文字。按当前游标加上 `offset` 乘当前 divisions 对应的刻度换算，允许小节内正负偏移。标记不推进游标，不生成发声音符。支持根音、常用和弦类型、自定义后缀和斜线低音。无法表达的功能和声、复合根音或显式级数修改记录 `harmony` 诊断。
 - `Score.parts` 保存名称和乐器，MIDI 通道、音色等保留 MusicXML 原有编号。`Score.voices` 与 `Score.lyricLines` 枚举声部和歌词行。`Score.notation` 按音符 ID 查找记谱信息。`Measure.staffFor` 查询继承后的谱表属性，`Measure.soundingMidi` 从书写音高及移调计算实际音高。
+- `NoteNotation.marks` 保存音符和休止符上的普通、尖角、方形、双尖角和双方形延长记号，以及颤音、回音、逆回音、波音和逆波音。简谱、五线谱和 PDF 按上下位置绘制，同一和弦的相同记号只画一次，不改变播放时值。复杂装饰音保留诊断。扩展字形时同步更新 `packages/cantus_pdf/tool/pdf_fonts.py`，用 `--music-only` 重建打印字体。简谱导出根据 `JianpuSystem.hasNoteMarks` 加载音乐字体。
 - 倚音使用 `NoteNotation.grace`，保留独立 ID 和书面起点，`ScoreNote.length` 为 0，不推进游标。两种谱式在同一刻度的主音前排小音符，优先与主音同行。播放按同声部同小节相邻音符的实际时长借时，优先遵循 `steal-time-previous` 和 `steal-time-following`。缺省从后音借，末尾无后音时从前音借，每个起音最多 60 毫秒，整组最多占借时音符的四分之一。倚音和弦同时起音。无词的前倚音沿用主音歌词及其来源。点按歌词从该轮首次高亮该字的前倚音开始，点按音符仍定位自身起音。无法安全借时或指定 `make-time` 时明确报错。超出支持范围的倚音时值按八分音符显示并记录 `grace-type`。
 - 按小节起始的调号、拍号、谱号和移调更新谱表。`Measure.staffFor` 保持小节起始语义，`Measure.clefChanges` 按 tick 保存后续谱号，`staffAt(voice, tick)` 查询指定位置。按谱面时间继承到下一小节。支持整数 divisions 及顺序变化、单一分母的组合拍子、简单节拍器标记、含小节内偏移的 sound 速度。偏移不跨小节。发声时间按速度分段积分，保留跨变速点的长音。
 - 支持整曲、非嵌套分段反复和成对的一房、二房。谱内每段最多 16 轮，时间轴最多 10 万次小节访问、100 万个事件。提示音符、嵌套反复、复杂结尾、多重跳转、D.C. 混用反复线、D.S. 或 Coda 跳转以及暂不支持的小节内谱表变更须明确报错。可忽略的已知标记记录到 `Score.diagnostics`，带 part 和小节索引。完整边界见 README。

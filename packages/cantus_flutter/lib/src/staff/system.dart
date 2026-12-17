@@ -190,6 +190,14 @@ class _Row {
       _details(chord);
     }
     _curves();
+    for (final chord in chords) {
+      final marks = chord.marks;
+      if (marks == null) continue;
+      final upper = chord.markTop, lower = chord.markBottom;
+      marks.place(chord.x, upper, lower, chord.scale, drawing.mark);
+      high = math.min(high, upper - marks.above * chord.scale);
+      low = math.max(low, lower + marks.below * chord.scale);
+    }
     for (final l in links.where((l) => l.kind == LinkKind.extension)) {
       lyrics.heights.putIfAbsent((
         l.line!,
@@ -373,21 +381,22 @@ class _Row {
   }
 
   void _details(_Chord c) {
+    var upper = -.4, lower = 4.4;
     final ledgers = <int, (double, double)>{};
     for (final h in c.heads) {
       final x = c.x + h.shift;
       final step = h.step;
       if (step == null) {
-        high = math.min(high, h.y - 1.55);
-        low = math.max(low, h.y + math.max(1.5, (h.type - 1) / 2));
+        upper = math.min(upper, h.y - 1.55);
+        lower = math.max(lower, h.y + math.max(1.5, (h.type - 1) / 2));
       } else {
-        high = math.min(high, h.y - .6);
-        low = math.max(low, h.y + .6);
+        upper = math.min(upper, h.y - .6);
+        lower = math.max(lower, h.y + .6);
         final sign = h.accidental;
         if (sign != null) {
           drawing.mark(_signGlyphs[sign + 2], c.x - h.signOffset, h.y, c.scale);
-          high = math.min(high, h.y - 1.76);
-          low = math.max(low, h.y + 1.4);
+          upper = math.min(upper, h.y - 1.76);
+          lower = math.max(lower, h.y + 1.4);
         }
         void ledger(int line) {
           final prev = ledgers[line];
@@ -413,6 +422,17 @@ class _Row {
           c.scale,
         );
       }
+    }
+    high = math.min(high, upper);
+    low = math.max(low, lower);
+    if (c.marks != null) {
+      if (c.hasStem) {
+        final margin = .3 + (c.beamed ? 0 : math.max(0, c.flags - 2) * .8);
+        upper = math.min(upper, c.stemY - margin);
+        lower = math.max(lower, c.stemY + margin);
+      }
+      c.markTop = upper;
+      c.markBottom = lower;
     }
     for (final e in ledgers.entries) {
       drawing.horizontal(e.value.$1, e.value.$2, 4 - e.key / 2, .16);
@@ -604,6 +624,19 @@ class _Row {
       if (count != null) {
         drawing.text(count, (x1 + x2) / 2, extreme - .64, 3, book.number);
         high = math.min(high, extreme - 1.5);
+      }
+      // Only lift a mark for curves crossing its chord, not a distant
+      // tuplet or high note elsewhere in the system.
+      for (final chord in segment) {
+        if (chord.marks == null) continue;
+        if (above) {
+          chord.markTop = math.min(
+            chord.markTop,
+            extreme - (count == null ? 0 : 1.5),
+          );
+        } else {
+          chord.markBottom = math.max(chord.markBottom, extreme);
+        }
       }
       final u = x1 + length * .31, v = x2 - length * .31;
       final h = arch * sign;

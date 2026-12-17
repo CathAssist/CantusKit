@@ -26,6 +26,9 @@ void main() {
         (_, _) => fail('Unexpected audio'),
       );
       addTearDown(studio.dispose);
+      final hasMarks = studio.doc.score.notation.values.any(
+        (detail) => detail.marks.isNotEmpty,
+      );
       for (final staff in [false, true]) {
         studio.staff = staff;
         final bytes = (await scorePdf(studio, cancelled: () => false))!;
@@ -36,7 +39,7 @@ void main() {
           reason: 'staff=$staff',
         );
         expect(source.contains('/ToUnicode'), isTrue);
-        expect(source.contains('CantusMusic'), staff);
+        expect(source.contains('CantusMusic'), staff || hasMarks);
       }
     });
   }

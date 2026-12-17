@@ -41,8 +41,11 @@ void main() {
     expect(score.diagnostics.map((d) => d.feature).toSet(), {
       'staff-details',
       'wedge',
-      'fermata',
     });
+    expect(
+      score.notation.values.expand((d) => d.marks),
+      List.filled(4, (kind: NoteMarkKind.fermata, below: false)),
+    );
   });
 
   test('bar 99 changes key and tempo, bar 118 changes meter', () {

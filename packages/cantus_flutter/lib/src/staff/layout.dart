@@ -261,13 +261,16 @@ class _Book {
       col.clefs = clefs.remove(col.tick);
       for (final chord in col.chords.values) {
         for (final h in chord.heads) {
-          final marks = score.notation[h.note.id];
-          if (patterns == null) links.read(h.note, marks, col.index);
-          if (marks != null &&
-              (marks.slurs.isNotEmpty ||
-                  marks.tied.isNotEmpty ||
-                  marks.ties.isNotEmpty ||
-                  marks.tuplets.isNotEmpty)) {
+          final notation = score.notation[h.note.id];
+          if (notation != null && notation.marks.isNotEmpty) {
+            (chord.marks ??= MarkStack()).add(notation.marks);
+          }
+          if (patterns == null) links.read(h.note, notation, col.index);
+          if (notation != null &&
+              (notation.slurs.isNotEmpty ||
+                  notation.tied.isNotEmpty ||
+                  notation.ties.isNotEmpty ||
+                  notation.tuplets.isNotEmpty)) {
             endpoints[h.note.id] = (chord: chord, head: h);
           }
         }
@@ -302,6 +305,12 @@ class _Book {
       col.right = col.left;
       for (final chord in col.chords.values) {
         chord.arrange();
+        final marks = chord.marks;
+        if (marks != null) {
+          final half = marks.halfWidth * chord.scale;
+          col.left = math.max(col.left, half);
+          col.right = math.max(col.right, half);
+        }
         for (final h in chord.heads) {
           final half = h.width / 2;
           col.left = math.max(

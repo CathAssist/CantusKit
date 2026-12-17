@@ -122,6 +122,22 @@ typedef Tie = ({String type, Set<int>? passes});
 typedef NotationLine = ({String type, int number});
 typedef LyricSyllable = ({String text, String? syllabic, String? elision});
 
+/// Printed symbols only. These do not change playback or measure lengths.
+enum NoteMarkKind {
+  fermata,
+  shortFermata,
+  longFermata,
+  veryShortFermata,
+  veryLongFermata,
+  trill,
+  turn,
+  invertedTurn,
+  mordent,
+  invertedMordent,
+}
+
+typedef NoteMark = ({NoteMarkKind kind, bool below});
+
 /// Written details keyed by source note ID. The compact ScoreNote and Lyric
 /// records remain usable with their original shapes.
 final class NoteNotation {
@@ -140,6 +156,7 @@ final class NoteNotation {
   final List<NotationLine> tied;
   final List<NotationLine> slurs;
   final List<NotationLine> tuplets;
+  final List<NoteMark> marks;
   final Map<String, List<LyricSyllable>> syllables;
 
   NoteNotation({
@@ -158,6 +175,7 @@ final class NoteNotation {
     Iterable<NotationLine> tied = const [],
     Iterable<NotationLine> slurs = const [],
     Iterable<NotationLine> tuplets = const [],
+    Iterable<NoteMark> marks = const [],
     Map<String, List<LyricSyllable>> syllables = const {},
   }) : instrumentIds = _emptyList(instrumentIds)
            ? const []
@@ -168,6 +186,7 @@ final class NoteNotation {
        tied = _emptyList(tied) ? const [] : List.unmodifiable(tied),
        slurs = _emptyList(slurs) ? const [] : List.unmodifiable(slurs),
        tuplets = _emptyList(tuplets) ? const [] : List.unmodifiable(tuplets),
+       marks = _emptyList(marks) ? const [] : List.unmodifiable(marks),
        syllables = syllables.isEmpty
            ? const {}
            : Map.unmodifiable({

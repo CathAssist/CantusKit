@@ -26,6 +26,7 @@ Score _repeated({bool full = false}) {
         <pitch><step>F</step><alter>$sharp</alter><octave>4</octave></pitch>
         <duration>1</duration><type>eighth</type>
         ${n == 0 && bar == 0 ? marks : ''}
+        ${n == 0 && bar == 18 ? '<notations><fermata/></notations>' : ''}
         <lyric number="1"><text>$word</text></lyric>
         <lyric number="2"><text>b</text></lyric></note>''');
     }
@@ -144,7 +145,11 @@ void main() {
     test(
       'deferred ${staff ? "staff" : "numbered"} rows match full engraving',
       () {
-        expect(measurePatterns(score), isNotNull);
+        // Bar 18 differs from bar 12 only by a fermata. Its height must
+        // remain distinct even before the lazy row is materialized.
+        final patterns = measurePatterns(score)!;
+        expect(patterns[18], isNot(patterns[12]));
+        expect(patterns[24], patterns[12]);
         expect(measurePatterns(full), isNull);
         final timeline = Timeline(score);
         for (final width in [140.0, 630.0]) {

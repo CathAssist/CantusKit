@@ -183,6 +183,8 @@ class _Chord {
   final int beat;
   final int? halfBar;
   final heads = <_Head>[];
+  MarkStack? marks;
+  late double markTop, markBottom;
   bool up = true, beamed = false;
   late double x, stemY;
   double get scale => column.isGrace ? _graceScale : 1;

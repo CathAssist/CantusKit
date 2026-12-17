@@ -1,5 +1,6 @@
 part of 'jianpu.dart';
 
+const _markScale = .36;
 typedef _Segment = ({double x, double end, double y});
 typedef _Arc = ({_Segment line, bool left, bool right, String? count});
 typedef _Boundary = ({double x, bool repeatStart, bool repeatEnd});
@@ -23,6 +24,7 @@ class JianpuSystem extends ScoreSystem<JianpuHit> {
   final _notes = <JianpuHit>[];
   final _labels = <ScoreLabel>[];
   final _beams = <_Segment>[];
+  final _marks = <({int code, Offset origin, double unit})>[];
   final _arcs = <_Arc>[];
   final _bars = <_Boundary>[];
   final _rows = <double>[];
@@ -34,6 +36,9 @@ class JianpuSystem extends ScoreSystem<JianpuHit> {
   bool _final = false;
   @override
   late final List<JianpuHit> hits = List.unmodifiable(_notes);
+
+  /// Whether this row needs the music font for printed note marks.
+  bool get hasNoteMarks => _marks.isNotEmpty;
 
   @override
   double get hitPadding => _fonts.em * .17;
@@ -156,11 +161,14 @@ class _Row {
       : null;
   final levels = <_Span, int>{};
   double y = 0, top = 0, bottom = 0;
+  final _marks =
+      <({MarkStack stack, double x, double unit, double up, double down})>[];
 
   double measure(double start) {
     double above = .49, below = .49;
     for (final c in group.columns) {
       double rise = 0;
+      double up = 0, down = 0;
       for (final t in c.tones[voice] ?? const <_Tone>[]) {
         final s = t.symbol;
         final factor = c.isGrace ? _graceScale : 1.0;
@@ -169,11 +177,26 @@ class _Row {
         final upper = (.49 + math.max(0, s.octave) * .245) * factor;
         if (rise > 0) rise += lower;
         final offset = rise + (c.isGrace ? _graceRise : 0);
-        below = math.max(below, lower - offset);
-        above = math.max(above, offset + upper);
+        down = math.max(down, lower - offset);
+        up = math.max(up, offset + upper);
         notes.add((tone: t, column: c, rise: rise));
         rise += upper + .04;
       }
+      final marks = c.marks?[voice];
+      if (marks != null) {
+        final scale = _markScale * (c.isGrace ? _graceScale : 1);
+        _marks.add((
+          stack: marks,
+          x: group.x[c.index]!,
+          unit: em * scale,
+          up: em * up,
+          down: em * down,
+        ));
+        up += marks.above * scale;
+        down += marks.below * scale;
+      }
+      above = math.max(above, up);
+      below = math.max(below, down);
       if (lyricVoice == null) continue;
       lyrics.add(
         c,
@@ -208,6 +231,16 @@ class _Row {
   void place() {
     final system = group.system;
     system._rows.add(y);
+    for (final m in _marks) {
+      m.stack.place(
+        m.x,
+        y - m.up,
+        y + m.down,
+        m.unit,
+        (code, x, y, unit) =>
+            system._marks.add((code: code, origin: Offset(x, y), unit: unit)),
+      );
+    }
     final name = book.labels[voice];
     if (name != null) {
       final w = book.gutter - em * .62;

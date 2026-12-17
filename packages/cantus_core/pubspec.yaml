@@ -1,6 +1,6 @@
 name: cantus_core
 description: MusicXML scores, voice selection, performance plans and synchronized lyrics for CantusKit.
-version: 0.1.1
+version: 0.1.2
 publish_to: none
 repository: https://github.com/CathAssist/CantusKit
 environment:

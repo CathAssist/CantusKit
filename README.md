@@ -22,7 +22,7 @@ and exposes the playback position for highlighting.
 
 拖入 MusicXML 或 MXL 文件即可在浏览器中读谱，本地文件不会上传。也可以点击「从链接导入」粘贴乐谱直链，跨站读取需要来源服务器允许跨域访问。
 
-GitHub Pages 随 `main` 分支自动更新。要复现当前发布版，请检出 [v0.1.1](https://github.com/CathAssist/CantusKit/releases/tag/v0.1.1) 的源码。各 Dart / Flutter 包均使用仓库内的本地路径依赖。
+GitHub Pages 随 `main` 分支自动更新。要复现当前发布版，请检出 [v0.1.2](https://github.com/CathAssist/CantusKit/releases/tag/v0.1.2) 的源码。各 Dart / Flutter 包均使用仓库内的本地路径依赖。
 
 ### Run the demo locally
 

@@ -66,6 +66,36 @@ void main() {
   });
   tearDown(() => player.dispose());
 
+  test(
+    'live gain keeps the device and ambience keeps the consumed position',
+    () {
+      fakeAsync((time) {
+        player.play();
+        final first = devices.single;
+        expect(first.last!.any((v) => v != 0), isTrue);
+        player.configure(masterGain: 0);
+        first.played = 1200;
+        time.elapse(const Duration(milliseconds: 15));
+        expect(first.last!.every((v) => v == 0), isTrue);
+        expect(
+          () => player.configure(masterGain: double.nan, metronomeGain: .7),
+          throwsArgumentError,
+        );
+        expect(player.metronomeGain, 0);
+        expect(devices.single.closed, isFalse);
+        player.configure(ambience: .42);
+        expect(first.closed, isTrue);
+        expect(player.position, const Duration(milliseconds: 50));
+        expect(devices.last.last!.every((v) => v == 0), isTrue);
+        player.configure(masterGain: .5);
+        devices.last.played = 1200;
+        time.elapse(const Duration(milliseconds: 15));
+        expect(devices.last.last!.any((v) => v != 0), isTrue);
+        player.stop();
+      });
+    },
+  );
+
   test('metronome changes affect the next block without restarting output', () {
     fakeAsync((time) {
       for (final v in choir.voices) {

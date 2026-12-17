@@ -1,12 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cantus_demo/desktop.dart';
 import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/score_file.dart';
-import 'package:cantus_demo/studio.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,36 +81,6 @@ void main() {
         yield bytes.sublist(7);
       });
       expect(utf8.decode(score), lyric);
-    },
-  );
-
-  test(
-    'closing during a WAV write waits for the file and removes it',
-    () async {
-      final doc = Document.read('choir.xml', fixture('choir'));
-      final writing = Completer<void>();
-      final resume = Completer<void>();
-      late File track;
-      final s = Studio(doc, (bytes, mime) async {
-        expect(mime, 'audio/wav');
-        writing.complete();
-        await resume.future;
-        final source = await writeTrack(bytes);
-        track = File.fromUri(source.uri);
-        expect(track.lengthSync(), bytes.length);
-        expect(track.readAsBytesSync().take(4), 'RIFF'.codeUnits);
-        return source;
-      });
-      addTearDown(s.dispose);
-      final preparing = s.player.prepare();
-      await writing.future;
-      final closing = s.player.close();
-      resume.complete();
-      await closing;
-      await preparing;
-      expect(track.parent.existsSync(), isFalse);
-      expect(s.player.ready, isFalse);
-      expect(s.player.error, isNull);
     },
   );
 }

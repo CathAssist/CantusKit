@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:cantus_core/cantus_core.dart';
-import 'device.dart';
+import 'device_stub.dart' if (dart.library.io) 'device.dart';
+import 'output.dart';
 import 'renderer.dart';
 
 enum PlaybackState { stopped, playing, paused, completed, disposed }
@@ -32,9 +32,7 @@ final class CantusPlayer {
   // A single burst can exceed 100 ms (4810 frames at 48 kHz). Keeping
   // additional PCM ready does not advance the device clock.
   late final int _capacity =
-      _renderer.sampleRate *
-      (Platform.isAndroid && _output == null ? 320 : 100) ~/
-      1000;
+      _renderer.sampleRate * bufferMillis(_output != null) ~/ 1000;
 
   CantusController get controller => _renderer.controller;
   Duration get duration => controller.timeline.duration;
@@ -88,7 +86,7 @@ final class CantusPlayer {
     final rate = _renderer.sampleRate;
     final factory = _output;
     final device = factory == null
-        ? await DeviceOutput.prepare(rate, _capacity, length)
+        ? await prepareDevice(rate, _capacity, length)
         : factory(rate, _capacity, length);
     if (revision != _revision) {
       device.close();
@@ -113,11 +111,7 @@ final class CantusPlayer {
       _revision++;
       _device =
           _ready ??
-          (_output ?? DeviceOutput.new)(
-            _renderer.sampleRate,
-            _capacity,
-            remaining,
-          );
+          (_output ?? openDevice)(_renderer.sampleRate, _capacity, remaining);
       _ready = null;
       _reader = _renderer.open(startFrame: _origin);
       _fill(0);
@@ -207,27 +201,36 @@ final class CantusPlayer {
   /// so a rejected setting cannot interrupt a playing score.
   /// [programs] replaces all per-voice overrides. Pass an empty map to
   /// restore the score, or omit it to keep the current selection.
-  /// Changing only [metronomeGain] updates the next block without reopening
-  /// the device or discarding queued audio. Use zero to switch it off.
+  /// [masterGain] and [metronomeGain] take effect on the next block without
+  /// reopening the device. A change of [ambience] starts a fresh room tail.
   void configure({
     double? speed,
+    double? ambience,
+    double? masterGain,
     int? transpose,
     Map<Voice, int>? programs,
     double? metronomeGain,
   }) {
     _check();
     if ((speed == null || speed == this.speed) &&
+        (ambience == null || ambience == _renderer.ambience) &&
         (transpose == null || transpose == this.transpose) &&
         (programs == null ||
             (programs.length == this.programs.length &&
                 programs.entries.every(
                   (e) => this.programs[e.key] == e.value,
                 )))) {
+      if (masterGain != null && !(masterGain >= 0 && masterGain <= 1)) {
+        throw ArgumentError.value(masterGain, 'masterGain');
+      }
       if (metronomeGain != null) _renderer.metronomeGain = metronomeGain;
+      if (masterGain != null) _renderer.masterGain = masterGain;
       return;
     }
     final next = _renderer.withSettings(
       speed: speed,
+      ambience: ambience,
+      masterGain: masterGain,
       transpose: transpose,
       programs: programs,
       metronomeGain: metronomeGain,

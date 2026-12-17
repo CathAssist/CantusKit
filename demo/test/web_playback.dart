@@ -1,18 +1,48 @@
 // Use the isolated headless Chrome launcher in demo/README.md for autoplay.
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:cantus_core/cantus_core.dart';
-import 'package:cantus_demo/browser.dart';
 import 'package:cantus_demo/playback.dart';
-import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/synth.dart';
-import 'package:cantus_demo/web_track.dart';
+import 'package:cantus_demo/web_output.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
 
+Future<void> waitForState(web.AudioContext context, String state) async {
+  for (var i = 0; i < 100 && context.state != state; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  expect(context.state, state);
+}
+
 void main() {
   test(
-    'highlight follows media time through stalls, seeks and speed changes',
+    'a starved queue excludes the silent gap from its frame clock',
+    () async {
+      final context = web.AudioContext(
+        web.AudioContextOptions(sampleRate: 44100),
+      );
+      final output = LocalOutput(context);
+      addTearDown(output.close);
+      await output.activate();
+      final queue = output.factory(44100, 4410, 8820);
+      addTearDown(queue.close);
+      final block = Float32List(4410 * 2);
+      queue.write(block);
+      queue.start();
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      expect(queue.playedFrames, 4410);
+      queue.write(block);
+      expect(queue.underruns, 1);
+      expect(queue.playedFrames, lessThan(8820));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(queue.playedFrames, 8820);
+    },
+  );
+
+  test(
+    'Web Audio clock survives suspension, seeking, speed and replay',
     () async {
       final score = readMusicXml('''
       <score-partwise><part id="P"><measure>
@@ -21,75 +51,60 @@ void main() {
         <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration></note>
       </measure></part></score-partwise>
     ''');
-      final media = <web.HTMLAudioElement>[];
+      final context = web.AudioContext(
+        web.AudioContextOptions(sampleRate: 44100),
+      );
       final p = Playback(
         CantusController(score),
-        const RouteSpec(),
         Sound()..programs[score.voices.single] = 53,
-        localUrl,
-        createTrack: () {
-          final audio = web.HTMLAudioElement()..muted = true;
-          media.add(audio);
-          return LocalTrack(audio: audio);
-        },
+        output: LocalOutput(context),
       );
       addTearDown(p.dispose);
-      await p.prepare();
-      expect(p.error, isNull);
-      expect(media, hasLength(2));
-      final audio = media.first;
-      Future<void> advance(Duration from) async {
-        for (var i = 0; i < 200; i++) {
-          if (p.position.value > from + const Duration(milliseconds: 100)) {
-            return;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 20));
-          expect(p.error, isNull);
-        }
-        fail('Media did not advance from $from (audio ${audio.currentTime})');
-      }
-
-      var lead = Duration.zero;
-      p.position.addListener(() {
-        if (audio.seeking) return;
-        final delta =
-            p.position.value -
-            Duration(microseconds: (audio.currentTime * 1e6).round());
-        if (delta > lead) lead = delta;
-      });
+      p.prepare();
+      final start = context.currentTime;
       await p.toggle();
-      await advance(Duration.zero);
-      expect(lead, lessThan(const Duration(milliseconds: 5)));
-      // Stop the media clock without notifying Playback, as during buffering.
-      audio.pause();
-      await Future<void>.delayed(const Duration(milliseconds: 180));
-      expect(p.playing, isTrue);
+      expect(p.error, isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      expect(p.position.value.inMilliseconds, greaterThan(300));
       expect(
         p.position.value.inMilliseconds,
-        lessThanOrEqualTo(audio.currentTime * 1000 + 1),
+        lessThanOrEqualTo((context.currentTime - start) * 1000 + 1),
       );
-      await audio.play().toDart;
+      await context.suspend().toDart;
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      final frozen = p.position.value;
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      expect(p.position.value, frozen);
+      expect(p.playing, isTrue);
+      await context.resume().toDart;
       p.pause();
-      const target = Duration(milliseconds: 2100);
-      await p.seek(target);
-      expect(p.position.value, target);
-      p.setSpeed(1.5);
-      expect(audio.playbackRate, 1.5);
-      lead = Duration.zero;
+      await waitForState(context, 'suspended');
       await p.toggle();
-      await advance(target);
-      expect(lead, lessThan(const Duration(milliseconds: 5)));
-      await p.seek(const Duration(milliseconds: 3800));
+      p.pause();
+      // Resume immediately, even if the preceding suspend is still pending.
+      const target = Duration(milliseconds: 2100);
+      p.seek(target);
+      p.setSpeed(1.5);
+      final resumed = context.currentTime;
+      await p.toggle();
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      final delta = (p.position.value - target).inMilliseconds;
+      expect(delta, greaterThan(350));
+      expect(
+        delta,
+        lessThanOrEqualTo((context.currentTime - resumed) * 1500 + 1),
+      );
+      p.seek(const Duration(milliseconds: 3800));
       for (var i = 0; i < 150 && p.playing; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
       expect(p.position.value, p.duration);
       expect(p.playing, isFalse);
+      await waitForState(context, 'suspended');
       await p.toggle();
-      await advance(Duration.zero);
       expect(p.position.value, lessThan(target));
       await p.close();
-      expect(media.every((a) => a.paused && !a.hasAttribute('src')), isTrue);
+      expect(context.state, 'closed');
     },
   );
 }

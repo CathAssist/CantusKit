@@ -8,12 +8,11 @@ import 'synth.dart';
 
 /// Host UI state. Display and live mix edits never replace the timeline.
 class Studio extends ChangeNotifier {
-  Studio(this.doc, this.makeUrl) {
-    player = Playback(route.build(doc.score), route, sound, makeUrl);
+  Studio(this.doc) {
+    player = Playback(route.build(doc.score), sound);
   }
 
   final Document doc;
-  final MakeUrl makeUrl;
   final sound = Sound();
   RouteSpec route = const RouteSpec();
   late Playback player;
@@ -56,24 +55,29 @@ class Studio extends ChangeNotifier {
     final updated = next.build(doc.score, previous: control);
     route = next;
     anchor++;
-    _replace(updated, Duration.zero, false);
-  }
-
-  void renderAgain() {
-    _replace(control, player.position.value, player.playing || player.waiting);
-  }
-
-  void _replace(CantusController control, Duration at, bool resume) {
     player.dispose();
-    player = Playback(control, route, sound, makeUrl)..position.value = at;
-    player.prepare(resume: resume);
+    player = Playback(updated, sound)..prepare();
+    notifyListeners();
+  }
+
+  void configureSound() {
+    if (player.error == null) {
+      player.configure();
+    } else {
+      // A corrected transposition can bring the score back in range.
+      final previous = player;
+      player = Playback(previous.control, sound)
+        ..position.value = previous.position.value
+        ..prepare();
+      previous.dispose();
+    }
     notifyListeners();
   }
 
   Future<Uint8List?> exportWave() {
     // Take a snapshot. Edits while the async export runs belong to the next mix.
     final snapshot = route.build(doc.score, previous: control);
-    return waveBytes(sound.renderer(snapshot, export: true), () => _disposed);
+    return waveBytes(sound.renderer(snapshot), () => _disposed);
   }
 
   @override

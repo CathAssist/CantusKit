@@ -176,7 +176,7 @@ class _Mixer extends StatelessWidget {
             s.sound.ambience,
             (value) {
               s.sound.ambience = value;
-              s.renderAgain();
+              s.configureSound();
             },
           ),
         ),
@@ -309,7 +309,7 @@ class _Mixer extends StatelessWidget {
                         } else {
                           s.sound.programs[v] = id;
                         }
-                        s.renderAgain();
+                        s.configureSound();
                       },
                       itemBuilder: (_) => [
                         for (final (id, name) in [

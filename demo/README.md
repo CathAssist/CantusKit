@@ -1,6 +1,6 @@
 # CantusKit 乐谱工作台
 
-这个 Flutter 示例支持 Windows、macOS、Linux 原生窗口和 Web。拖入一份可信的 `.musicxml`、`.xml` 或 `.mxl` 文件，也可以点击「导入乐谱」选择文件，或点击「从链接导入」（窄屏为链接图标）粘贴 HTTP(S) 乐谱直链。应用自动解析、排版并准备音轨。本地文件不会上传，点击播放才出声。导入失败会显示原因并保留原谱。
+这个 Flutter 示例支持 Windows、macOS、Linux 原生窗口和 Web。拖入一份可信的 `.musicxml`、`.xml` 或 `.mxl` 文件，也可以点击「导入乐谱」选择文件，或点击「从链接导入」（窄屏为链接图标）粘贴 HTTP(S) 乐谱直链。应用自动解析、排版并建立播放时间轴。本地文件不会上传，点击播放才出声。导入失败会显示原因并保留原谱。
 
 ## 用链接直接打开乐谱
 
@@ -20,9 +20,9 @@ window.location.href = demo.href;
 
 | 平台 | 运行命令 | 环境准备 |
 | --- | --- | --- |
-| Windows x64 | `flutter run -d windows` | 开启开发者模式，安装 Visual Studio 的「使用 C++ 的桌面开发」。首次构建会下载 Windows 音频库和 PDFium。 |
-| macOS 12+ | `flutter run -d macos` | 安装 Xcode 并完成首次启动。播放器使用 just_audio 的 Apple 后端。应用沙箱允许打开和保存用户选择的文件。 |
-| Linux | `flutter run -d linux` | 需 GTK 3 构建工具和 libmpv，首次构建会下载 PDFium。Debian / Ubuntu 可安装 `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`。 |
+| Windows x64 | `flutter run -d windows` | 开启开发者模式，安装 Visual Studio 的「使用 C++ 的桌面开发」。首次构建会下载 miniaudio 和 PDFium。 |
+| macOS 12+ | `flutter run -d macos` | 安装 Xcode 并完成首次启动。播放器使用系统 Audio Unit。应用沙箱允许打开和保存用户选择的文件。 |
+| Linux | `flutter run -d linux` | 需 GTK 3 构建工具，首次构建会下载 miniaudio 和 PDFium。Debian / Ubuntu 可安装 `clang cmake ninja-build pkg-config libgtk-3-dev`。 |
 | Web | `flutter run -d chrome --release --no-web-resources-cdn` | 安装 Chrome。 |
 
 从仓库根目录执行下面两行，再执行表中对应平台的一条运行命令。需要发布构建时，在对应主机上使用 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。Windows 和 Linux 分发时需保留整个产物目录。
@@ -103,9 +103,10 @@ Apple 拒绝时查看该目录的 `app.log.json` 或 `dmg.log.json`，修复后�
 - [工作台](lib/workspace.dart)用同一份 Score、当前控制器的 Timeline 和位置通知驱动 JianpuView 与 StaffView。切换谱式、可见声部或歌词排法不会重启播放器。
 - [打印与 PDF](lib/score_pdf.dart)共用 A4 纵向排版，按整组谱行分页，保留当前谱式、可见声部、歌词排法、和弦开关及简谱八度。纸面字号独立于屏幕缩放，单声部字号较大。按书面顺序输出，不展开演唱路线，不含播放高亮或控制栏。谱线和连线使用矢量路径，文字和音乐符号只嵌入用到的字形。标题、署名和歌词保留为可选文字，跨音符或多行歌词的连续搜索受阅读器排字顺序影响。超出字体子集的字符单独用系统回退字形生成小图，显示取决于本机可用字体，这些字无法搜索或复制。
 - [合成](lib/synth.dart)从 `package:cantus_playback/cantus_synthesis.dart` 使用 CantusRenderer 和 renderWave。音色菜单从播放库的 `BuiltInTone.values` 读取。预览和导出共用默认音色库，钢琴为 1 号，合唱为 53 号，使用 MuseScore General 的 Choir Aahs 立体声采样。合唱的 15 组音区采样随库提供，分发保留[音源许可](../packages/cantus_playback/NOTICES)。未注册的编号回退到钢琴。和弦标记只用于显示。
-- [播放](lib/playback.dart)为同一条演唱路线逐声部生成等长的 22.05 kHz 立体声 WAV，另用播放库合成一条等长节拍轨，桌面端使用 just_audio，网页版使用浏览器原生音频元素。节拍轨关闭时保持静音并跟随播放，开启时无需重新合成。节拍轨加载或播放失败时，面板会提示节拍器不可用，其他声部继续播放。Windows 和 Linux 使用 just_audio_media_kit。桌面端在播放器释放后删除临时 WAV，浏览器端释放 Blob URL。
-- 以第一轨播放器的位置更新高亮，静音时该轨仍运行。网页版直接读取音频元素的 `currentTime`，音轨在启动或缓冲时停滞，高亮也随之停留。浏览器报告的媒体位置不包含所有外接设备的出声延迟。各轨同时发起播放和定位，独立播放器不保证采样级同步。修改音色、混响或移调时会短暂重新合成并从原位置继续。导出时以 44.1 kHz 重新渲染混音，音色与实时倍速处理可能略有差异。
-- 为限制内存占用，预览分轨的 PCM 合计与单份导出各限 128 MiB。仅加入节拍轨后超限时保留声部播放，节拍器暂不可用。声部本身超限时仍可看谱并改用较短的选段。桌面中文使用系统字体，简谱数字使用 Noto Sans 的精简西文子集。Web 和 PDF 使用 [Noto Sans CJK SC 常用字子集](../packages/cantus_pdf/assets/OFL.txt)。五线谱使用 Bravura，打印使用由它生成并另行命名的 CantusMusic 子集。
+- [播放](lib/playback.dart)使用 `CantusPlayer` 实时合成 44.1 kHz 立体声，所有声部和练习节拍共用一个时钟。预览按需读取短音频块，桌面最多预缓冲 100 毫秒，Web 最多 500 毫秒。已播放的音频块可释放，乐谱、时间轴和音色缓存仍占用内存。预览不受整曲 WAV 大小限制。导出 WAV 仍限制为 128 MiB。
+- macOS 使用 Audio Unit，Windows 和 Linux 在构建时下载并校验 [miniaudio](audio/output.cmake) 头文件。Web 通过 [Web Audio API](lib/web_output.dart) 连续调度音频块。高亮跟随实际消费的帧数，缓冲耗尽时停留在最后播放的位置。扬声器或蓝牙设备的额外延迟需另行测量。
+- 拖动进度时暂停输出，松手后按原播放状态从新位置继续。变速、移调、音色或混响改变时从当前位置重新合成。音量、静音、独奏和节拍器开关在下一块音频生效。
+- 桌面中文使用系统字体，简谱数字使用 Noto Sans 的精简西文子集。Web 和 PDF 使用 [Noto Sans CJK SC 常用字子集](../packages/cantus_pdf/assets/OFL.txt)。五线谱使用 Bravura，打印使用由它生成并另行命名的 CantusMusic 子集。
 
 ## 验证
 
@@ -116,9 +117,11 @@ flutter test --no-pub
 flutter build web --no-pub --no-web-resources-cdn
 ```
 
-在 `demo/` 下运行 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`，可在 Chrome 中用静音音轨检查高亮、停顿、定位、变速和重播。
+在 `demo/` 下运行 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`，可在静音 Chrome 中检查高亮、停顿、定位、变速和重播。
 
-测试覆盖五份内置样谱、桌面拖放、导入限制、播放取消与临时文件清理、路线与歌词、音色和 WAV、两种谱式、PDF 分页及窄屏交互。设备音频延迟需另外实测。
+测试覆盖五份内置样谱、桌面拖放、导入限制、长谱播放、取消与队列释放、路线与歌词、音色和 WAV、两种谱式、PDF 分页及窄屏交互。设备音频延迟需另外实测。
+
+用本地长谱检查实际输出时，可把 MXL 的 Base64 数据放入临时 JSON 的 `TEST_MXL` 字段，在 macOS 运行 `flutter test --no-pub --dart-define-from-file=/path/to/score.json test/long_score.dart`。Web 版沿用上述 Chrome 启动器并加 `--platform chrome`。测试要求原速立体声 PCM 超过 128 MiB，抽查开头、中点、尾声和重播。临时 JSON 和乐谱无需提交。
 
 ### 重新生成打印字体
 

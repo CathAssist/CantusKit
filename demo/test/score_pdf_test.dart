@@ -17,7 +17,6 @@ Studio sample(String name) => Studio(
     fixture(name),
     example: true,
   ),
-  (_, _) => fail('Printing should not need audio'),
 );
 
 void main() {
@@ -77,10 +76,7 @@ void main() {
         '<lyric><text>$word</text></lyric></note></measure></part>';
     final xml =
         '<score-partwise>${part("a", "亲")}${part("b", "親")}</score-partwise>';
-    final studio = Studio(
-      Document.read('duet.musicxml', xml),
-      (_, _) => fail('Unexpected audio'),
-    )..staff = true;
+    final studio = Studio(Document.read('duet.musicxml', xml))..staff = true;
     addTearDown(studio.dispose);
     Future<bool> printsSecondVoice() async {
       final bytes = (await scorePdf(studio, cancelled: () => false))!;
@@ -100,10 +96,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final xml = fixture('father').replaceFirst('父亲啊父亲', '父親啊父親');
-    final studio = Studio(
-      Document.read('rare.musicxml', xml),
-      (_, _) => fail('Unexpected audio'),
-    );
+    final studio = Studio(Document.read('rare.musicxml', xml));
     addTearDown(studio.dispose);
     final source = latin1.decode(
       (await scorePdf(studio, cancelled: () => false))!,

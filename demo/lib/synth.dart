@@ -12,17 +12,15 @@ class Sound {
   bool metronome = false;
   double metronomeVolume = .6;
 
-  CantusRenderer renderer(CantusController control, {bool export = false}) {
+  CantusRenderer renderer(CantusController control) {
     return CantusRenderer(
       control,
-      sampleRate: export ? 44100 : 22050,
+      sampleRate: 44100,
       programs: programs,
       ambience: ambience,
       transpose: transpose,
-      // The preview player applies rate and gain live to the preview. Its separate
-      // practice click stays out of both voice tracks and WAV exports.
-      speed: export ? speed : 1,
-      masterGain: export ? volume : 1,
+      speed: speed,
+      masterGain: volume,
     );
   }
 }

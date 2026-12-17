@@ -28,8 +28,10 @@ GitHub Pages 随 `main` 分支自动更新。要复现当前发布版，请检�
 
 Run the [Flutter demo](demo/) on Windows, macOS, Linux or the web with
 Flutter 3.47+ and Dart 3.13+. See the [platform setup](demo/README.md#运行).
-CantusKit synthesizes the audio locally. On the web, score highlighting follows
-the first audio element’s media time. Desktop builds use `just_audio`.
+All platforms stream a single local stereo mix through `CantusPlayer`. Score
+highlighting follows consumed frames. The demo uses Web Audio in browsers,
+Audio Unit on macOS and miniaudio on Windows and Linux. The 128 MiB WAV
+limit applies only to export.
 
 ```sh
 cd demo
@@ -343,7 +345,9 @@ flutter test --no-pub --dart-define=STAFF=true tool/render_dream.dart
 Hosts that provide their own audio output can import
 `package:cantus_playback/cantus_synthesis.dart` for the instruments,
 `CantusRenderer`, `PcmReader` and `renderWave` without native device bindings.
-The existing `cantus_playback.dart` entry point also exports these APIs.
+The `cantus_playback.dart` entry point also exports these APIs and supports
+`CantusPlayer` on the web with a host-supplied `AudioOutput` factory.
+See the [Web Audio implementation](demo/lib/web_output.dart).
 
 Add `cantus_playback` from `../CantusKit/packages/cantus_playback` to the app.
 The app supplies one controller to the view and renderer. Load audio before
@@ -387,9 +391,12 @@ if (target != null) player.seek(target);
   must be in the MIDI range 0–127. Seeking into a held tone restores its
   phase and envelope. Seeking or reconfiguring starts a fresh room tail.
 - Use the controller's mute, solo and volume settings while playing.
-  The next rendered block uses the updated mix. The built-in Android
-  output queues up to 320 ms of PCM to cover burst reads. Other outputs
-  queue up to 100 ms. Only consumed frames advance the score position.
+  `player.configure(masterGain: .5)` updates the next block for all voices
+  and the click. `player.configure(ambience: .42)` changes reverb while
+  preserving score position. Both values range from 0 to 1.
+  The built-in Android output queues up to 320 ms of PCM to cover burst
+  reads. Web outputs queue up to 500 ms and other outputs up to 100 ms.
+  Only consumed frames advance the score position.
   A hidden voice can still sound and a muted voice can still supply lyrics.
   The engine plays the parts written in the score.
 - Enable the metronome with `player.configure(metronomeGain: .6)`. Set the

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,7 +5,6 @@ import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_demo/components.dart';
 import 'package:cantus_demo/details.dart';
 import 'package:cantus_demo/main.dart' show samples;
-import 'package:cantus_demo/playback.dart';
 import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/studio.dart';
 import 'package:cantus_demo/synth.dart';
@@ -19,10 +17,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fixtures.dart';
 
-Studio studio(String score) => Studio(
-  Document.read('$score.musicxml', fixture(score)),
-  (_, _) => throw StateError('Unexpected device access'),
-);
+Studio studio(String score) =>
+    Studio(Document.read('$score.musicxml', fixture(score)));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -45,7 +41,6 @@ void main() {
         'fuer-elise.musicxml',
         File('../testdata/grace/fuer-elise.musicxml').readAsStringSync(),
       ),
-      (_, _) => fail('Unexpected device access'),
     );
     addTearDown(s.dispose);
     final timeline = s.control.timeline;
@@ -96,7 +91,6 @@ void main() {
             await rootBundle.loadString('assets/scores/$name'),
             example: true,
           ),
-          (_, _) => fail('Unexpected device access'),
         );
         expect(s.lyrics, JianpuLyricMode.automatic, reason: name);
         final normalized = readMusicXml(s.doc.xml);
@@ -154,7 +148,7 @@ void main() {
       ..transpose = 2
       ..speed = 2
       ..programs[solo] = 53;
-    final renderer = s.sound.renderer(s.control, export: true);
+    final renderer = s.sound.renderer(s.control);
     expect(renderer.audibleNotes.first.program, 53);
     expect(renderer.audibleNotes.first.midi, 62);
     final export = s.exportWave();
@@ -171,29 +165,19 @@ void main() {
     expect(await waveBytes(renderer, () => true), isNull);
   });
 
-  test('pause cancels playback even while tracks are aligning', () async {
+  test('correcting an out-of-range transposition restores playback', () {
     final s = studio('choir');
     addTearDown(s.dispose);
-    final p = s.player;
-    await p.toggle();
-    expect(p.waiting, isTrue);
-    await p.toggle();
-    expect(p.waiting, isFalse);
-
-    // Even with no device tracks, alignment crosses an async boundary.
-    p.ready = true;
-    final starting = p.toggle();
-    p.pause();
-    await starting;
-    expect(p.playing, isFalse);
-    expect(p.waiting, isFalse);
-
-    final restarting = p.toggle();
-    await p.toggle();
-    await restarting;
-    expect(p.playing, isFalse);
-    await p.toggle();
-    expect(p.playing, isTrue);
+    s.player.prepare();
+    const at = Duration(milliseconds: 320);
+    s.seek(at);
+    s.sound.transpose = 100;
+    s.configureSound();
+    expect(s.player.error, isNotNull);
+    s.sound.transpose = 0;
+    s.configureSound();
+    expect(s.player.ready, isTrue);
+    expect(s.player.position.value, at);
   });
 
   test('navigation uses performed visits even when a measure repeats', () {
@@ -238,12 +222,9 @@ void main() {
         <forward><duration>4</duration></forward>
       </measure></part></score-partwise>
     ''');
-      final s = Studio(
-        doc,
-        (_, _) => throw StateError('Unexpected audio track'),
-      );
+      final s = Studio(doc);
       addTearDown(s.dispose);
-      await s.player.prepare();
+      s.player.prepare();
       expect(s.player.duration, const Duration(seconds: 2));
       await tester.pumpWidget(
         MaterialApp(
@@ -276,7 +257,7 @@ void main() {
         </measure></part>
       </score-partwise>
     ''');
-    final s = Studio(doc, (_, _) => fail('Unexpected device access'));
+    final s = Studio(doc);
     addTearDown(s.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -298,16 +279,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.reset);
-      // Hold the track write until disposal to avoid opening a device.
-      final pending = Completer<LocalUrl>();
-      final s = Studio(
-        Document.read('morning.musicxml', fixture('morning')),
-        (_, _) => pending.future,
-      );
-      addTearDown(() {
-        s.dispose();
-        pending.complete((uri: Uri(), revoke: () async {}));
-      });
+      final s = studio('morning');
+      s.player.prepare();
+      addTearDown(s.dispose);
       final lead = s.doc.voices.first;
       final timeline = s.control.timeline;
       const at = Duration(milliseconds: 320);
@@ -335,14 +309,12 @@ void main() {
       await select('合唱');
       expect(s.sound.programs, {lead: BuiltInTone.choir.program});
       expect(find.text('合唱'), findsWidgets);
-      for (final export in [false, true]) {
-        final r = s.sound.renderer(s.control, export: export);
-        expect(r.notes.firstWhere((n) => n.voice == lead).program, 53);
-        expect(
-          r.notes.firstWhere((n) => n.voice == s.doc.voices.last).program,
-          20,
-        );
-      }
+      final r = s.sound.renderer(s.control);
+      expect(r.notes.firstWhere((n) => n.voice == lead).program, 53);
+      expect(
+        r.notes.firstWhere((n) => n.voice == s.doc.voices.last).program,
+        20,
+      );
       await select('跟随原谱');
       expect(s.sound.programs, isEmpty);
       expect(
@@ -367,7 +339,6 @@ void main() {
         'free_time.musicxml',
         File('../testdata/support/free_time.musicxml').readAsStringSync(),
       ),
-      (_, _) => fail('Unexpected device access'),
     );
     addTearDown(s.dispose);
     s.seek(const Duration(milliseconds: 4500));
@@ -532,7 +503,7 @@ void main() {
     );
     final time = s.control.timeline;
     const at = Duration(seconds: 5);
-    await s.player.seek(at);
+    s.player.seek(at);
     await tester.tap(find.text('M').first);
     await tester.pump();
     expect(s.control.isMuted(s.doc.voices.first), isTrue);

@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
-import 'playback.dart';
 import 'score_file.dart';
 
 class ScoreFiles {
@@ -82,20 +81,15 @@ class ScoreFiles {
   }
 }
 
-LocalUrl localUrl(Uint8List bytes, String mime) {
+Future<void> save(String name, Uint8List bytes, String mime) async {
   final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mime));
   final url = web.URL.createObjectURL(blob);
-  return (
-    uri: Uri.parse(url),
-    revoke: () async => web.URL.revokeObjectURL(url),
-  );
-}
-
-Future<void> save(String name, Uint8List bytes, String mime) async {
-  final url = localUrl(bytes, mime);
   (web.HTMLAnchorElement()
-        ..href = url.uri.toString()
+        ..href = url
         ..download = name)
       .click();
-  Future.delayed(const Duration(seconds: 1), url.revoke);
+  Future.delayed(
+    const Duration(seconds: 1),
+    () => web.URL.revokeObjectURL(url),
+  );
 }

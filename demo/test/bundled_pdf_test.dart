@@ -21,10 +21,7 @@ void main() {
   for (final title in samples.keys) {
     test('both notations of $title contain only vector content', () async {
       final xml = await rootBundle.loadString('assets/scores/$title.musicxml');
-      final studio = Studio(
-        Document.read('$title.musicxml', xml),
-        (_, _) => fail('Unexpected audio'),
-      );
+      final studio = Studio(Document.read('$title.musicxml', xml));
       addTearDown(studio.dispose);
       final hasMarks = studio.doc.score.notation.values.any(
         (detail) => detail.marks.isNotEmpty,

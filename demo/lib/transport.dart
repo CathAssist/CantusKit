@@ -106,8 +106,12 @@ class Transport extends StatelessWidget {
                           0,
                           1,
                         ),
+                  onChangeStart: (_) => p.beginDrag(),
                   onChanged: (v) => p.seek(p.duration * v),
-                  onChangeEnd: (_) => s.edit(() => s.anchor++),
+                  onChangeEnd: (_) {
+                    p.endDrag();
+                    s.edit(() => s.anchor++);
+                  },
                 ),
               ),
             ],
@@ -140,7 +144,7 @@ class Transport extends StatelessWidget {
               s.sound.transpose,
               (value) {
                 s.sound.transpose = value;
-                s.renderAgain();
+                s.configureSound();
               },
               tip: '播放移调（半音）',
             ),
@@ -176,8 +180,7 @@ class Transport extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!p.ready && p.error == null)
-              Text(p.waiting ? '正在准备音轨，完成后播放…' : '正在准备音轨…', style: dim),
+            if (!p.ready && p.error == null) const Text('正在准备播放…', style: dim),
             if (p.playBlocked && p.error == null)
               const Text('浏览器阻止了自动播放，请再次点击播放。', style: dim),
             if (p.error != null)

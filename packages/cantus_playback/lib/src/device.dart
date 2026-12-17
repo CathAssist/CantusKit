@@ -5,20 +5,15 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-/// Open an empty output for one uninterrupted span of music. The capacity
-/// is in stereo frames. A seek starts a new span with a fresh frame counter.
-typedef AudioOutputFactory =
-    AudioOutput Function(int sampleRate, int capacity, int length);
+import 'output.dart';
 
-/// The clock counts frames consumed by the device, excluding any silence
-/// inserted by the device on starvation. [close] discards all queued data.
-abstract interface class AudioOutput {
-  int get playedFrames;
-  int get underruns;
-  void write(Float32List stereo);
-  void start();
-  void close();
-}
+int bufferMillis(bool custom) => Platform.isAndroid && !custom ? 320 : 100;
+
+AudioOutput openDevice(int rate, int capacity, int length) =>
+    DeviceOutput(rate, capacity, length);
+
+Future<AudioOutput> prepareDevice(int rate, int capacity, int length) =>
+    DeviceOutput.prepare(rate, capacity, length);
 
 @Native<Pointer<Void> Function(Int32, Int32, Int64, Pointer<Int32>)>(
   symbol: 'cantus_open',

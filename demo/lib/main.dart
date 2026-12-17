@@ -122,10 +122,7 @@ class _DemoState extends State<Demo> {
     try {
       final source = await read();
       if (!mounted || current != generation) return;
-      final next = Studio(
-        Document.readBytes(name, source, example: example),
-        localUrl,
-      );
+      final next = Studio(Document.readBytes(name, source, example: example));
       Navigator.of(context).popUntil((r) => r.isFirst);
       studio?.dispose();
       studio = next;

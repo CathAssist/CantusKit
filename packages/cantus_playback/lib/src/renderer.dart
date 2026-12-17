@@ -43,7 +43,17 @@ final class CantusRenderer {
   final InstrumentBank bank;
   final Map<Voice, int> programs;
   final int defaultVelocity;
-  final double masterGain;
+  late double _masterGain;
+
+  /// Shared by open readers. Affects the next block, including clicks.
+  double get masterGain => _masterGain;
+  set masterGain(double value) {
+    if (!value.isFinite || value < 0 || value > 1) {
+      throw ArgumentError.value(value, 'masterGain');
+    }
+    _masterGain = value;
+  }
+
   final double ambience;
   _Metronome? _metronome;
   double _metronomeGain = 0;
@@ -69,7 +79,7 @@ final class CantusRenderer {
     this.speed = 1,
     this.transpose = 0,
     this.defaultVelocity = 72,
-    this.masterGain = 1,
+    double masterGain = 1,
     this.ambience = .16,
     double metronomeGain = 0,
     InstrumentBank? bank,
@@ -78,13 +88,9 @@ final class CantusRenderer {
        programs = Map.unmodifiable(programs) {
     RangeError.checkValueInInterval(sampleRate, 8000, 192000, 'sampleRate');
     RangeError.checkValueInInterval(defaultVelocity, 1, 127, 'defaultVelocity');
-    if (!masterGain.isFinite ||
-        masterGain < 0 ||
-        masterGain > 1 ||
-        !ambience.isFinite ||
-        ambience < 0 ||
-        ambience > 1) {
-      throw ArgumentError('Expected master gain and ambience in [0, 1]');
+    this.masterGain = masterGain;
+    if (!ambience.isFinite || ambience < 0 || ambience > 1) {
+      throw ArgumentError.value(ambience, 'ambience');
     }
     if (!speed.isFinite || speed < .25 || speed > 4) {
       throw ArgumentError.value(speed, 'speed', 'Expected 0.25 to 4');
@@ -142,6 +148,8 @@ final class CantusRenderer {
 
   CantusRenderer withSettings({
     double? speed,
+    double? ambience,
+    double? masterGain,
     int? transpose,
     Map<Voice, int>? programs,
     double? metronomeGain,
@@ -151,8 +159,8 @@ final class CantusRenderer {
     bank: bank,
     programs: programs ?? this.programs,
     defaultVelocity: defaultVelocity,
-    masterGain: masterGain,
-    ambience: ambience,
+    masterGain: masterGain ?? this.masterGain,
+    ambience: ambience ?? this.ambience,
     metronomeGain: metronomeGain ?? this.metronomeGain,
     speed: speed ?? this.speed,
     transpose: transpose ?? this.transpose,

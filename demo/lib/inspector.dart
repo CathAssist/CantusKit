@@ -127,18 +127,15 @@ class _Mixer extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          if (!s.staff)
-            Segments(
-              const {
-                JianpuLyricMode.automatic: Text('自动'),
-                JianpuLyricMode.shared: Text('共享歌词'),
-                JianpuLyricMode.perVoice: Text('分声部'),
-              },
-              s.lyrics,
-              (mode) => s.edit(() => s.lyrics = mode),
-            )
-          else
-            const Text('五线谱按声部分别显示歌词', style: dim),
+          Segments(
+            const {
+              JianpuLyricMode.automatic: Text('自动'),
+              JianpuLyricMode.shared: Text('共享歌词'),
+              JianpuLyricMode.perVoice: Text('分声部'),
+            },
+            s.lyrics,
+            (mode) => s.edit(() => s.lyrics = mode),
+          ),
         ] else
           const Text('此谱没有歌词', style: dim),
         const SizedBox(height: 14),

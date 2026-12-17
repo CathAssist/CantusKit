@@ -1,63 +1,5 @@
 part of 'jianpu.dart';
 
-/// How written lyrics are assigned to a group of staves.
-enum JianpuLyricMode {
-  /// Share matching verses and onsets, or follow an explicitly selected voice.
-  automatic,
-
-  /// Follow one visible singing voice, even if the other voices differ.
-  shared,
-
-  /// Keep each voice's lyrics below its own notes.
-  perVoice,
-}
-
-Voice? _sharedSource(
-  Score score,
-  List<Voice> visible,
-  JianpuLyricMode mode,
-  Voice? requested,
-) {
-  if (mode == JianpuLyricMode.perVoice) return null;
-  final singing = visible.where((v) => score.lyricLines[v]!.isNotEmpty).toSet();
-  if (singing.isEmpty) return null;
-  if (singing.contains(requested)) return requested;
-  if (mode == JianpuLyricMode.shared || singing.length == 1) {
-    return singing.first;
-  }
-
-  // A common text is insufficient for a choir with staggered entries.
-  // Compare the actual syllables, their verse numbers and written anchors.
-  // Keep a consistent decision across all systems and zoom levels.
-  for (final bar in score.measures) {
-    final reference =
-        <(int, String), ({Lyric lyric, Set<int>? passes, Set<Voice> seen})>{};
-    for (final n in bar.notes) {
-      if (!singing.contains(n.voice)) continue;
-      for (final row in n.lyrics.entries) {
-        final key = (n.start, row.key);
-        final word = row.value;
-        final passes = score.notation[n.id]?.passes;
-        final first = reference.putIfAbsent(
-          key,
-          () => (lyric: word, passes: passes, seen: <Voice>{}),
-        );
-        if (!first.seen.add(n.voice) ||
-            word.text != first.lyric.text ||
-            word.extend != first.lyric.extend ||
-            !setEquals(word.passes, first.lyric.passes) ||
-            !setEquals(passes, first.passes)) {
-          return null;
-        }
-      }
-    }
-    if (reference.values.any((entry) => entry.seen.length != singing.length)) {
-      return null;
-    }
-  }
-  return singing.first;
-}
-
 /// A width-specific layout. Each system is a group of inseparable voice
 /// rows. Its targets are system-local, so off-screen painters can be lazy.
 class JianpuLayout {
@@ -93,7 +35,7 @@ class JianpuLayout {
     }
     // Retain room for at least one glyph even in a constrained split view.
     final fonts = _Fonts(style, math.min(style.size * scale, width / 6));
-    final shared = _sharedSource(score, visible, lyricMode, lyricVoice);
+    final shared = sharedLyricSource(score, visible, lyricMode, lyricVoice);
     final book = _Book(score, visible, fonts, width, shared);
     return JianpuLayout._(book.build(), visible, shared);
   }

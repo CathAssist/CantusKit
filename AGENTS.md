@@ -64,8 +64,8 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - 简谱和五线谱共用 `shared/harmony.dart`，在换行前为和弦预留宽度，长音中途换和弦也要按 tick 定位。只取可见 part 和谱表的标记，同一拍点相同文字合并，不同文字分行。窄屏放大时，超宽和弦只缩小自身，缺失的升降号用 Bravura 补齐。`ScoreSystem.harmonies` 提供实绘矩形，两种样式均可用 `showHarmonies: false` 关闭。
 - `JianpuStyle.octaveShift` 只改变有音高数字的八度点，默认 0，范围 −9 至 9。具体曲目由调用方选择，禁止改写源音高或联动音频移调及五线谱。
 - 简谱的单个音符按书写时值最多展开 4096 个四分音符单位。超过上限或延音标记间距小于一个刻度时抛出 `UnsupportedError`，避免异常连音比例导致过度展开或重叠。
-- `JianpuLyricMode.automatic` 默认比较可见人声的歌词行、文字、起音、延唱和适用轮次。完全一致才共用一套，否则各自对齐。显式传入可见的 `lyricVoice` 时按它跟唱。`shared` 固定共用一套，未指定时选第一个有词的可见声部。`perVoice` 固定各声部单独排词。共享模式保留所选声部的全部段落及源音符 ID。
-- `StaffLayout` 为每个可见声部分配一行谱表，歌词跟随各自的音符。同声部和弦共用符干。按书写音名、八度、谱号和调号排音，播放移调不改变谱面。支持 G、F、C 谱号和最多七个升降号，小节起始的谱号、拍号或调号改变时整组另起一行。小节内换谱号在相应位置绘制小谱号，续行使用当时有效的谱号。未指定谱号时用第二线 G 谱号。临时变音按声部、八度和小节管理，提示前一小节的变音恢复。优先尊重源谱的符干与符杠，缺失时按拍组推断。延音线、圆滑线和歌词延唱线分别处理。
+- 简谱、五线谱和 PDF 共用 `JianpuLyricMode`。两种视图和排版器都接收 `lyricMode` 与 `lyricVoice`。默认的 `automatic` 比较可见人声的歌词行、文字、起音、延唱和适用轮次。完全一致才共用一套，否则各自对齐。显式传入可见的 `lyricVoice` 时按它跟唱。`shared` 固定共用一套，未指定时选第一个有词的可见声部。`perVoice` 固定各声部单独排词。共享歌词放在整组谱表下方，按来源声部的起音对齐，保留全部段落及源音符 ID。五线谱的歌词延唱线跟随歌词，延音线和圆滑线留在原谱表。
+- `StaffLayout` 为每个可见声部分配一行谱表。同声部和弦共用符干。按书写音名、八度、谱号和调号排音，播放移调不改变谱面。支持 G、F、C 谱号和最多七个升降号，小节起始的谱号、拍号或调号改变时整组另起一行。小节内换谱号在相应位置绘制小谱号，续行使用当时有效的谱号。未指定谱号时用第二线 G 谱号。临时变音按声部、八度和小节管理，提示前一小节的变音恢复。优先尊重源谱的符干与符杠，缺失时按拍组推断。延音线、圆滑线和歌词延唱线分别处理。
 - 目前五线谱不将多个声部合并到同一谱表，不绘制一房、二房括号或完整的表情记号。微分音、超出支持范围的谱号和时值、单列已超过可用宽度时抛出 `UnsupportedError`。使用随包提供的 [Bravura](https://github.com/steinbergmedia/bravura) 原字体，分发须保留 [OFL 许可](packages/cantus_flutter/assets/bravura/OFL.txt)。[Verovio](https://github.com/rism-digital/verovio) 仅用于桌面方案验证，未引入运行时依赖。
 - `JianpuSystemPainter.draw` 和 `StaffSystemPainter.draw` 接受 `ScoreCanvas`，屏幕与打印共用静态绘制。新增绘制操作时同步更新 Flutter 和 `cantus_pdf` 的绘制实现。`ScorePath` 保留贝塞尔控制点，文字绘制同步使用传入的 `TextPainter`。打印使用 `ScoreHeader.credits` 取得本地化署名。移动端歌词默认用系统字体，Android 8+ 和 iOS 通过 `cantus_pdf/outlines` 读取系统字形轮廓。中文字体子集只留在桌面和 Web 演示，禁止随移动端引擎打包。五份内置样谱的两种谱式用 `demo/test/bundled_pdf_test.dart` 验证无位图。
 
@@ -124,6 +124,7 @@ flutter test --no-pub
 flutter test --no-pub tool/render_advent.dart
 flutter test --no-pub --dart-define=PER_VOICE=true tool/render_advent.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_advent.dart
+flutter test --no-pub --dart-define=STAFF=true --dart-define=PER_VOICE=true tool/render_advent.dart
 flutter test --no-pub tool/render_father.dart
 flutter test --no-pub --dart-define=STAFF=true tool/render_father.dart
 ```

@@ -8,7 +8,7 @@ import 'render_score.dart';
 
 void main() {
   const staff = bool.fromEnvironment('STAFF');
-  const separate = !staff && bool.fromEnvironment('PER_VOICE');
+  const separate = bool.fromEnvironment('PER_VOICE');
   final score = readMusicXml(
     File('../../testdata/advent-entrance/将临期进堂咏和声.musicxml').readAsStringSync(),
   );

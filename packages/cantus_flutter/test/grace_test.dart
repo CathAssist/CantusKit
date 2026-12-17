@@ -42,6 +42,27 @@ void main() {
     }
   });
 
+  test('automatic lyrics distinguish grace columns at the same tick', () {
+    String part(String id, int at) {
+      String syllable(int index) =>
+          index == at ? '<lyric><text>A</text></lyric>' : '';
+      return '''<part id="$id"><measure><attributes><divisions>1</divisions></attributes>
+        <note><grace/><pitch><step>D</step><octave>4</octave></pitch>${syllable(0)}</note>
+        <note><grace/><pitch><step>E</step><octave>4</octave></pitch>${syllable(1)}</note>
+        <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>${syllable(2)}</note>
+        </measure></part>''';
+    }
+
+    for (final at in [0, 1, 2]) {
+      final score = readMusicXml(
+        '<score-partwise>${part("a", 0)}${part("b", at)}</score-partwise>',
+      );
+      final expected = at == 0 ? score.voices.first : null;
+      expect(StaffLayout(score, width: 390).lyricVoice, expected);
+      expect(JianpuLayout(score, width: 390).lyricVoice, expected);
+    }
+  });
+
   test('grace lyrics use full-size spacing even at narrow widths', () {
     final score = readMusicXml("""
       <score-partwise><part id="P"><measure>

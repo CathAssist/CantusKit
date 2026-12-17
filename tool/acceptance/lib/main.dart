@@ -180,6 +180,7 @@ class _RehearsalState extends State<Rehearsal> with WidgetsBindingObserver {
                   ? StaffView(
                       score: control.score,
                       voices: control.visibleVoices,
+                      lyricVoice: control.followVoice,
                       timeline: control.timeline,
                       position: position,
                       onTap: _seek,

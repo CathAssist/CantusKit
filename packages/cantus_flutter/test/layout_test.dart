@@ -296,6 +296,7 @@ void main() {
       final score = duet(line);
       final layout = JianpuLayout(score, width: 300);
       expect(layout.lyricVoice!.part, 'lead');
+      expect(StaffLayout(score, width: 300).lyricVoice, layout.lyricVoice);
       expect(
         layout.systems.single.hits.where((h) => h.lyricLine != null),
         hasLength(1),
@@ -314,7 +315,9 @@ void main() {
         line.replaceFirst('1', '2'),
         line.replaceFirst('<lyric', '<lyric time-only="2"'),
       ]) {
-        expect(JianpuLayout(duet(change), width: 300).lyricVoice, isNull);
+        final changed = duet(change);
+        expect(JianpuLayout(changed, width: 300).lyricVoice, isNull);
+        expect(StaffLayout(changed, width: 300).lyricVoice, isNull);
       }
     },
   );

@@ -551,6 +551,16 @@ void main() {
     expect(s.control.isMuted(s.doc.voices.first), isTrue);
     await tester.tap(find.text('五线谱'));
     await tester.pumpAndSettle();
+    for (final (label, mode) in [
+      ('分声部', JianpuLyricMode.perVoice),
+      ('共享歌词', JianpuLyricMode.shared),
+    ]) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(tester.widget<StaffView>(find.byType(StaffView)).lyricMode, mode);
+    }
     final staff = tester.widget<StaffView>(find.byType(StaffView));
     expect(staff.timeline, same(time));
     expect(staff.position!.value, at);
@@ -559,10 +569,9 @@ void main() {
     expect(s.scale, closeTo(1.1, 1e-6));
     await tester.tap(find.text('简谱'));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<JianpuView>(find.byType(JianpuView)).timeline,
-      same(time),
-    );
+    final numbered = tester.widget<JianpuView>(find.byType(JianpuView));
+    expect(numbered.timeline, same(time));
+    expect(numbered.lyricMode, JianpuLyricMode.shared);
     for (final width in [1024.0, 920.0, 820.0, 601.0, 390.0, 320.0]) {
       tester.view.physicalSize = Size(width, 760);
       await tester.pumpAndSettle();

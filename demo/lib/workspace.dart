@@ -276,6 +276,8 @@ class _MusicState extends State<_Music> {
         score: s.doc.score,
         voices: voices,
         padding: padding,
+        lyricMode: s.lyrics,
+        lyricVoice: control.followVoice,
         style: _staff.putIfAbsent(s.harmonies, () => staffStyle(s.harmonies)),
         scale: s.scale,
         onScaleChanged: zoom,
@@ -289,7 +291,7 @@ class _MusicState extends State<_Music> {
       final options = (
         size.maxWidth,
         s.scale,
-        s.harmonies,
+        view.layoutOptions,
         Object.hashAll(voices),
       );
       if (_checked != options && size.maxWidth > padding.horizontal) {

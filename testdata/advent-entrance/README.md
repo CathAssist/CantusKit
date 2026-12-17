@@ -37,7 +37,7 @@
 
 ## 验证命令
 
-在仓库根目录运行以下命令，依次检查 MIDI、简谱、五线谱和伴奏。默认导出简谱，`PER_VOICE=true` 输出分声部歌词版简谱，`STAFF=true` 输出单声部和四声部五线谱。
+在仓库根目录运行以下命令，依次检查 MIDI、简谱、五线谱和伴奏。默认导出简谱，`STAFF=true` 导出五线谱。两种预览默认输出单声部和共享歌词的四声部版本，追加 `PER_VOICE=true` 输出分声部歌词版本。
 
 ```sh
 cd packages/cantus_core
@@ -47,6 +47,7 @@ flutter test test/advent_entrance_test.dart test/staff_test.dart
 flutter test tool/render_advent.dart
 flutter test --dart-define=PER_VOICE=true tool/render_advent.dart
 flutter test --dart-define=STAFF=true tool/render_advent.dart
+flutter test --no-pub --dart-define=STAFF=true --dart-define=PER_VOICE=true tool/render_advent.dart
 cd ../cantus_playback
 dart pub get
 dart test test/advent_entrance_test.dart

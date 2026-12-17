@@ -195,6 +195,7 @@ void main() {
     checkWord('S0', '1', '晨');
     await tap('五线谱');
     final staff = tester.widget<StaffView>(find.byType(StaffView));
+    expect(staff.lyricVoice, melody);
     expect(staff.timeline, same(timeline));
     expect(staff.position, same(clock));
     checkWord('S0', '1', '晨');

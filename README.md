@@ -227,14 +227,25 @@ changing the note or lyric size. The bundled Bravura font supplies missing
 accidentals. Chord diagrams and automatic accompaniment are outside the
 renderer’s scope.
 
-### Numbered notation
+### Lyrics in both notations
 
-- `JianpuLyricMode.automatic` shares lyrics only when all singing parts
-  agree on text, verse, onset, extension and pass filters. Selecting a
-  visible singing `lyricVoice` follows that voice under the whole group.
+`JianpuView`, `StaffView` and their layouts accept the same `lyricMode` and
+`lyricVoice`. PDF export uses the chosen mode and the controller's follow voice.
+
+- `JianpuLyricMode.automatic` (default) shares lyrics when all visible singing
+  voices agree on text, verse, onset, extension and pass filters. Grace notes
+  at the same tick count as distinct onsets. Selecting a visible singing
+  `lyricVoice` follows that voice under the whole group.
 - `JianpuLyricMode.shared` uses the requested voice or the first visible
   voice with lyrics. `perVoice` keeps each voice's own lyrics. All modes
   retain every written verse of the displayed lyric source.
+
+Shared lyrics appear below the last staff, aligned to the source voice
+even when the other voices enter at different times. Both layouts expose
+the resolved `lyricVoice`, or null for separate or absent lyrics.
+
+### Numbered notation
+
 - `JianpuLayout` exposes system sizes, local hit rectangles and source
   IDs. `JianpuHit.positionIn` seeks to the source note's attack, including
   for a continuation dash. A verse missing from the plan returns null.
@@ -264,6 +275,7 @@ void selectNote(ScoreHit hit) {
 StaffView(
   score: control.score,
   voices: control.visibleVoices,
+  lyricVoice: control.followVoice,
   timeline: control.timeline,
   position: position,
   scale: scale,
@@ -273,8 +285,8 @@ StaffView(
 ```
 
 - Pass `{control.score.voices.first}` for a single melody or select any
-  subset of voices. Each visible voice gets a rehearsal staff with its own
-  lyrics, including when multiple voices share a source staff. Chord tones
+  subset of voices. Each visible voice gets a rehearsal staff even when
+  multiple voices share a source staff. Chord tones
   on one stem have separate IDs and touch targets. Changing the selection
   leaves the audio mix untouched.
 - `StaffStyle.space` sets the staff line spacing in logical pixels.

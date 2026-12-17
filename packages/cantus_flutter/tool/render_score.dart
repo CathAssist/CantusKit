@@ -101,6 +101,7 @@ void renderPreviews(
                         timeline: timeline,
                         position: position,
                         padding: padding,
+                        lyricMode: lyricMode,
                         style: const StaffStyle(
                           noteFamily: 'Numbers',
                           lyricFamily: 'Lyrics',

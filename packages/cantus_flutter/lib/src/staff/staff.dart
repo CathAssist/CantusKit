@@ -13,6 +13,7 @@ import '../shared/harmony.dart';
 import '../shared/header.dart';
 import '../shared/layout.dart';
 import '../shared/links.dart';
+import '../shared/lyrics.dart';
 import '../shared/marks.dart';
 import '../shared/reflow.dart';
 import '../shared/system.dart';
@@ -91,6 +92,8 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
     super.key,
     required super.score,
     super.voices,
+    this.lyricMode = JianpuLyricMode.automatic,
+    this.lyricVoice,
     this.style = const StaffStyle(),
     super.scale,
     super.onScaleChanged,
@@ -103,10 +106,14 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
     super.scrollController,
     super.showHeader,
   });
+  final JianpuLyricMode lyricMode;
+
+  /// Optional visible singing voice to follow for shared or automatic lyrics.
+  final Voice? lyricVoice;
   final StaffStyle style;
 
   @override
-  Object get layoutOptions => style;
+  Object get layoutOptions => (lyricMode, lyricVoice, style);
 
   @override
   List<StaffSystem> buildSystems(double width, Set<Voice>? voices) =>
@@ -114,6 +121,8 @@ class StaffView extends ScoreViewport<StaffHit, StaffSystem> {
         score,
         width: width,
         voices: voices,
+        lyricMode: lyricMode,
+        lyricVoice: lyricVoice,
         style: style,
         scale: scale,
       ).systems;

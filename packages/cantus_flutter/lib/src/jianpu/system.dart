@@ -126,12 +126,7 @@ class _Row {
   late final em = book.em;
   final notes = <_Placement>[];
   final lyrics = LyricRows();
-  // Only the bottom row reserves space for a shared set of lyrics.
-  late final Voice? lyricVoice = book.shared == null
-      ? voice
-      : voice == book.voices.last
-      ? book.shared
-      : null;
+  late final lyricVoice = rowLyricSource(voice, book.voices.last, book.shared);
   final levels = <_Span, int>{};
   double y = 0, top = 0, bottom = 0;
   final _marks =

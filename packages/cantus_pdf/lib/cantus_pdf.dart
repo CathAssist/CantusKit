@@ -59,6 +59,8 @@ Future<Uint8List?> renderScorePdf(
       score: score,
       voices: voices,
       scale: scale,
+      lyricMode: lyricMode,
+      lyricVoice: control.followVoice,
       style: StaffStyle(
         noteFamily: family ?? _digits,
         lyricFamily: family,

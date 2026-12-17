@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cantus_demo/score.dart';
 import 'package:cantus_demo/score_pdf.dart';
 import 'package:cantus_demo/studio.dart';
+import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,35 @@ void main() {
       expect(RegExp(r'/Type\s*/Page\b').allMatches(source), hasLength(1));
     },
   );
+
+  test('staff PDF prints only the selected shared lyrics', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    // Only the second voice needs a glyph outside the demo font subset.
+    String part(String id, String word) =>
+        '<part id="$id"><measure><attributes><divisions>1</divisions></attributes>'
+        '<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>'
+        '<lyric><text>$word</text></lyric></note></measure></part>';
+    final xml =
+        '<score-partwise>${part("a", "亲")}${part("b", "親")}</score-partwise>';
+    final studio = Studio(
+      Document.read('duet.musicxml', xml),
+      (_, _) => fail('Unexpected audio'),
+    )..staff = true;
+    addTearDown(studio.dispose);
+    Future<bool> printsSecondVoice() async {
+      final bytes = (await scorePdf(studio, cancelled: () => false))!;
+      return RegExp(r'/Subtype\s*/Image\b').hasMatch(latin1.decode(bytes));
+    }
+
+    studio.lyrics = JianpuLyricMode.shared;
+    expect(await printsSecondVoice(), isFalse);
+    studio.control.followVoice = studio.doc.voices.last;
+    expect(await printsSecondVoice(), isTrue);
+    studio.control.followVoice = studio.doc.voices.first;
+    studio.lyrics = JianpuLyricMode.perVoice;
+    expect(await printsSecondVoice(), isTrue);
+  });
 
   test('a missing character is reused without flattening the page', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;

@@ -3,7 +3,10 @@ part of 'staff.dart';
 /// Layout for a particular logical width, scale and voice selection.
 /// Each visible voice has its own staff, even for a multi-voice XML part.
 class StaffLayout {
-  StaffLayout._(this.systems, this.voices);
+  StaffLayout._(this.systems, this.voices, this.lyricVoice);
+
+  /// The shared lyric source, or null for separate or absent lyrics.
+  final Voice? lyricVoice;
   final List<StaffSystem> systems;
   final List<Voice> voices;
 
@@ -11,6 +14,8 @@ class StaffLayout {
     Score score, {
     required double width,
     Set<Voice>? voices,
+    JianpuLyricMode lyricMode = JianpuLyricMode.automatic,
+    Voice? lyricVoice,
     double scale = 1,
     StaffStyle style = const StaffStyle(),
   }) {
@@ -24,10 +29,11 @@ class StaffLayout {
     }
     final visible = visibleVoices(score, voices);
     if (visible.isEmpty || score.measures.isEmpty) {
-      return StaffLayout._(const [], visible);
+      return StaffLayout._(const [], visible, null);
     }
-    final book = _Book(score, visible, width, style, scale);
-    return StaffLayout._(book.build(), visible);
+    final shared = sharedLyricSource(score, visible, lyricMode, lyricVoice);
+    final book = _Book(score, visible, width, style, scale, shared);
+    return StaffLayout._(book.build(), visible, shared);
   }
 }
 
@@ -71,7 +77,15 @@ class _Prefix {
 }
 
 class _Book {
-  _Book(this.score, this.voices, this.width, this.style, this.scale);
+  _Book(
+    this.score,
+    this.voices,
+    this.width,
+    this.style,
+    this.scale,
+    this.shared,
+  );
+  final Voice? shared;
   final Score score;
   final List<Voice> voices;
   final double width, scale;
@@ -318,6 +332,7 @@ class _Book {
             math.max(half - h.shift, h.signOffset) + .32,
           );
           col.right = math.max(col.right, half + h.shift + h.dots * .59 + .36);
+          if (shared != null && shared != h.note.voice) continue;
           for (final line in h.note.lyrics.values) {
             if (line.text.isEmpty) continue;
             final w = word(line.text).width / 2 + .23;

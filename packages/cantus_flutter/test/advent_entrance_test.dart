@@ -217,36 +217,40 @@ void main() {
     'shared lyrics appear once below the entire group, aligned to their source',
     () {
       for (final width in [288.0, 358.0, 740.0, 944.0]) {
-        final layout = JianpuLayout(
-          score,
-          width: width,
-          lyricMode: JianpuLyricMode.shared,
-        );
-        expect(layout.lyricVoice, lead);
-        final hits = layout.systems.expand((s) => s.hits);
-        final shared = hits.where((h) => h.lyricLine != null);
-        expect(shared, hasLength(81));
-        for (final (i, verse) in _verses.indexed) {
-          final words = shared.where((h) => h.lyricLine == '${i + 1}');
-          expect(
-            words.map((h) => h.note.lyrics[h.lyricLine]!.text).join(),
-            verse,
-          );
-        }
-        for (final system in layout.systems) {
-          final notes = system.hits.where((h) => h.symbol != null);
-          final bottom = notes.fold<double>(
-            0,
-            (y, n) => y > n.rect.bottom ? y : n.rect.bottom,
-          );
-          for (final word in system.hits.where((h) => h.lyricLine != null)) {
-            expect(word.note.voice, lead);
-            expect(word.rect.top, greaterThan(bottom));
-            final source = notes.singleWhere(
-              (n) => n.note.id == word.note.id && n.tick == word.tick,
+        const mode = JianpuLyricMode.shared;
+        final numbered = JianpuLayout(score, width: width, lyricMode: mode);
+        final staff = StaffLayout(score, width: width, lyricMode: mode);
+        expect(numbered.lyricVoice, lead);
+        expect(staff.lyricVoice, lead);
+        for (final systems in <List<ScoreSystem<ScoreHit>>>[
+          numbered.systems,
+          staff.systems,
+        ]) {
+          final hits = systems.expand((s) => s.hits);
+          final shared = hits.where((h) => h.lyricLine != null);
+          expect(shared, hasLength(81));
+          for (final (i, verse) in _verses.indexed) {
+            final words = shared.where((h) => h.lyricLine == '${i + 1}');
+            expect(
+              words.map((h) => h.note.lyrics[h.lyricLine]!.text).join(),
+              verse,
             );
-            expect(word.rect.center.dx, closeTo(source.rect.center.dx, .001));
-            expect(system.hitTest(word.rect.center), same(word));
+          }
+          for (final system in systems) {
+            final notes = system.hits.where((h) => h.lyricLine == null);
+            final bottom = notes.fold<double>(
+              0,
+              (y, n) => y > n.rect.bottom ? y : n.rect.bottom,
+            );
+            for (final word in system.hits.where((h) => h.lyricLine != null)) {
+              expect(word.note.voice, lead);
+              expect(word.rect.top, greaterThan(bottom));
+              final source = notes.singleWhere(
+                (n) => n.note.id == word.note.id && n.tick == word.tick,
+              );
+              expect(word.rect.center.dx, closeTo(source.rect.center.dx, .001));
+              expect(system.hitTest(word.rect.center), same(word));
+            }
           }
         }
       }

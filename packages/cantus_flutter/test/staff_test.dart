@@ -5,6 +5,8 @@ import 'package:cantus_flutter/cantus_flutter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'highlighted_hits.dart';
+
 Score _score(String body) => readMusicXml('''
 <score-partwise><part id="P">
 <measure><attributes><divisions>4</divisions></attributes>
@@ -322,6 +324,82 @@ void main() {
         expect(hit.rect.right, lessThanOrEqualTo(195));
       }
     }
+  });
+
+  test('shared melismas follow the source across a system break', () {
+    final start = _note(
+      'A',
+      extra: '<lyric><text>A</text><extend type="start"/></lyric>',
+    );
+    final end = _note('A', extra: '<lyric><extend type="stop"/></lyric>');
+    final lower = _note('F', duration: 16, extra: '<voice>2</voice>');
+    final s = _score(
+      '$start${_note('A') * 14}$end'
+      '<backup><duration>64</duration></backup>${lower * 4}',
+    );
+    final systems = StaffLayout(
+      s,
+      width: 200,
+      lyricMode: JianpuLyricMode.shared,
+    ).systems;
+    expect(systems.length, greaterThan(1));
+    for (final system in systems) {
+      // Staff rules are in staff spaces. The bottom staff needs an
+      // extension below its five lines, even on a text-free continuation.
+      final rules = _paths(system);
+      expect(rules.last.getBounds().bottom, greaterThan(5));
+    }
+  });
+
+  testWidgets('changing staff lyrics reflows and follows the selected source', (
+    tester,
+  ) async {
+    final timeline = Timeline(score);
+    const at = Duration(milliseconds: 3500);
+    final clock = ValueNotifier(at);
+    addTearDown(clock.dispose);
+    final bass = score.voices.last;
+    Future<StaffSystem> show(JianpuLyricMode mode, Voice? source) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: StaffView(
+            score: score,
+            timeline: timeline,
+            position: clock,
+            lyricMode: mode,
+            lyricVoice: source,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return _first(tester);
+    }
+
+    Iterable<ScoreHit> activeWords() =>
+        highlightedHits(tester).where((h) => h.lyricLine != null);
+    final shared = await show(JianpuLyricMode.shared, null);
+    expect(activeWords().single.note.voice, lead);
+    await show(JianpuLyricMode.shared, bass);
+    final first = activeWords().single;
+    expect(first.note.voice, bass);
+    expect(first.positionIn(timeline)!.inMicroseconds, 3428571);
+    final separate = await show(JianpuLyricMode.perVoice, bass);
+    expect(separate.size.height, greaterThan(shared.size.height));
+    expect(
+      activeWords().map((h) => h.note.voice),
+      unorderedEquals(score.voices),
+    );
+    expect(clock.value, at);
+    expect(
+      StaffLayout(
+        score,
+        width: 358,
+        voices: {lead},
+        lyricVoice: bass,
+      ).lyricVoice,
+      lead,
+    );
   });
 
   testWidgets('a repeated melisma repaints the note and original lyric only', (

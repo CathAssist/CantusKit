@@ -91,10 +91,16 @@ class _SystemBuilder {
       start,
     );
     for (final voice in book.voices) {
+      final source = rowLyricSource(voice, book.voices.last, book.shared);
       final row = _Row(
         this,
         voice,
-        links.where((l) => l.voice == voice).toList(),
+        source,
+        links
+            .where(
+              (l) => l.voice == (l.kind == LinkKind.extension ? source : voice),
+            )
+            .toList(),
       );
       y = row.place(y) + 1.58;
       rows.add(row.drawing);
@@ -157,9 +163,10 @@ class _SystemBuilder {
 }
 
 class _Row {
-  _Row(this.system, this.voice, this.links);
+  _Row(this.system, this.voice, this.lyricVoice, this.links);
   final _SystemBuilder system;
   final Voice voice;
+  final Voice? lyricVoice;
   final List<WrittenLink> links;
   late final book = system.book;
   late final grid = system.grid;
@@ -176,6 +183,11 @@ class _Row {
       if (change != null && col != system.columns.first) {
         _clef(change, grid.x[col.index]! - col.left + .2, .78);
       }
+      // The shared voice may enter on a column with no bottom-staff note.
+      final source = col.chords[lyricVoice];
+      if (source != null) {
+        lyrics.add(col, source.heads.map((h) => h.note), book.word);
+      }
       final chord = col.chords[voice];
       if (chord == null) continue;
       chord.x = grid.x[col.index]!;
@@ -183,7 +195,6 @@ class _Row {
       for (final head in chord.heads) {
         byId[head.note.id] = chord;
       }
-      lyrics.add(col, chord.heads.map((h) => h.note), book.word);
     }
     _stems();
     for (final chord in chords) {
@@ -204,7 +215,11 @@ class _Row {
         0,
       ), () => book.word(l.start.note.lyrics[l.line]!.text).height);
     }
-    final bottom = lyrics.place(book.score.lyricLines[voice]!, low + .62, .23);
+    final bottom = lyrics.place(
+      book.score.lyricLines[lyricVoice] ?? const <String>{},
+      low + .62,
+      .23,
+    );
     _extensions();
     drawing.y = top - high;
     _targets();
@@ -647,8 +662,8 @@ class _Row {
   void _extensions() {
     for (final link in links) {
       if (link.kind != LinkKind.extension) continue;
-      final end = byId[link.end.note.id]?.x ?? grid.right - .6;
-      final start = byId[link.start.note.id]?.x;
+      final end = grid.x[link.to] ?? grid.right - .6;
+      final start = grid.x[link.from];
       final text = link.start.note.lyrics[link.line]!.text;
       final y = lyrics.heights[(link.line!, 0)];
       if (text.isEmpty || y == null) continue;

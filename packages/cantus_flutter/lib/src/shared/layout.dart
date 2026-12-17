@@ -36,19 +36,29 @@ abstract class ScoreColumn {
   double get minimum => left + right;
 }
 
+/// Count grace attacks within a written tick. Chord tones share an attack.
+class GraceOrder {
+  final _next = <(Voice, int), int>{};
+
+  int add(ScoreNote note, NoteNotation notation) {
+    final key = (note.voice, note.start);
+    var n = _next[key] ?? 0;
+    if (notation.chordRootId != null && n > 0) n--;
+    _next[key] = n + 1;
+    return n;
+  }
+}
+
 /// Grace attacks occupy separate, closely spaced columns before the ordinary
 /// onset. Their written tick stays unchanged for harmony, lyrics and seeking.
 class GraceColumns<C extends ScoreColumn> {
   GraceColumns(this.create);
   final C Function(int, int) create;
   final _at = <int, List<C>>{};
-  final _next = <(Voice, int), int>{};
+  final _order = GraceOrder();
 
   C add(int measure, ScoreNote note, NoteNotation notation) {
-    final key = (note.voice, note.start);
-    var n = _next[key] ?? 0;
-    if (notation.chordRootId != null && n > 0) n--;
-    _next[key] = n + 1;
+    final n = _order.add(note, notation);
     final columns = _at[note.start] ??= [];
     if (columns.length == n) {
       columns.add(create(measure, note.start)..isGrace = true);

@@ -14,6 +14,7 @@ final _patterns = Expando<List<int>>();
 List<int>? measurePatterns(Score score) {
   if (score.measures.length < 8 ||
       score.repeats.isNotEmpty ||
+      score.jumpRoute != null ||
       score.daCapoFine != null) {
     return null;
   }
@@ -29,7 +30,10 @@ List<int> _match(Score score) {
   var previous = -1;
   for (var i = 0; i < bars.length; i++) {
     final bar = bars[i];
-    if (bar.hasGraceNotes || bar.clefChanges.isNotEmpty || bar.freeTime) {
+    if (bar.words.isNotEmpty ||
+        bar.hasGraceNotes ||
+        bar.clefChanges.isNotEmpty ||
+        bar.freeTime) {
       return const [];
     }
     var hash = Object.hash(

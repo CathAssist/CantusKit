@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Return</work-title></work>
+  <part-list><score-part id="P"><part-name>Voice</part-name></score-part></part-list>
+  <part id="P">
+    <measure number="1">
+      <attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time></attributes>
+      <direction><direction-type><segno/></direction-type><sound segno="A"/></direction>
+      <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration><type>half</type>
+        <notations><ornaments><tremolo type="single">2</tremolo></ornaments></notations>
+        <lyric><text>One</text></lyric>
+      </note>
+    </measure>
+    <measure number="2">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration><type>half</type>
+        <notations><articulations><staccato/><accent/></articulations></notations>
+        <lyric><text>two</text></lyric>
+      </note>
+      <direction><direction-type><words>To Coda</words></direction-type><sound tocoda="B"/></direction>
+    </measure>
+    <measure number="3">
+      <direction><direction-type><words>Interlude</words></direction-type></direction>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>half</type>
+        <notations><articulations><breath-mark/></articulations></notations>
+      </note>
+      <direction><direction-type><words>D.S. al Coda</words></direction-type><sound dalsegno="A"/></direction>
+    </measure>
+    <measure number="4">
+      <direction><direction-type><coda/></direction-type><sound coda="B"/></direction>
+      <note><pitch><step>F</step><octave>4</octave></pitch><duration>2</duration><type>half</type>
+        <notations><fermata/></notations><lyric><text>end</text></lyric>
+      </note>
+    </measure>
+  </part>
+</score-partwise>

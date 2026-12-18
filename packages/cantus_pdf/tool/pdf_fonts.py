@@ -44,9 +44,9 @@ def convert(source, codes, family, folder=assets):
 
 def convert_music():
     music = TTFont(assets.parents[1] / "cantus_flutter/assets/bravura/Bravura.otf")
-    # Both painters use Bravura for fermatas and ornaments.
-    convert(music, [*range(0xe000, 0xe0a5), 0xe1e7, *range(0xe240, 0xe265),
-                    *range(0xe4c0, 0xe4ca), *range(0xe4e2, 0xe4ec),
+    # Both painters use Bravura for articulations, fermatas and ornaments.
+    convert(music, [*range(0xe000, 0xe0a5), 0xe1e7, *range(0xe220, 0xe223), *range(0xe240, 0xe265),
+                    *range(0xe4a0, 0xe4a4), 0xe4ce, *range(0xe4c0, 0xe4ca), *range(0xe4e2, 0xe4ec),
                     *range(0xe566, 0xe569), 0xe56c, 0xe56d], "CantusMusic")
 
 
@@ -67,7 +67,7 @@ for high in range(0xa1, 0xf8):
         codes.update(map(ord, bytes([high, low]).decode("gb2312", errors="ignore")))
 for path in (demo / "scores").glob("*.musicxml"):
     for node in ET.parse(path).iter():
-        if node.tag in ("text", "creator", "work-title", "movement-title", "part-name"):
+        if node.tag in ("text", "words", "creator", "work-title", "movement-title", "part-name"):
             codes.update(map(ord, node.text or ""))
 convert(noto, codes, "NotoSansSC-Subset", demo)
 convert(noto, range(32, 127), "NotoSansDigits")

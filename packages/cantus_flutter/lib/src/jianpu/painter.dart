@@ -9,6 +9,7 @@ class JianpuSystemPainter extends SystemPainter<JianpuSystem> {
   /// Draw without the screen cache or playback overlays.
   @override
   void draw(ScoreCanvas canvas) {
+    paintEndings(canvas, system._endings);
     paintHarmonies(canvas, system.harmonies);
     final fonts = system._fonts;
     final em = fonts.em;

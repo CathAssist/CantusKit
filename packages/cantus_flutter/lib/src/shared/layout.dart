@@ -287,23 +287,48 @@ typedef ScoreLabel = ({
   TextStyle style,
 });
 
+/// One system-local segment in logical pixels. Only true endpoints
+/// carry a number or hook, even when a single bar wraps.
+typedef EndingBracket = ({Rect rect, bool start, bool stop, Color color});
+
+void paintEndings(ScoreCanvas canvas, List<EndingBracket> endings) {
+  for (final ending in endings) {
+    final r = ending.rect;
+    final pen = Paint()
+      ..color = ending.color
+      ..strokeWidth = r.height * .06;
+    canvas.drawLine(r.topLeft, r.topRight, pen);
+    if (ending.start) canvas.drawLine(r.topLeft, r.bottomLeft, pen);
+    if (ending.stop) canvas.drawLine(r.topRight, r.bottomRight, pen);
+  }
+}
+
 /// One row of directions shared by all visible voices. A split bar owns
 /// its opening direction on the first piece and its jump on the last.
-(List<ScoreLabel>, double) placeDirections(
+(List<ScoreLabel>, List<EndingBracket>, double) placeDirections(
   Score score,
   List<BarPiece> pieces,
   SystemGrid grid,
   ScoreTextMetrics measure,
   TextStyle style,
   double top,
+  Set<Voice> voices,
+  TextStyle wordsStyle,
 ) {
   final labels = <ScoreLabel>[];
   final left = grid.starts[pieces.first.measure]!;
   final span = grid.right - left;
   var bottom = top;
   var previousRight = left;
-  void add(String text, double anchor, {bool alignRight = false}) {
-    var font = style.copyWith(fontStyle: FontStyle.italic);
+  void add(
+    String text,
+    double anchor, {
+    bool alignRight = false,
+    bool words = false,
+  }) {
+    var font = words
+        ? wordsStyle.copyWith(fontSize: style.fontSize, color: style.color)
+        : style.copyWith(fontStyle: FontStyle.italic);
     var size = measure(text, font);
     if (size.width > span) {
       font = font.copyWith(fontSize: font.fontSize! * span / size.width);
@@ -331,6 +356,44 @@ typedef ScoreLabel = ({
         (i == 0 || !score.measures[i - 1].freeTime)) {
       add('Senza misura', grid.starts[i]!);
     }
+    final route = score.jumpRoute;
+    String? opening, closing;
+    if (route != null) {
+      if (i == route.segno) opening = 'Segno';
+      if (i == route.coda) opening = 'Coda';
+      if (i == route.until) closing = route.coda == null ? 'Fine' : 'To Coda';
+      if (i == route.jump) {
+        final back = route.segno == null ? 'D.C.' : 'D.S.';
+        closing = '$back al ${route.coda == null ? "Fine" : "Coda"}';
+      }
+    }
+    if (piece.startBar && opening != null) add(opening, grid.starts[i]!);
+    final bar = score.measures[i];
+    if (bar.words.isNotEmpty) {
+      final anchors = <int, double>{
+        for (final c in piece.columns)
+          if (!c.isGrace) c.tick: grid.x[c.index]!,
+        if (piece.endBar) bar.length: grid.starts[i + 1] ?? grid.right,
+      };
+      final seen = <(int, String)>{};
+      for (final w in bar.wordsFor(voices)) {
+        if (w.text == opening || w.text == closing) continue;
+        // The header already prints the initial quarter-note tempo.
+        if (i == 0 &&
+            w.tick == 0 &&
+            w.text == '♩ = ${bar.tempo.toStringAsFixed(0)}' &&
+            bar.tempo % 1 == 0) {
+          continue;
+        }
+        final x = anchors[w.tick];
+        if (x != null && seen.add((w.tick, w.text))) {
+          add(w.text, x, alignRight: w.tick == bar.length, words: true);
+        }
+      }
+    }
+    if (piece.endBar && closing != null) {
+      add(closing, grid.starts[i + 1] ?? grid.right, alignRight: true);
+    }
     if (!piece.endBar || score.daCapoFine == null) continue;
     if (i == score.daCapoFine || i == score.measures.length - 1) {
       add(
@@ -340,7 +403,54 @@ typedef ScoreLabel = ({
       );
     }
   }
-  return (labels, bottom);
+  final endings = <EndingBracket>[];
+  final unit = measure.unit;
+  if (score.repeats.isEmpty) return (labels, endings, bottom);
+  final h = measure('1.', style).height;
+  final y = bottom + .1 * h;
+  void bracket(int from, int end, String number) {
+    if (from > pieces.last.measure || end <= pieces.first.measure) return;
+    if (score.measures[from].hideEnding) return;
+    final starts =
+        from > pieces.first.measure ||
+        from == pieces.first.measure && pieces.first.startBar;
+    final ends =
+        end <= pieces.last.measure ||
+        end == pieces.last.measure + 1 && pieces.last.endBar;
+    final x = grid.starts[from] ?? left;
+    final right = grid.starts[end] ?? grid.right;
+    final rect = Rect.fromLTRB(
+      x * unit,
+      y * unit,
+      right * unit,
+      (y + h * 1.15) * unit,
+    );
+    endings.add((
+      rect: rect,
+      start: starts,
+      stop: ends && !score.measures[end - 1].endingDiscontinued,
+      color: style.color!,
+    ));
+    if (starts) {
+      final w = measure(number, style).width + 1 / unit;
+      final scale = math.min(1.0, (right - x) / (w + h * .4));
+      labels.add((
+        text: number,
+        center: Offset(x + (w / 2 + h * .2) * scale, y + h * .68),
+        width: w * scale,
+        style: style.copyWith(fontSize: style.fontSize! * scale),
+      ));
+    }
+  }
+
+  for (final r in score.repeats) {
+    if (r.start > pieces.last.measure) break;
+    if (r.firstEnding case final first?) {
+      bracket(first, r.end, '1.');
+      bracket(r.end, r.secondEndingEnd!, '2.');
+    }
+  }
+  return (labels, endings, endings.isEmpty ? bottom : y + h * 1.35);
 }
 
 typedef LyricLane = (String, int);

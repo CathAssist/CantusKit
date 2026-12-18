@@ -260,7 +260,7 @@ void main() {
     final s = readBar(
       hold.replaceFirst(
         '</note>',
-        '<notations><ornaments><tremolo type="single">2</tremolo></ornaments></notations></note>',
+        '<notations><ornaments><tremolo type="start">2</tremolo></ornaments></notations></note>',
       ),
     );
     expect(s.diagnostics.single, (part: 'P', measure: 0, feature: 'ornaments'));

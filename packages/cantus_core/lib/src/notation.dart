@@ -103,6 +103,15 @@ typedef TempoChange = ({int tick, double bpm});
 /// An omitted staff applies to the part as a whole.
 typedef HarmonyMark = ({int tick, String part, String? staff, String text});
 
+/// Printable words have no playback semantics.
+typedef DirectionWords = ({
+  int tick,
+  String part,
+  String? staff,
+  String? voice,
+  String text,
+});
+
 typedef DynamicMark = ({
   int tick,
   String part,
@@ -122,7 +131,7 @@ typedef Tie = ({String type, Set<int>? passes});
 typedef NotationLine = ({String type, int number});
 typedef LyricSyllable = ({String text, String? syllabic, String? elision});
 
-/// Printed symbols only. These do not change playback or measure lengths.
+/// Printed symbols. Articulations may affect sound, never written lengths.
 enum NoteMarkKind {
   fermata,
   shortFermata,
@@ -134,6 +143,12 @@ enum NoteMarkKind {
   invertedTurn,
   mordent,
   invertedMordent,
+  staccato,
+  accent,
+  breathMark,
+  tremolo1,
+  tremolo2,
+  tremolo3,
 }
 
 typedef NoteMark = ({NoteMarkKind kind, bool below});

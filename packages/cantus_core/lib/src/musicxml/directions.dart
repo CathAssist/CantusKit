@@ -54,13 +54,7 @@ void _direction(
         sound.getElement('fine') != null) {
       throw UnsupportedError('Expected D.C. and Fine as sound attributes');
     }
-    for (final name in [
-      'dalsegno',
-      'tocoda',
-      'forward-repeat',
-      'time-only',
-      'swing',
-    ]) {
+    for (final name in ['forward-repeat', 'time-only', 'swing']) {
       if (sound.getAttribute(name) != null || sound.getElement(name) != null) {
         throw UnsupportedError('Sound $name');
       }
@@ -72,7 +66,52 @@ void _direction(
   String? symbol;
   XmlElement? metronome;
   final outer = direct ? null : e.getElement('offset');
+  // A nested sound offset overrides a direction offset. Direction offsets
+  // are visual only unless sound="yes" is explicit.
+  final offset =
+      sound?.getElement('offset') ??
+      (outer?.getAttribute('sound') == 'yes' ? outer : null);
+  late final tick = _offsetTick(cursor, unit, offset);
+  if (sound != null) {
+    for (final key in ['segno', 'coda', 'dalsegno', 'tocoda']) {
+      if (sound.getElement(key) != null) {
+        throw UnsupportedError('Expected sound attribute $key');
+      }
+      if (sound.getAttribute(key) case final target?) {
+        bar.navigation.jump(key, tick, target: target.trim());
+      }
+    }
+  }
   for (final group in e.findElements('direction-type')) {
+    // MusicXML permits several formatted runs in a single words direction.
+    // Only a complete phrase may qualify for the legacy D.C./Fine convention.
+    final runs = group.findElements('words');
+    if (runs.isNotEmpty && e.getAttribute('print-object') != 'no') {
+      final text = runs
+          .where((w) => w.getAttribute('print-object') != 'no')
+          .map((w) => w.innerText)
+          .join()
+          .trim()
+          .replaceAll(RegExp(r'[\r\n]+'), ' ');
+      if (text.isNotEmpty) {
+        final printed = _offsetTick(cursor, unit, outer);
+        final isFine = _fineText.hasMatch(text);
+        final dc = _daCapoText.hasMatch(text);
+        if (isFine || dc) {
+          bar.navigation.jump(isFine ? 'fine' : 'dacapo', printed, text: true);
+        }
+        // Fine without a return is just an ordinary printed label.
+        if (!dc) {
+          bar.words.add((
+            tick: printed,
+            part: part,
+            staff: _text(e, 'staff'),
+            voice: _text(e, 'voice'),
+            text: text,
+          ));
+        }
+      }
+    }
     for (final d in group.childElements) {
       switch (d.name.local) {
         case 'metronome':
@@ -85,17 +124,10 @@ void _direction(
                     : s.name.local,
               )
               .join(' ');
-        case 'words':
-          final text = d.innerText.trim();
-          final isFine = _fineText.hasMatch(text);
-          if (isFine || _daCapoText.hasMatch(text)) {
-            bar.navigation.jump(
-              isFine ? 'fine' : 'dacapo',
-              _offsetTick(cursor, unit, outer),
-              text: true,
-            );
-          }
-        case 'rehearsal':
+        case 'segno' || 'coda':
+          // Paired sound destinations are drawn once across all parts.
+          if (sound?.getAttribute(d.name.local) == null) report(d.name.local);
+        case 'words' || 'rehearsal':
           break;
         default:
           report(d.name.local);
@@ -115,12 +147,6 @@ void _direction(
     return;
   }
 
-  // A nested sound offset overrides a direction offset. Direction offsets
-  // are visual only unless sound="yes" is explicit.
-  final offset =
-      sound?.getElement('offset') ??
-      (outer?.getAttribute('sound') == 'yes' ? outer : null);
-  final tick = _offsetTick(cursor, unit, offset);
   if (dc != null && dc != 'yes' || fine != null && fine != 'yes') {
     throw UnsupportedError('Expected dacapo or fine with value yes');
   }

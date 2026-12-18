@@ -191,7 +191,7 @@ NoteNotation _notation(
   for (final group in e.findElements('notations')) {
     for (final n in group.childElements) {
       final tag = n.name.local;
-      if (tag == 'fermata' || tag == 'ornaments') {
+      if (tag == 'fermata' || tag == 'ornaments' || tag == 'articulations') {
         if (group.getAttribute('print-object') != 'no') {
           _readMarks(n, marks, report);
         }
@@ -279,6 +279,27 @@ void _readMarks(
   List<NoteMark> marks,
   void Function(String) report,
 ) {
+  if (element.name.local == 'articulations') {
+    for (final child in element.childElements) {
+      final kind = switch (child.name.local) {
+        'staccato' => NoteMarkKind.staccato,
+        'accent' => NoteMarkKind.accent,
+        'breath-mark'
+            when const {'', 'comma'}.contains(child.innerText.trim()) =>
+          NoteMarkKind.breathMark,
+        _ => null,
+      };
+      if (kind == null) {
+        report('articulations');
+      } else {
+        marks.add((
+          kind: kind,
+          below: child.getAttribute('placement') == 'below',
+        ));
+      }
+    }
+    return;
+  }
   if (element.name.local == 'fermata') {
     final kind = switch (element.innerText.trim()) {
       '' || 'normal' => NoteMarkKind.fermata,
@@ -300,10 +321,17 @@ void _readMarks(
   }
 
   // Preserve known siblings even if the group also contains a wavy line,
-  // tremolo or an accidental that cannot yet be engraved.
+  // double tremolo or an accidental that cannot yet be engraved.
   var unsupported = false;
   for (final child in element.childElements) {
     final kind = switch (child.name.local) {
+      'tremolo' when (child.getAttribute('type') ?? 'single') == 'single' =>
+        switch (child.innerText.trim()) {
+          '1' => NoteMarkKind.tremolo1,
+          '2' => NoteMarkKind.tremolo2,
+          '3' => NoteMarkKind.tremolo3,
+          _ => null,
+        },
       'trill-mark' => NoteMarkKind.trill,
       'turn' => NoteMarkKind.turn,
       'inverted-turn' => NoteMarkKind.invertedTurn,

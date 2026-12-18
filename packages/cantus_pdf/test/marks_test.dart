@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:cantus_core/cantus_core.dart';
 import 'package:cantus_pdf/cantus_pdf.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +15,9 @@ void main() {
     );
     final font = PdfTtfFont(PdfDocument(), data);
     for (final code in [
+      for (var c = 0xe220; c <= 0xe222; c++) c,
+      for (var c = 0xe4a0; c <= 0xe4a3; c++) c,
+      0xe4ce,
       for (var c = 0xe4c0; c <= 0xe4c9; c++) c,
       0xe566,
       0xe567,
@@ -27,6 +32,24 @@ void main() {
       );
     }
   });
+
+  for (final staff in [false, true]) {
+    test(
+      'native directions and articulations remain vector staff=$staff',
+      () async {
+        final score = readMusicXml(
+          File('../../testdata/support/navigation.musicxml').readAsStringSync(),
+        );
+        final bytes = await renderScorePdf(
+          CantusController(score),
+          staff: staff,
+        );
+        final source = latin1.decode(bytes!);
+        expect(source, contains('CantusMusic'));
+        expect(RegExp(r'/Subtype\s*/Image\b').hasMatch(source), isFalse);
+      },
+    );
+  }
 
   test('numbered notation embeds vector fermatas and ornaments', () async {
     final score = readMusicXml('''<score-partwise><part id="P">

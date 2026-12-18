@@ -7,6 +7,24 @@ Score _score(String marks) => readMusicXml('''<score-partwise>
 </measure></part></score-partwise>''');
 
 void main() {
+  test('an off-bar text offset does not invalidate the music or source XML', () {
+    const direction =
+        '<direction><direction-type><words>rit.</words></direction-type><offset>-1</offset></direction>';
+    final doc = readMusicXmlDocument(
+      '<score-partwise><part id="P"><measure>'
+      '<attributes><divisions>1</divisions></attributes>$direction'
+      '<note><rest/><duration>1</duration></note></measure></part></score-partwise>',
+    );
+    expect(doc.xml, contains(direction));
+    expect(doc.score.measures.single.words, isEmpty);
+    expect(doc.score.diagnostics.single, (
+      part: 'P',
+      measure: 0,
+      feature: 'words-offset',
+    ));
+    expect(Timeline(doc.score).duration, const Duration(milliseconds: 500));
+  });
+
   test('written marks keep order, placement and duration', () {
     final score = _score('''
       <notations><fermata/><ornaments><inverted-mordent/>
@@ -27,6 +45,50 @@ void main() {
       Timeline(score).events.single.end,
       Timeline(_score('')).events.single.end,
     );
+  });
+
+  test('single tremolo is printed without guessing extra attacks', () {
+    final doc = readMusicXmlDocument('''<score-partwise><part id="P">
+    <measure><attributes><divisions>1</divisions></attributes>
+    <direction><direction-type><words>rit.</words></direction-type></direction>
+    <direction><direction-type><wedge type="crescendo"/></direction-type></direction>
+    <direction><direction-type><dynamics><p/></dynamics></direction-type></direction>
+    <note id="n"><pitch><step>D</step><octave>4</octave></pitch>
+    <duration>2</duration><type>half</type>
+    <notations><ornaments><tremolo type="single">2</tremolo></ornaments></notations></note>
+    <direction><direction-type><wedge type="stop"/></direction-type></direction>
+    <direction><direction-type><words>a tempo</words></direction-type></direction>
+    </measure></part></score-partwise>''');
+    final s = doc.score;
+    expect(doc.xml, contains('<tremolo type="single">2</tremolo>'));
+    expect(s.notation['n']!.marks.single.kind, NoteMarkKind.tremolo2);
+    expect(s.diagnostics.map((d) => d.feature), ['wedge']);
+    expect(s.measures.single.words.map((w) => w.text), ['rit.', 'a tempo']);
+    expect(s.measures.single.dynamics.single.symbol, 'p');
+    expect(s.measures.single.tempoChanges, isEmpty);
+    expect(Timeline(s).soundingNotes.single.end, const Duration(seconds: 1));
+  });
+
+  test('unsupported tremolo and articulation variants keep known siblings', () {
+    for (final raw in [
+      'type="start">2',
+      'type="stop">2',
+      'type="unmeasured">0',
+      'type="single">4',
+    ]) {
+      final s = _score(
+        '<notations><ornaments><tremolo $raw</tremolo><turn/></ornaments>'
+        '<articulations><tenuto/><breath-mark>tick</breath-mark><accent/></articulations></notations>',
+      );
+      expect(s.diagnostics.map((d) => d.feature), [
+        'ornaments',
+        'articulations',
+      ]);
+      expect(s.notation['n']!.marks.map((m) => m.kind), [
+        NoteMarkKind.turn,
+        NoteMarkKind.accent,
+      ]);
+    }
   });
 
   test('unsupported marks do not discard printable siblings', () {

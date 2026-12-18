@@ -305,12 +305,21 @@ final class _TieCursor {
     _Syllable? lyric,
   ) {
     final index = continuation ?? notes.length;
-    if (continuation == null) {
-      notes.add((attack: event, midi: midi, end: event.end));
-    } else {
-      notes[index] = (attack: notes[index].attack, midi: midi, end: event.end);
+    final tied = _has(details, 'start', event.pass);
+    // Gate only the released segment. A tie start must still reach the
+    // next attack exactly for matching, regardless of its articulation.
+    var end = event.end;
+    if (!tied &&
+        details != null &&
+        details.marks.any((m) => m.kind == NoteMarkKind.staccato)) {
+      end -= (end - event.start) ~/ 2;
     }
-    if (_has(details, 'start', event.pass)) {
+    if (continuation == null) {
+      notes.add((attack: event, midi: midi, end: end));
+    } else {
+      notes[index] = (attack: notes[index].attack, midi: midi, end: end);
+    }
+    if (tied) {
       _open[(event.note.voice, midi)] = (index: index, lyric: lyric);
     }
   }

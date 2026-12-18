@@ -194,9 +194,13 @@ final class CantusRenderer {
       final volume = (instrument?.volume ?? 100) / 100;
       final pan = ((instrument?.pan ?? 0) / 90).clamp(-1.0, 1.0);
       final percent = detail?.dynamics ?? levels[note.id];
-      final velocity = percent == null
+      var velocity = percent == null
           ? defaultVelocity
           : (percent * .9).clamp(0, 127).round();
+      if (detail != null &&
+          detail.marks.any((m) => m.kind == NoteMarkKind.accent)) {
+        velocity = math.min(127, (velocity * 1.25).round());
+      }
       final start = frameAt(sound.attack.start);
       final end = frameAt(sound.end);
       if (start >= end) continue;

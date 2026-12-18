@@ -78,6 +78,7 @@ final class _Bar {
   final staves = <Staff, StaffAttributes>{};
   final tempos = SplayTreeMap<int, double>();
   final clefChanges = <ClefChange>[];
+  final words = <DirectionWords>[];
   final dynamics = <DynamicMark>[];
   final harmonies = <HarmonyMark>[];
   final navigation = _Barlines();
@@ -102,9 +103,13 @@ final class _Bar {
       notes,
       number: number,
       rightBarline: rightBarline,
+      hideEnding: navigation.endingStart != null && !navigation.endingVisible,
+      endingDiscontinued: navigation.endingDiscontinued,
+      repeatAfterJump: navigation.afterJump,
       implicit: implicit,
       staves: staves,
       clefChanges: clefChanges,
+      words: words,
       dynamics: dynamics,
       harmonies: harmonies,
       tempoChanges: [
@@ -264,6 +269,7 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
   }
 
   final repeats = _repeats(bars);
+  final (fine, route) = _navigation(bars, repeats);
   final whole =
       repeats.length == 1 &&
       repeats.single.start == 0 &&
@@ -272,7 +278,13 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
   var tempo = defaultTempo;
   double? beforeFirstEnding;
   final result = <Measure>[];
-  for (final bar in bars) {
+  for (final (i, bar) in bars.indexed) {
+    // A misplaced visual label must not make a playable score unreadable.
+    bar.words.removeWhere((w) {
+      if (w.tick >= 0 && w.tick <= bar.length!) return false;
+      diagnostics.add((part: w.part, measure: i, feature: 'words-offset'));
+      return true;
+    });
     // Both endings follow the shared passage. A tempo change inside the
     // skipped first ending must not carry into the second one.
     if (bar.navigation.endingStart == 1) {
@@ -301,7 +313,8 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
     voiceOrder: notes.voices,
     notation: notes.notation,
     repeats: repeats,
-    daCapoFine: _daCapoFine(bars, repeats),
+    daCapoFine: fine,
+    jumpRoute: route,
     diagnostics: diagnostics,
   );
 }

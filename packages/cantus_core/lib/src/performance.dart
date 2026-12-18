@@ -55,6 +55,42 @@ Iterable<MeasureStep> performanceSteps(
     return;
   }
   if (size == 0) return;
+  if (score.jumpRoute case final route?) {
+    // Two bounded traversals and an optional linear tail. Repeat ranges
+    // never cross the validated entry, exit or jump boundaries.
+    final visits = List.filled(size, 0);
+    MeasureStep step(int i) => (measure: i, pass: ++visits[i], verse: verse);
+    for (final returning in [false, true]) {
+      final start = returning ? route.segno ?? 0 : 0;
+      final last = returning ? route.until : route.jump;
+      var i = start;
+      for (final r in score.repeats) {
+        if (r.start < start || r.start > last) continue;
+        while (i < r.start) {
+          yield step(i++);
+        }
+        final times =
+            returning && score.measures[r.end - 1].repeatAfterJump != true
+            ? 1
+            : r.times;
+        for (var pass = 0; pass < times; pass++) {
+          for (var j = r.start; j < r.end; j++) {
+            yield step(j);
+          }
+        }
+        i = r.end;
+      }
+      while (i <= last) {
+        yield step(i++);
+      }
+    }
+    if (route.coda case final coda?) {
+      for (var i = coda; i < size; i++) {
+        yield step(i);
+      }
+    }
+    return;
+  }
   if (score.daCapoFine case final fine?) {
     final lines = score.daCapoVerses;
     final count = verse != null || lines.isEmpty ? 1 : lines.length;

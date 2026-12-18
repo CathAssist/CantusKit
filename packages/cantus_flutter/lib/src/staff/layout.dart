@@ -219,6 +219,11 @@ class _Book {
         );
       }
     }
+    for (final w in bar.wordsFor(selected)) {
+      if (w.tick < bar.length) {
+        columns.putIfAbsent(w.tick, () => _Column(i, w.tick));
+      }
+    }
     for (final mark in marks) {
       columns.putIfAbsent(mark.tick, () => _Column(i, mark.tick));
     }
@@ -270,7 +275,10 @@ class _Book {
         for (final h in chord.heads) {
           final notation = score.notation[h.note.id];
           if (notation != null && notation.marks.isNotEmpty) {
-            (chord.marks ??= MarkStack()).add(notation.marks);
+            (chord.marks ??= MarkStack()).add(
+              notation.marks,
+              onStem: chord.hasStem && chord.flags == 0 && !col.isGrace,
+            );
           }
           if (patterns == null) links.read(h.note, notation, col.index);
           if (notation != null &&

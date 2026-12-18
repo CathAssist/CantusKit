@@ -312,8 +312,8 @@ StaffView(
   written tick and carries over to subsequent fragments and measures.
   Microtones, unsupported clefs or durations, and an
   indivisible column wider than the available space raise `UnsupportedError`.
-  Multiple voices overlaid on one staff, ending brackets and detailed
-  expression marks are outside this version.
+  Multiple voices overlaid on one staff and detailed expression marks
+  are outside this version.
 - Flutter bundles the original [Bravura](https://github.com/steinbergmedia/bravura)
   music font (889,228 bytes) and its [SIL Open Font License](packages/cantus_flutter/assets/bravura/OFL.txt).
   No host registration or network fetch is needed. The desktop
@@ -580,7 +580,7 @@ to fix one line while retaining the repeats. A supplied `PerformancePlan`
 replaces written repeats. `PerformancePlan.verses(score, ['2', '1'])` takes two
 linear trips through all written measures.
 
-For D.C. al Fine, `Score.daCapoFine` is the zero-based index of the last
+For D.C. al Fine without repeat barlines, `Score.daCapoFine` is the zero-based index of the last
 measure to sing on return. The default route sings the whole score once,
 returns to the beginning and stops at Fine. One additional convention
 supports responsorial singing. When the opening through Fine has no
@@ -685,29 +685,66 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
   diagnostic. Unsupported styles or positions (middle or before the first
   bar) emit `bar-style`. Repeat signs take precedence over printed strokes.
 - Whole and non-nested section repeats up to 16 passes, including paired
-  first and second endings. The limits are 1,000,000 ticks per quarter,
+  first and second endings. Both views and PDF draw one bracket per
+  system segment. Only the start carries a number. A `stop` has a closing
+  hook and a `discontinue` leaves the right edge open
+  (`Measure.endingDiscontinued`). A start hidden with `print-object="no"`
+  on every marking part suppresses the bracket (`Measure.hideEnding`)
+  without changing the route. The limits are 1,000,000 ticks per quarter,
   100,000 performed measures and 1,000,000 events.
 - One final D.C. paired with a preceding Fine. Use `<sound dacapo="yes"/>`
   and `<sound fine="yes"/>` at measure ends, directly or inside directions.
   Standalone words such as `D.C.`, `Da Capo al Fine` and `Fine.` can mark
   the corresponding bars. Matching directions on different parts coalesce.
   Both views print one mark per boundary, even on split measures.
+- `Score.jumpRoute` describes one named D.S. al Fine, D.S. al Coda or
+  D.C. al Coda, or a return with simple repeats. Use matching
+  [sound attributes](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/sound/)
+  for `segno` and `dalsegno`, or `tocoda` and `coda`. Destinations are at
+  bar starts. Jump commands and `fine="yes"` are at bar ends. The jump
+  closes the last bar before the Coda, or the last written bar for Fine.
+  On return, play through Fine or To Coda once, then stop or play the tail.
+  The views label destinations as Segno and Coda. See the
+  [four-bar fixture](testdata/support/navigation.musicxml) for 1–3, 1–2, 4.
+  Repeats must finish before the jump bar and stay within a single section.
+  A repeat traversed on return requires explicit
+  [after-jump](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/repeat/)
+  on its backward barline. Use `yes` to repeat again and `no` for one pass.
+  A backward repeat at Fine or To Coda must use `no` to avoid competing
+  jumps on return. These routes count actual visits per bar for lyric and time-only selection.
+- `Measure.words` retains ordinary `direction-type/words` with printed offsets,
+  part, staff and voice. Formatted words in one direction-type are read
+  together. Out-of-bar labels are skipped with a `words-offset` diagnostic.
+  Both views and PDF place them above the system,
+  coalescing identical text at the same tick. They do not synthesize
+  articulations, pauses, tempo ramps or dynamic changes. A wedge still
+  produces a diagnostic. Explicit numeric tempo changes remain discrete.
+- Visible `staccato`, `accent` and empty or comma `breath-mark` articulations
+  appear in both views and PDF. Staccato halves the sounding duration of the
+  released segment in `Timeline.soundingNotes`, preserving outgoing ties.
+  Accent scales attack velocity by 1.25, capped at 127. Neither changes
+  `Timeline.events`, lyric boundaries or the next onset. Breath marks
+  have no audio effect.
 
 Both numbered and staff notation, including PDF export, draw note and rest
 marks from `NoteNotation.marks`. Supported fermatas are normal (including an
 empty element), angled, square, double-angled and double-square, upright or
 inverted. Supported ornaments are trill marks, turns, inverted turns, mordents
-and inverted mordents with above/below placement. These are visual marks only.
+and inverted mordents with above/below placement. Single-note
+[`tremolo`](https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/tremolo/)
+with one to three strokes prints on an unflagged staff stem when possible,
+otherwise in the symbol stack. These ornaments and fermatas are visual only.
 They do not add notes or change timing. `JianpuSystem.hasNoteMarks` indicates
 when a numbered row uses the music font. To regenerate the print glyphs alone,
 run `python3 packages/cantus_pdf/tool/pdf_fonts.py --music-only` with fonttools
 4.69.1.
 
 Inspect `score.diagnostics` for recognized omissions such as complex ornaments,
-articulations or instrument changes. Invalid semantic data raises
+other articulations, double or unmeasured tremolos and instrument changes.
+Invalid semantic data raises
 `FormatException`. Unsupported timing and navigation such as grace `make-time`, cue notes,
-nested repeats, complex endings, multiple jumps, D.C. combined with repeat
-barlines, D.S. or Coda jumps, cross-division backups, and
+nested repeats, complex endings, returns combined with endings, multiple
+backward jumps, ambiguous targets, cross-division backups, and
 mid-measure key, meter or transposition changes raise `UnsupportedError`. This
 subset does not validate the entire schema. Other markings can be ignored.
 MXL export, complete engraving and MIDI export are outside this phase.

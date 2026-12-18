@@ -45,11 +45,14 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - `readMusicXml` 返回 `Score`，`readMusicXmlDocument` 额外返回补齐音符 ID、修正重复歌词行号的 XML 供排版器使用。保留源谱原有音符 ID。缺失 ID 时按文档中的 part、小节和音符顺序生成并避开冲突。跨版本保存位置应使用源谱提供的稳定 ID。
 - `Measure.harmonies` 保存可打印的和弦标记，包含 part、可选 staff、小节内 tick 和文字。按当前游标加上 `offset` 乘当前 divisions 对应的刻度换算，允许小节内正负偏移。标记不推进游标，不生成发声音符。支持根音、常用和弦类型、自定义后缀和斜线低音。无法表达的功能和声、复合根音或显式级数修改记录 `harmony` 诊断。
 - `Score.parts` 保存名称和乐器，MIDI 通道、音色等保留 MusicXML 原有编号。`Score.voices` 与 `Score.lyricLines` 枚举声部和歌词行。`Score.notation` 按音符 ID 查找记谱信息。`Measure.staffFor` 查询继承后的谱表属性，`Measure.soundingMidi` 从书写音高及移调计算实际音高。
-- `NoteNotation.marks` 保存音符和休止符上的普通、尖角、方形、双尖角和双方形延长记号，以及颤音、回音、逆回音、波音和逆波音。简谱、五线谱和 PDF 按上下位置绘制，同一和弦的相同记号只画一次，不改变播放时值。复杂装饰音保留诊断。扩展字形时同步更新 `packages/cantus_pdf/tool/pdf_fonts.py`，用 `--music-only` 重建打印字体。简谱导出根据 `JianpuSystem.hasNoteMarks` 加载音乐字体。
+- `NoteNotation.marks` 保存音符和休止符上的普通、尖角、方形、双尖角和双方形延长记号，以及颤音、回音、逆回音、波音和逆波音。简谱、五线谱和 PDF 按上下位置绘制，同一和弦的相同记号只画一次，不改变播放时值。单音震音支持一至三划显示，五线谱普通无符尾符干上直接画斜线，其余情况与简谱共用上下记号区域。双音、自由震音和复杂装饰音保留诊断。扩展字形时同步更新 `packages/cantus_pdf/tool/pdf_fonts.py`，用 `--music-only` 重建打印字体。简谱导出根据 `JianpuSystem.hasNoteMarks` 加载音乐字体。
 - 倚音使用 `NoteNotation.grace`，保留独立 ID 和书面起点，`ScoreNote.length` 为 0，不推进游标。两种谱式在同一刻度的主音前排小音符，优先与主音同行。播放按同声部同小节相邻音符的实际时长借时，优先遵循 `steal-time-previous` 和 `steal-time-following`。缺省从后音借，末尾无后音时从前音借，每个起音最多 60 毫秒，整组最多占借时音符的四分之一。倚音和弦同时起音。无词的前倚音沿用主音歌词及其来源。点按歌词从该轮首次高亮该字的前倚音开始，点按音符仍定位自身起音。无法安全借时或指定 `make-time` 时明确报错。超出支持范围的倚音时值按八分音符显示并记录 `grace-type`。
 - 按小节起始的调号、拍号、谱号和移调更新谱表。`Measure.staffFor` 保持小节起始语义，`Measure.clefChanges` 按 tick 保存后续谱号，`staffAt(voice, tick)` 查询指定位置。按谱面时间继承到下一小节。支持整数 divisions 及顺序变化、单一分母的组合拍子、简单节拍器标记、含小节内偏移的 sound 速度。偏移不跨小节。发声时间按速度分段积分，保留跨变速点的长音。
-- 支持整曲、非嵌套分段反复和成对的一房、二房。谱内每段最多 16 轮，时间轴最多 10 万次小节访问、100 万个事件。提示音符、嵌套反复、复杂结尾、多重跳转、D.C. 混用反复线、D.S. 或 Coda 跳转以及暂不支持的小节内谱表变更须明确报错。可忽略的已知标记记录到 `Score.diagnostics`，带 part 和小节索引。完整边界见 README。
-- 单个末尾 D.C. 配合前面的 Fine。解析小节末的 `sound dacapo="yes"`、`fine="yes"` 及独立的 D.C.、Fine 文字，合并跨声部标记。`Score.daCapoFine` 是 Fine 所在小节的零基索引。简谱与五线谱都在原小节末显示跳转记号，拆行时只标一次。
+- 支持整曲、非嵌套分段反复和成对的一房、二房。所有标注分房起点的声部均隐藏时，`Measure.hideEnding` 只隐藏括线和编号，不改变访问路线。谱内每段最多 16 轮，时间轴最多 10 万次小节访问、100 万个事件。提示音符、嵌套反复、复杂结尾、多重回跳、跳转混用分房、跳转目标或反复策略不明以及暂不支持的小节内谱表变更须明确报错。可忽略的已知标记记录到 `Score.diagnostics`，带 part 和小节索引。完整边界见 README。
+- `Measure.words` 保存普通 direction 文字，同组 words 拼读，越界文字记录 words-offset 诊断，按可见 part、staff、voice 和印刷 offset 对齐，放在歌词与音符之外。文字不产生奏法。空白或逗号型 breath-mark 只显示。staccato 只把松键所在音段发声缩短为一半，不截断向后延音。accent 起音力度乘 1.25，上限 127。书面事件与歌词时钟不变。
+- 简谱、五线谱和 PDF 共用一、二房分段括线，start 处编号，stop 收口，discontinue 不收口。按谱行裁切，跨行或多声部不重复编号。
+- `Score.jumpRoute` 支持一次具名 D.S. al Fine 或 D.S./D.C. al Coda，以及配合无分房反复线的单次回跳。sound 的 segno、coda 在小节头，dalsegno、dacapo、tocoda、fine 在小节末，目标名称必须配对。跳回指令在末小节或紧邻尾声前。反复段不能穿越跳转边界或包含回跳小节，返回区内须明确 after-jump，与 Fine 或 To Coda 同处一个小节末时只接受 no。按实际访问次数取词，显式路线优先。用 `testdata/support/navigation.musicxml` 验证。
+- 无反复线时，单个末尾 D.C. 配合前面的 Fine。解析小节末的 `sound dacapo="yes"`、`fine="yes"` 及独立的 D.C.、Fine 文字，合并跨声部标记。`Score.daCapoFine` 是 Fine 所在小节的零基索引。简谱与五线谱都在原小节末显示跳转记号，拆行时只标一次。
 - `<time><senza-misura/></time>` 清除旧拍号，`StaffAttributes.freeTime` 继承到下一处拍号。两种谱式在进入自由节奏时标出 Senza misura，不推断拍组，保留显式符杠。五线谱支持倍全音符与倍全休止符。
 
 ## Flutter 乐谱视图
@@ -67,7 +70,7 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - 简谱的单个音符按书写时值最多展开 4096 个四分音符单位。超过上限或延音标记间距小于一个刻度时抛出 `UnsupportedError`，避免异常连音比例导致过度展开或重叠。
 - 简谱、五线谱和 PDF 共用 `JianpuLyricMode`。两种视图和排版器都接收 `lyricMode` 与 `lyricVoice`。默认的 `automatic` 比较可见人声的歌词行、文字、起音、延唱和适用轮次。完全一致才共用一套，否则各自对齐。显式传入可见的 `lyricVoice` 时按它跟唱。`shared` 固定共用一套，未指定时选第一个有词的可见声部。`perVoice` 固定各声部单独排词。共享歌词放在整组谱表下方，按来源声部的起音对齐，保留全部段落及源音符 ID。五线谱的歌词延唱线跟随歌词，延音线和圆滑线留在原谱表。
 - `StaffLayout` 为每个可见声部分配一行谱表。同声部和弦共用符干。按书写音名、八度、谱号和调号排音，播放移调不改变谱面。支持 G、F、C 谱号和最多七个升降号，小节起始的谱号、拍号或调号改变时整组另起一行。小节内换谱号在相应位置绘制小谱号，续行使用当时有效的谱号。未指定谱号时用第二线 G 谱号。临时变音按声部、八度和小节管理，提示前一小节的变音恢复。优先尊重源谱的符干与符杠，缺失时按拍组推断。延音线、圆滑线和歌词延唱线分别处理。
-- 目前五线谱不将多个声部合并到同一谱表，不绘制一房、二房括号或完整的表情记号。微分音、超出支持范围的谱号和时值、单列已超过可用宽度时抛出 `UnsupportedError`。使用随包提供的 [Bravura](https://github.com/steinbergmedia/bravura) 原字体，分发须保留 [OFL 许可](packages/cantus_flutter/assets/bravura/OFL.txt)。[Verovio](https://github.com/rism-digital/verovio) 仅用于桌面方案验证，未引入运行时依赖。
+- 目前五线谱不将多个声部合并到同一谱表，尚未覆盖完整的表情记号。微分音、超出支持范围的谱号和时值、单列已超过可用宽度时抛出 `UnsupportedError`。使用随包提供的 [Bravura](https://github.com/steinbergmedia/bravura) 原字体，分发须保留 [OFL 许可](packages/cantus_flutter/assets/bravura/OFL.txt)。[Verovio](https://github.com/rism-digital/verovio) 仅用于桌面方案验证，未引入运行时依赖。
 - `JianpuSystemPainter.draw` 和 `StaffSystemPainter.draw` 接受 `ScoreCanvas`，屏幕与打印共用静态绘制。新增绘制操作时同步更新 Flutter 和 `cantus_pdf` 的绘制实现。`ScorePath` 保留贝塞尔控制点，文字绘制同步使用传入的 `TextPainter`。打印使用 `ScoreHeader.credits` 取得本地化署名。移动端歌词默认用系统字体，Android 8+ 和 iOS 通过 `cantus_pdf/outlines` 读取系统字形轮廓。中文字体子集只留在桌面和 Web 演示，禁止随移动端引擎打包。五份内置样谱的两种谱式用 `demo/test/bundled_pdf_test.dart` 验证无位图。
 
 ## 演唱顺序与歌词

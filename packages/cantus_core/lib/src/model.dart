@@ -32,6 +32,15 @@ enum BarlineStyle { regular, lightLight, lightHeavy }
 final class Measure {
   /// Explicit closing style, or null for the usual inferred barline.
   final BarlineStyle? rightBarline;
+
+  /// All parts marking the start of this ending request a hidden bracket.
+  final bool hideEnding;
+
+  /// A discontinued ending has no closing hook.
+  final bool endingDiscontinued;
+
+  /// Explicit after-jump policy of a backward repeat on this measure.
+  final bool? repeatAfterJump;
   final int length;
   final String? number;
   final bool implicit;
@@ -39,6 +48,7 @@ final class Measure {
 
   /// Changes strictly inside the measure. [tempo] applies at tick zero.
   final List<TempoChange> tempoChanges;
+  final List<DirectionWords> words;
   final List<DynamicMark> dynamics;
   final List<HarmonyMark> harmonies;
   final Map<Staff, StaffAttributes> staves;
@@ -56,10 +66,14 @@ final class Measure {
     Iterable<ScoreNote> notes, {
     this.number,
     this.rightBarline,
+    this.hideEnding = false,
+    this.endingDiscontinued = false,
+    this.repeatAfterJump,
     this.implicit = false,
     Map<Staff, StaffAttributes> staves = const {},
     Iterable<ClefChange> clefChanges = const [],
     Iterable<TempoChange> tempoChanges = const [],
+    Iterable<DirectionWords> words = const [],
     Iterable<DynamicMark> dynamics = const [],
     Iterable<HarmonyMark> harmonies = const [],
   }) : notes = _ordered(notes, (note) => note.start),
@@ -68,6 +82,7 @@ final class Measure {
            ? const []
            : _ordered(clefChanges, (c) => c.tick),
        tempoChanges = List.unmodifiable(tempoChanges),
+       words = words.isEmpty ? const [] : _ordered(words, (w) => w.tick),
        dynamics = _ordered(dynamics, (mark) => mark.tick),
        harmonies = _ordered(harmonies, (mark) => mark.tick) {
     if (length <= 0 ||
@@ -84,6 +99,11 @@ final class Measure {
     }
     if (this.clefChanges.any((c) => c.tick <= 0 || c.tick > length)) {
       throw ArgumentError('Invalid clef change');
+    }
+    if (this.words.any(
+      (w) => w.tick < 0 || w.tick > length || w.text.trim().isEmpty,
+    )) {
+      throw ArgumentError('Invalid words direction');
     }
     if (this.harmonies.any(
       (h) => h.tick < 0 || h.tick >= length || h.text.trim().isEmpty,
@@ -123,6 +143,18 @@ final class Measure {
           ),
         );
 
+  Iterable<DirectionWords> wordsFor(Set<Voice>? voices) =>
+      voices == null || words.isEmpty
+      ? words
+      : words.where(
+          (w) => voices.any(
+            (v) =>
+                v.part == w.part &&
+                (w.staff == null || w.staff == v.staff) &&
+                (w.voice == null || w.voice == v.voice),
+          ),
+        );
+
   StaffAttributes staffFor(Voice voice) =>
       staves[(part: voice.part, staff: voice.staff)] ?? const StaffAttributes();
 
@@ -152,6 +184,10 @@ final class Measure {
   }
 }
 
+/// One backward jump with an inclusive return endpoint (Fine or To Coda).
+/// A null segno means D.C. The optional Coda follows the jump measure.
+typedef JumpRoute = ({int? segno, int jump, int until, int? coda});
+
 final class Score {
   final int ticksPerQuarter;
 
@@ -166,6 +202,9 @@ final class Score {
 
   /// Zero-based, inclusive Fine preceding a D.C. at the end of the score.
   final int? daCapoFine;
+
+  /// Structured navigation other than the simple D.C. al Fine convention.
+  final JumpRoute? jumpRoute;
 
   /// Printed lines in a multi-verse free-time section following Fine.
   /// Empty for ordinary D.C. al Fine (one return).
@@ -186,6 +225,7 @@ final class Score {
     Map<String, NoteNotation> notation = const {},
     Iterable<RepeatRange> repeats = const [],
     this.daCapoFine,
+    this.jumpRoute,
     Iterable<ScoreDiagnostic> diagnostics = const [],
     Iterable<Voice>? voiceOrder,
   }) : measures = List.unmodifiable(measures),
@@ -206,6 +246,18 @@ final class Score {
         throw ArgumentError('Invalid D.C. al Fine');
       }
     }
+    final route = jumpRoute;
+    if (route != null &&
+        (daCapoFine != null ||
+            passes != 1 ||
+            (route.segno ?? 0) < 0 ||
+            (route.segno ?? 0) > route.until ||
+            route.until >= route.jump ||
+            route.jump >= this.measures.length ||
+            (route.coda ?? this.measures.length) != route.jump + 1 ||
+            route.coda == this.measures.length)) {
+      throw ArgumentError('Invalid jump route');
+    }
     var end = 0;
     for (final r in this.repeats) {
       final ending = r.firstEnding;
@@ -221,6 +273,21 @@ final class Score {
               (r.secondEndingEnd! <= r.end ||
                   r.secondEndingEnd! > this.measures.length))) {
         throw ArgumentError('Invalid repeat range');
+      }
+      if (route != null &&
+          (ending != null ||
+              r.end > route.jump ||
+              r.start < (route.segno ?? 0) && r.end > (route.segno ?? 0) ||
+              r.start <= route.until && r.end > route.until + 1 ||
+              // A second backward jump cannot share the return exit.
+              r.end == route.until + 1 &&
+                  this.measures[r.end - 1].repeatAfterJump == true ||
+              r.start >= (route.segno ?? 0) &&
+                  r.start <= route.until &&
+                  this.measures[r.end - 1].repeatAfterJump == null)) {
+        throw UnsupportedError(
+          'Repeat conflicts with a jump boundary or lacks after-jump',
+        );
       }
       end = r.secondEndingEnd ?? r.end;
     }
@@ -281,6 +348,9 @@ final class Score {
   }) {
     final bar = measures[measure];
     final ticks = <int>{0, bar.length};
+    for (final w in bar.wordsFor(voices)) {
+      ticks.add(w.tick);
+    }
     if (includeHarmonies) {
       for (final h in bar.harmoniesFor(voices)) {
         ticks.add(h.tick);

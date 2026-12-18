@@ -41,12 +41,15 @@ void _readBarStyle(
 final class _Barlines {
   bool forward = false;
   int? backward;
+  bool? afterJump;
   int? endingStart;
+  bool endingVisible = false;
   int? endingEnd;
-  Set<({String key, int tick, bool text})>? jumps;
+  bool endingDiscontinued = false;
+  Set<({String key, int tick, bool text, String? target})>? jumps;
 
-  void jump(String key, int tick, {bool text = false}) =>
-      (jumps ??= {}).add((key: key, tick: tick, text: text));
+  void jump(String key, int tick, {bool text = false, String? target}) =>
+      (jumps ??= {}).add((key: key, tick: tick, text: text, target: target));
 
   /// Returns true when this part has reached a right boundary.
   bool read(XmlElement e, int cursor) {
@@ -58,6 +61,9 @@ final class _Barlines {
     if (repeat != null) {
       switch (repeat.getAttribute('direction')) {
         case 'forward':
+          if (repeat.getAttribute('after-jump') != null) {
+            throw UnsupportedError('after-jump requires a backward repeat');
+          }
           if (cursor != 0 || location == 'right') {
             throw UnsupportedError('Mid-measure repeat start');
           }
@@ -71,6 +77,13 @@ final class _Barlines {
             throw const FormatException('Conflicting repeat counts');
           }
           backward = times;
+          if (repeat.getAttribute('after-jump') case final value?) {
+            if (!const {'yes', 'no'}.contains(value) ||
+                afterJump != null && afterJump != (value == 'yes')) {
+              throw UnsupportedError('Invalid or conflicting after-jump');
+            }
+            afterJump = value == 'yes';
+          }
         default:
           throw const FormatException('Invalid repeat direction');
       }
@@ -86,6 +99,7 @@ final class _Barlines {
           throw UnsupportedError('Conflicting ending start');
         }
         endingStart = number;
+        endingVisible |= ending.getAttribute('print-object') != 'no';
       case 'stop' || 'discontinue':
         if (cursor == 0 ||
             location == 'left' ||
@@ -93,6 +107,7 @@ final class _Barlines {
           throw UnsupportedError('Conflicting ending end');
         }
         endingEnd = number;
+        endingDiscontinued |= ending.getAttribute('type') == 'discontinue';
       default:
         throw UnsupportedError('Unknown ending');
     }
@@ -102,15 +117,23 @@ final class _Barlines {
 
 /// Sound controls are authoritative. A matching printed word can appear at
 /// the last attack rather than at its release, and on a different staff.
-int? _daCapoFine(List<_Bar> bars, List<RepeatRange> repeats) {
+(int?, JumpRoute?) _navigation(List<_Bar> bars, List<RepeatRange> repeats) {
+  final targets = <String, String>{};
   final markers = <String, int>{};
   var hasSound = false;
   for (final (i, bar) in bars.indexed) {
     final jumps = bar.navigation.jumps;
     if (jumps == null) continue;
     for (final j in jumps) {
-      if (!j.text && j.tick != bar.length) {
-        throw UnsupportedError('Expected ${j.key} at measure end: $i');
+      final opening = j.key == 'segno' || j.key == 'coda';
+      if (!j.text && j.tick != (opening ? 0 : bar.length)) {
+        throw UnsupportedError('Misplaced ${j.key} in measure $i');
+      }
+      if (j.target case final target?) {
+        if (target.isEmpty ||
+            targets.putIfAbsent(j.key, () => target) != target) {
+          throw UnsupportedError('Ambiguous ${j.key} target');
+        }
       }
       if (j.tick < 0 || j.tick > bar.length!) {
         throw FormatException('Direction outside measure $i');
@@ -122,15 +145,29 @@ int? _daCapoFine(List<_Bar> bars, List<RepeatRange> repeats) {
     }
   }
   final dc = markers['dacapo'], fine = markers['fine'];
-  if (dc == null && !hasSound) return null;
-  if (dc == null ||
-      dc != bars.length - 1 ||
-      fine == null ||
-      fine >= dc ||
-      repeats.isNotEmpty) {
-    throw UnsupportedError('Expected a single final D.C. with an earlier Fine');
+  if (dc == null && !hasSound) return (null, null);
+  if (fine != null) {
+    bars[fine].words.removeWhere((w) => _fineText.hasMatch(w.text));
   }
-  return fine;
+  final ds = markers['dalsegno'], segno = markers['segno'];
+  final to = markers['tocoda'], coda = markers['coda'];
+  final jump = dc ?? ds, until = fine ?? to;
+  if (jump == null ||
+      until == null ||
+      dc != null && ds != null ||
+      fine != null && to != null ||
+      targets['segno'] != targets['dalsegno'] ||
+      targets['coda'] != targets['tocoda'] ||
+      (segno ?? 0) > until ||
+      until >= jump ||
+      (coda ?? bars.length) != jump + 1) {
+    throw UnsupportedError('Expected one matched D.C./D.S. al Fine or al Coda');
+  }
+  if (repeats.any((r) => r.end > jump)) {
+    throw UnsupportedError('Repeat overlaps jump or Coda');
+  }
+  if (dc != null && fine != null && repeats.isEmpty) return (fine, null);
+  return (null, (segno: segno, jump: jump, until: until, coda: coda));
 }
 
 List<RepeatRange> _repeats(List<_Bar> bars) {

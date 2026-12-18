@@ -16,11 +16,13 @@ class StaffSystem extends ScoreSystem<StaffHit> {
     this._lyrics,
     this._rows,
     this.hits,
+    this._endings,
     super.harmonies,
     super.playback,
   );
   @override
   final Size size;
+  final List<EndingBracket> _endings;
   @override
   final int firstMeasure;
   @override
@@ -82,13 +84,15 @@ class _SystemBuilder {
     final unit = book.unit;
     final topInset = first.startBar && first.measure != 0 ? 1.75 : .55;
     final (harmonies, start) = book.harmony.place(columns, grid, topInset);
-    var (directions, y) = placeDirections(
+    var (directions, endings, y) = placeDirections(
       book.score,
       group,
       grid,
       book.measure,
       book.name,
       start,
+      book.selected,
+      book.lyric,
     );
     for (final voice in book.voices) {
       final source = rowLyricSource(voice, book.voices.last, book.shared);
@@ -148,6 +152,7 @@ class _SystemBuilder {
       book.lyric,
       rows,
       List.unmodifiable(hits),
+      endings,
       harmonies,
       PlaybackGrid(
         grid,
@@ -475,6 +480,9 @@ class _Row {
         final x = n.stemX;
         final end = n.stemY = beamY(x);
         drawing.vertical(x, up ? n.low - .17 : n.high + .17, end, .12 * scale);
+        if (n.marks?.stemTremolo case final code?) {
+          drawing.mark(code, x, end - side * 1.4, scale);
+        }
         if (n.details?.grace?.slash == true) {
           final y = end - side * 1.15;
           drawing.shapes.add(

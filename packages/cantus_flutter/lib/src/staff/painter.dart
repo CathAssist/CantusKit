@@ -8,6 +8,7 @@ class StaffSystemPainter extends SystemPainter<StaffSystem> {
   /// Draw without the screen cache or playback overlays.
   @override
   void draw(ScoreCanvas canvas) {
+    paintEndings(canvas, system._endings);
     paintHarmonies(canvas, system.harmonies);
     final unit = system._unit;
     final ink = Paint()..color = system._style.ink;

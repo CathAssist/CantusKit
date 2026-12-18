@@ -10,11 +10,13 @@ class JianpuSystem extends ScoreSystem<JianpuHit> {
     this.firstMeasure,
     this.lastMeasure,
     this._fonts,
+    this._endings,
     super.harmonies,
     super.playback,
   );
   @override
   final Size size;
+  final List<EndingBracket> _endings;
   @override
   final int firstMeasure;
   @override
@@ -57,13 +59,15 @@ class _SystemBuilder {
 
   JianpuSystem place(List<_Span> links) {
     final (harmonies, start) = book.harmony.place(columns, grid, em * .55);
-    var (directions, y) = placeDirections(
+    var (directions, endings, y) = placeDirections(
       book.score,
       group,
       grid,
       book.measure,
       fonts.name,
       start,
+      book._selected,
+      fonts.lyric,
     );
     for (final voice in book.voices) {
       final row = _Row(
@@ -79,6 +83,7 @@ class _SystemBuilder {
       group.first.measure,
       group.last.measure,
       fonts,
+      endings,
       harmonies,
       PlaybackGrid(
         grid,

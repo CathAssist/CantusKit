@@ -16,6 +16,8 @@ and exposes the playback position for highlighting.
 本地伴奏支持播放、暂停、定位、倍速、移调、随谱节拍器、声部混音和 WAV 导出。
 可选的 [cantus_pdf](packages/cantus_pdf/) 支持简谱和五线谱矢量 PDF 导出，Android 8+ 和 iOS 可直接使用系统中文字体。
 
+[批量验收工具](tool/mxl_audit/README.md) 可在本地检查 MXL 与 MusicXML，按清单核对歌词、节拍及演奏路线，生成逐曲、逐项和逐小节 CSV。
+
 ## Interactive demo
 
 网页版内置五份乐谱，默认打开《上主自会照料》。点击播放后，可以切换简谱和五线谱、选择段落、单听某个声部，或跟随高亮歌词练唱。导出菜单支持 WAV、A4 乐谱 PDF 和打印。

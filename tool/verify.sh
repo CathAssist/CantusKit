@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 check_format() {
   local dirs=(lib test)
-  for dir in example hook tool benchmark; do
+  for dir in bin example hook tool benchmark; do
     if [[ -d "$dir" ]]; then dirs+=("$dir"); fi
   done
   dart format --output=none --set-exit-if-changed "${dirs[@]}"
@@ -12,7 +12,7 @@ check_format() {
 
 python3 -B tool/test_packaging.py
 flutter --version
-for package in packages/cantus_core packages/cantus_playback; do
+for package in packages/cantus_core packages/cantus_playback tool/mxl_audit; do
   (
     cd "$package"
     dart pub get ${PUB_OFFLINE:+--offline}

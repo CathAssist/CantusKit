@@ -96,6 +96,10 @@ CantusKit（咏谱）是面向 Flutter 的通用乐谱引擎，服务于万有�
 - 钢琴按频率、力度和绝对位置缓存纯音色采样，单个渲染器上限 16 MiB。合唱按需解码并共享 15 组立体声采样，按音区使用原始调音和循环点。用 `packages/cantus_playback/tool/extract_choir.py` 生成采样数据，分发时保留 [音源许可](packages/cantus_playback/NOTICES)。混音、包络和混响在读取时计算，自定义音色按调用方要求的范围渲染。保持纯 Dart 合成和宿主音频输出解耦。
 - 原生输出使用 Dart 构建钩子，macOS 和 iOS 接 Audio Unit，Android 8.0 及以上接 AAudio，Windows 和 Linux 使用播放包内置的 miniaudio 队列。miniaudio 头文件随包提供，更新时同步核对 `NOTICES` 中的版本、校验值和许可。其他输出可实现 `AudioOutput`。宿主负责音频会话、焦点、中断和生命周期。设备取帧、音频实际传到扬声器或耳机是不同的时间点，记录测试平台和测量方法。
 
+## AI 识谱批次验收
+
+仅在执行已有的 AI 识谱转 MXL 批次任务时适用。每批使用最新 main，在原有逐谱校对、渲染及播放检查之外，按 [上传前验收](tool/mxl_audit/README.md#上传前验收) 对本批最终候选 MXL 运行 `dart run bin/audit.dart --preflight`，在首次上传之前完成整批检查。每次修订后更新清单并复查。逐首核对本轮 complete.json 中的 ID、状态及实际文件 SHA-256。禁止上传 BLOCK、未完成复核或验收结果缺失的文件。REVIEW 需对照原谱逐项核实并记录结论，无法确认的留待人工复核。保留原有任务的选曲、顺序、上传授权范围和回读核验要求，验收工具本身不授权上传。批次报告附验收结果，勿将批次数据或凭据提交到仓库。
+
 ## 开发与验证
 
 [桌面与 Web 演示](demo/README.md)在 `demo/` 中组合四个包，从本地或 HTTP(S) 直链读取 MusicXML / MXL。预览统一用 `CantusPlayer` 流式合成 44.1 kHz 双声道，按已消费帧数更新谱面。桌面端共用播放包的内置设备输出，Web 通过 `AudioOutput` 对接 Web Audio API。仅导出 WAV 时组装完整音频并检查 128 MiB 上限。Web 音频同步测试用 `CHROME_EXECUTABLE="$PWD/tool/test_chrome.sh" flutter test --no-pub --platform chrome test/web_playback.dart`。播放包的 `lib/cantus_synthesis.dart` 单独导出不依赖 FFI 的音色、PCM 合成和 WAV 导出接口。原生入口继续导出相同接口。文件访问和 Web 音频适配留在示例层。修改演示时在 `demo/` 下运行 `flutter pub get`、`flutter analyze --no-pub`、`flutter test --no-pub` 和 `flutter build web --no-pub --no-web-resources-cdn`。桌面构建分别在对应主机运行 `flutter build windows`、`flutter build macos` 或 `flutter build linux`。

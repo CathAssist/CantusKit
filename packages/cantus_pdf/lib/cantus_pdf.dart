@@ -233,17 +233,19 @@ double _heading(ScoreHeader header, String? family, [_PdfCanvas? canvas]) {
     bottom.dispose();
     x += w + 16;
   }
-  final tempo = score.measures.first.tempo;
-  canvas?.drawRect(Rect.fromLTWH(x + 9, mid - 10, 1.4, 15), Paint());
-  canvas?.drawPath(
-    ScorePath()
-      ..moveTo(x + 10.4, mid + 5)
-      ..cubicTo(x + 10.4, mid + 10, x, mid + 13, x, mid + 7)
-      ..cubicTo(x, mid + 3, x + 10.4, mid, x + 10.4, mid + 5)
-      ..close(),
-    Paint(),
-  );
-  x += 14;
-  item('= ${tempo.toStringAsFixed(tempo % 1 == 0 ? 0 : 1)}', 19, 0);
+  if (header.showTempo) {
+    final tempo = score.measures.first.tempo;
+    canvas?.drawRect(Rect.fromLTWH(x + 9, mid - 10, 1.4, 15), Paint());
+    canvas?.drawPath(
+      ScorePath()
+        ..moveTo(x + 10.4, mid + 5)
+        ..cubicTo(x + 10.4, mid + 10, x, mid + 13, x, mid + 7)
+        ..cubicTo(x, mid + 3, x + 10.4, mid, x + 10.4, mid + 5)
+        ..close(),
+      Paint(),
+    );
+    x += 14;
+    item('= ${tempo.toStringAsFixed(tempo % 1 == 0 ? 0 : 1)}', 19, 0);
+  }
   return y + h + 20;
 }

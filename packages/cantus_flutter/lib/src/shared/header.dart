@@ -43,10 +43,12 @@ class ScoreHeader extends StatelessWidget {
     super.key,
     this.keyName,
     this.meter,
+    this.showTempo = true,
   });
   final Score score;
   final String? keyName;
   final TimeSignature? meter;
+  final bool showTempo;
   final ScoreTypography style;
   final double width;
 
@@ -137,16 +139,17 @@ class ScoreHeader extends StatelessWidget {
                           ],
                         ),
                       ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CustomPaint(
-                          size: Size(unit * .59, unit),
-                          painter: _QuarterNote(style.ink),
-                        ),
-                        Text(' = $tempo'),
-                      ],
-                    ),
+                    if (showTempo)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CustomPaint(
+                            size: Size(unit * .59, unit),
+                            painter: _QuarterNote(style.ink),
+                          ),
+                          Text(' = $tempo'),
+                        ],
+                      ),
                   ],
                 ),
                 if (score.creators.isNotEmpty)

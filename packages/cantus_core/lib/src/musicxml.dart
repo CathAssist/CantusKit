@@ -297,6 +297,18 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
     if (bar.tempos.isNotEmpty) tempo = bar.tempos.values.last;
   }
   final work = root.getElement('work');
+  final fields = [
+    for (final identification in root.findElements('identification'))
+      for (final misc in identification.findElements('miscellaneous'))
+        ...misc.findElements('miscellaneous-field'),
+  ];
+  String? writtenField(String name) {
+    final matches = fields.where((field) => field.getAttribute('name') == name);
+    return matches.length == 1 ? matches.single.innerText.trim() : null;
+  }
+
+  final lyricPart = writtenField('cantuskit:jianpu-lyrics-after-part');
+  final sharedPart = writtenField('cantuskit:jianpu-shared-lyrics-part');
   return Score(
     ppq,
     whole ? repeats.single.times : 1,
@@ -312,6 +324,15 @@ Score _read(XmlElement root, double defaultTempo, {bool retainXml = false}) {
     parts: writtenParts,
     voiceOrder: notes.voices,
     notation: notes.notation,
+    jianpuLyricsAfterPart: writtenParts.containsKey(lyricPart)
+        ? lyricPart
+        : null,
+    jianpuSharedLyricPart: writtenParts.containsKey(sharedPart)
+        ? sharedPart
+        : null,
+    jianpuHideInitialTempo:
+        bars.first.tempos[0] == null &&
+        writtenField('cantuskit:jianpu-source-unmarked-tempo') == 'yes',
     repeats: repeats,
     daCapoFine: fine,
     jumpRoute: route,

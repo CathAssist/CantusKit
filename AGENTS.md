@@ -154,3 +154,8 @@ dart run tool/play_advent.dart --check
 [倚音和换谱号](testdata/grace/) 的四份 CC0 原谱供三个包的 `test/grace_test.dart` 共用。保留原 XML，不使用删减过的兼容版。检查《圣母颂》的三段歌词、《摇篮曲》的反复、《小夜曲》的同步倚音与《致爱丽丝》的左手谱号。
 
 [父亲啊父亲](testdata/father/) 覆盖半拍弱起、26 个和弦标记、简谱显示八度和从小节中途开始的共用尾句。三个包都用 `test/father_test.dart` 回归。预览用 `octaveShift: 1` 对照简谱 PDF。单遍 MIDI 有 62 个音，两遍演唱由显式路线指定。第 60 秒处两个相邻的“你”对应不同源音符和不同歌词行。
+
+## 原图简谱记法
+
+- 原谱带数字八度点时，可在每个有音高的音符用 `notations/other-notation`，`type="single"`、`print-object="no"`，文字为 `cantuskit:jianpu-octave=N`。N 是 −9 至 9 的整数（正为上点，负为下点，0 为明确无点），按原图逐音读取；不是音高移调量。简谱及其 PDF 默认使用该值，没有该项才按书写音高和调号推导。显式的宿主 `JianpuStyle.octaveShift` 仍是额外显示偏移。未知或非法扩展不会改变播放；非法值和同音符重复值记录 `jianpu-octave` 诊断并回退。五线谱、音高、歌词对位与演奏计划不读这个扩展。
+- `identification/miscellaneous/miscellaneous-field` 可选：`name="cantuskit:jianpu-lyrics-after-part"` 填原谱共有歌词所在上方的 part ID（仅已共享的歌词块，目标不可见则置于可见声部下方）；`name="cantuskit:jianpu-shared-lyrics-part"` 指明原谱共用词的对位声部 ID（仅明确共用词时写入；宿主可指定歌词声部或分声部显示，不改变各声部原有歌词）；`name="cantuskit:jianpu-source-unmarked-tempo"` 填 `yes` 仅隐藏无明确起始速度时的简谱谱头默认速度，不改变播放速度、显式速度或五线谱。其他阅读器无需识别这些扩展，放行前需用当前 CantusKit 默认渲染核对逐声部、逐小节的谱面。

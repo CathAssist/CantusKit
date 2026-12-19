@@ -158,6 +158,11 @@ typedef NoteMark = ({NoteMarkKind kind, bool below});
 final class NoteNotation {
   final String? type;
   final int dots;
+
+  /// Signed dots printed on the original numbered score; null means derive
+  /// the dots from pitch. Positive is above, negative below, zero is unmarked.
+  final int? jianpuOctave;
+
   final String? accidental;
   final String? stem;
   final String? chordRootId;
@@ -177,6 +182,7 @@ final class NoteNotation {
   NoteNotation({
     this.type,
     this.dots = 0,
+    this.jianpuOctave,
     this.accidental,
     this.stem,
     this.chordRootId,

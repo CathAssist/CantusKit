@@ -68,6 +68,7 @@ class _SystemBuilder {
       start,
       book._selected,
       fonts.lyric,
+      headingShowsTempo: !book.score.jianpuHideInitialTempo,
     );
     for (final voice in book.voices) {
       final row = _Row(
@@ -131,7 +132,7 @@ class _Row {
   late final em = book.em;
   final notes = <_Placement>[];
   final lyrics = LyricRows();
-  late final lyricVoice = rowLyricSource(voice, book.voices.last, book.shared);
+  late final lyricVoice = rowLyricSource(voice, book.lyricRow, book.shared);
   final levels = <_Span, int>{};
   double y = 0, top = 0, bottom = 0;
   final _marks =

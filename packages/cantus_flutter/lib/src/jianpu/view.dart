@@ -52,6 +52,7 @@ class JianpuView extends ScoreViewport<JianpuHit, JianpuSystem> {
       width,
       keyName: _Key(staff.key?.fifths ?? 0).name,
       meter: staff.time,
+      showTempo: !score.jianpuHideInitialTempo,
     );
   }
 

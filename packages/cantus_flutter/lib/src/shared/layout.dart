@@ -313,8 +313,9 @@ void paintEndings(ScoreCanvas canvas, List<EndingBracket> endings) {
   TextStyle style,
   double top,
   Set<Voice> voices,
-  TextStyle wordsStyle,
-) {
+  TextStyle wordsStyle, {
+  bool headingShowsTempo = true,
+}) {
   final labels = <ScoreLabel>[];
   final left = grid.starts[pieces.first.measure]!;
   final span = grid.right - left;
@@ -379,7 +380,8 @@ void paintEndings(ScoreCanvas canvas, List<EndingBracket> endings) {
       for (final w in bar.wordsFor(voices)) {
         if (w.text == opening || w.text == closing) continue;
         // The header already prints the initial quarter-note tempo.
-        if (i == 0 &&
+        if (headingShowsTempo &&
+            i == 0 &&
             w.tick == 0 &&
             w.text == '♩ = ${bar.tempo.toStringAsFixed(0)}' &&
             bar.tempo % 1 == 0) {

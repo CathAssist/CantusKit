@@ -10,19 +10,21 @@ import 'system.dart';
 // Only reuse geometry for measures that can be engraved independently.
 // A tie, slur, tuplet or lyric extension needs the full endpoint pass.
 final _patterns = Expando<List<int>>();
+final _jianpuPatterns = Expando<List<int>>();
 
-List<int>? measurePatterns(Score score) {
+List<int>? measurePatterns(Score score, {bool numbered = false}) {
   if (score.measures.length < 8 ||
       score.repeats.isNotEmpty ||
       score.jumpRoute != null ||
       score.daCapoFine != null) {
     return null;
   }
-  final pattern = _patterns[score] ??= _match(score);
+  final cache = numbered ? _jianpuPatterns : _patterns;
+  final pattern = cache[score] ??= _match(score, numbered);
   return pattern.isEmpty ? null : pattern;
 }
 
-List<int> _match(Score score) {
+List<int> _match(Score score, bool numbered) {
   final bars = score.measures;
   final seen = <_MeasureKey, int>{};
   final contexts = <(int, int), int>{};
@@ -51,13 +53,22 @@ List<int> _match(Score score) {
               d.tuplets.isNotEmpty)) {
         return const [];
       }
-      hash = Object.hash(hash, note.start, note.length, note.pitch);
+      hash = Object.hash(
+        hash,
+        note.start,
+        note.length,
+        note.pitch,
+        numbered ? d?.jianpuOctave : null,
+      );
       for (final word in note.lyrics.values) {
         if (word.extend != null) return const [];
         hash = Object.hash(hash, word.text);
       }
     }
-    final current = seen.putIfAbsent(_MeasureKey(score, bar, hash), () => i);
+    final current = seen.putIfAbsent(
+      _MeasureKey(score, bar, numbered, hash),
+      () => i,
+    );
     // Courtesy accidentals, cancelled keys and signatures also depend on
     // the previous measure. Keep the final barline unique.
     final key = (previous, current);
@@ -69,9 +80,10 @@ List<int> _match(Score score) {
 }
 
 class _MeasureKey {
-  _MeasureKey(this.score, this.bar, this.hashCode);
+  _MeasureKey(this.score, this.bar, this.numbered, this.hashCode);
   final Score score;
   final Measure bar;
+  final bool numbered;
 
   // Omit source IDs and measure numbers. These are bound only after wrapping.
   @override
@@ -81,7 +93,8 @@ class _MeasureKey {
   bool operator ==(Object other) {
     if (other is! _MeasureKey) return false;
     final b = other.bar;
-    if (bar.length != b.length ||
+    if (numbered != other.numbered ||
+        bar.length != b.length ||
         bar.rightBarline != b.rightBarline ||
         bar.notes.length != b.notes.length ||
         bar.staves.length != b.staves.length ||
@@ -114,6 +127,7 @@ class _MeasureKey {
       final x = score.notation[a.id], y = score.notation[z.id];
       if (x?.type != y?.type ||
           x?.dots != y?.dots ||
+          numbered && x?.jianpuOctave != y?.jianpuOctave ||
           x?.accidental != y?.accidental ||
           x?.stem != y?.stem ||
           x?.timeModification != y?.timeModification ||

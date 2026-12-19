@@ -187,10 +187,31 @@ NoteNotation _notation(
       slurs = <NotationLine>[],
       tuplets = <NotationLine>[];
   final marks = <NoteMark>[];
+  int? jianpuOctave;
+  var seenJianpuOctave = false;
   final lines = {'tied': tied, 'slur': slurs, 'tuplet': tuplets};
   for (final group in e.findElements('notations')) {
     for (final n in group.childElements) {
       final tag = n.name.local;
+      const prefix = 'cantuskit:jianpu-octave=';
+      if (tag == 'other-notation' && n.innerText.trim().startsWith(prefix)) {
+        final raw = n.innerText.trim().substring(prefix.length);
+        final value = int.tryParse(raw);
+        if (seenJianpuOctave ||
+            n.getAttribute('type') != 'single' ||
+            e.getElement('pitch') == null ||
+            value == null ||
+            raw != value.toString() ||
+            value < -9 ||
+            value > 9) {
+          report('jianpu-octave');
+          jianpuOctave = null;
+        } else {
+          jianpuOctave = value;
+        }
+        seenJianpuOctave = true;
+        continue;
+      }
       if (tag == 'fermata' || tag == 'ornaments' || tag == 'articulations') {
         if (group.getAttribute('print-object') != 'no') {
           _readMarks(n, marks, report);
@@ -240,6 +261,7 @@ NoteNotation _notation(
     grace: grace,
     type: type,
     dots: e.findElements('dot').length,
+    jianpuOctave: jianpuOctave,
     accidental: _text(e, 'accidental'),
     stem: _text(e, 'stem'),
     chordRootId: chordRootId,

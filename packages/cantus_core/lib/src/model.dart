@@ -198,6 +198,15 @@ final class Score {
   final List<Creator> creators;
   final Map<String, ScorePart> parts;
   final Map<String, NoteNotation> notation;
+
+  /// Place a shared numbered-notation lyric block after this part if visible.
+  final String? jianpuLyricsAfterPart;
+
+  /// Part carrying the original common numbered-notation lyric anchors.
+  final String? jianpuSharedLyricPart;
+
+  /// Omit the numbered-notation heading tempo for an unmarked source.
+  final bool jianpuHideInitialTempo;
   final List<RepeatRange> repeats;
 
   /// Zero-based, inclusive Fine preceding a D.C. at the end of the score.
@@ -223,6 +232,9 @@ final class Score {
     Iterable<Creator> creators = const [],
     Map<String, ScorePart> parts = const {},
     Map<String, NoteNotation> notation = const {},
+    this.jianpuLyricsAfterPart,
+    this.jianpuSharedLyricPart,
+    this.jianpuHideInitialTempo = false,
     Iterable<RepeatRange> repeats = const [],
     this.daCapoFine,
     this.jumpRoute,

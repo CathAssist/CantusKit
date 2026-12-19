@@ -35,7 +35,24 @@ class JianpuLayout {
     }
     // Retain room for at least one glyph even in a constrained split view.
     final fonts = _Fonts(style, math.min(style.size * scale, width / 6));
-    final shared = sharedLyricSource(score, visible, lyricMode, lyricVoice);
+    Voice? writtenLyricVoice;
+    if (score.jianpuSharedLyricPart case final part?) {
+      for (final v in visible) {
+        if (v.part == part && score.lyricLines[v]!.isNotEmpty) {
+          writtenLyricVoice = v;
+          break;
+        }
+      }
+    }
+    final shared = sharedLyricSource(
+      score,
+      visible,
+      lyricMode,
+      visible.contains(lyricVoice) &&
+              (score.lyricLines[lyricVoice]?.isNotEmpty ?? false)
+          ? lyricVoice
+          : writtenLyricVoice,
+    );
     final book = _Book(score, visible, fonts, width, shared);
     return JianpuLayout._(book.build(), visible, shared);
   }
@@ -52,6 +69,10 @@ typedef _Piece = BarPiece<_Column>;
 class _Book {
   _Book(this.score, this.voices, this.fonts, this.width, this.shared);
   final Voice? shared;
+  late final Voice lyricRow = voices.lastWhere(
+    (voice) => voice.part == score.jianpuLyricsAfterPart,
+    orElse: () => voices.last,
+  );
   final Score score;
   final List<Voice> voices;
   final _Fonts fonts;
@@ -66,7 +87,7 @@ class _Book {
   double gutter = 0;
   double get space => width - gutter;
   double get lyricWidth => math.min(space * .62, em * 7);
-  late final patterns = measurePatterns(score);
+  late final patterns = measurePatterns(score, numbered: true);
   int _nextColumn = 0;
 
   void _names() {

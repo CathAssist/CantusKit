@@ -15,6 +15,23 @@ class _Ink implements ScoreCanvas {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('hiding default tempo preserves an explicit initial words label', () {
+    const source =
+        '<score-partwise><identification><miscellaneous>'
+        '<miscellaneous-field name="cantuskit:jianpu-source-unmarked-tempo">'
+        'yes</miscellaneous-field></miscellaneous></identification>'
+        '<part id="P"><measure><attributes><divisions>1</divisions></attributes>'
+        '<direction><direction-type><words>♩ = 120</words></direction-type></direction>'
+        '<note><rest/><duration>1</duration></note></measure></part></score-partwise>';
+    final score = readMusicXml(source);
+    final ink = _Ink();
+    final view = JianpuView(score: score);
+    JianpuSystemPainter(view.buildSystems(390, null).single).draw(ink);
+    expect(view.header(390).showTempo, isFalse);
+    expect(ink.labels.map((l) => l.$1), ['♩ = 120', '0']);
+  });
+
   const xml =
       '''<score-partwise><part id="P"><measure><attributes><divisions>2</divisions></attributes>
  <direction><direction-type><words>间奏</words></direction-type><offset>2</offset></direction>

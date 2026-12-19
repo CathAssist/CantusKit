@@ -142,7 +142,12 @@ Iterable<(int, _Tone)> _symbols(
     final tick = note.start + (i * normalTicks / actual).round();
     final symbol = (
       digit: i == 0 || note.pitch == null ? pitch.digit : '–',
-      octave: i == 0 ? pitch.octave : 0,
+      octave: i != 0 || note.pitch == null
+          ? 0
+          : switch (notation?.jianpuOctave) {
+              final written? => written + key.octaveShift,
+              null => pitch.octave,
+            },
       accidental: i == 0 ? pitch.sign : '',
       lines: i == 0 ? lines : 0,
       dots: i == 0 ? dots : 0,

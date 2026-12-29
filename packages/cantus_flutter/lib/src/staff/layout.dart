@@ -104,7 +104,7 @@ class _Book {
   int _next = 0;
   double gutter = 0;
   late final double unit;
-  late final double lyricLimit;
+  late final LyricSpacing lyrics;
   late final double total = width / unit;
   late final lyric = TextStyle(
     fontFamily: style.lyricFamily,
@@ -125,7 +125,6 @@ class _Book {
   );
   late final measure = ScoreTextMetrics(unit);
   late final harmony = HarmonyLayout(measure, name);
-  Size word(String text) => measure(text, lyric, lyricLimit);
 
   double prefixWidth(_Piece piece) {
     final w = widths[piece.measure];
@@ -178,9 +177,11 @@ class _Book {
       gutter = math.min(gutter, math.min(total * .19, total - widest - 9));
     }
     // A reciting tone can carry a whole phrase in one lyric.
-    lyricLimit = math.min(
-      hasRecitation ? 16.0 : 12.0,
-      (total - widest - gutter) * .58,
+    lyrics = LyricSpacing(
+      score,
+      measure,
+      lyric,
+      math.min(hasRecitation ? 16.0 : 12.0, (total - widest - gutter) * .58),
     );
   }
 
@@ -334,12 +335,10 @@ class _Book {
           );
           col.right = math.max(col.right, half + h.shift + h.dots * .59 + .36);
           if (shared != null && shared != h.note.voice) continue;
-          for (final line in h.note.lyrics.values) {
-            if (line.text.isEmpty) continue;
-            final w = word(line.text).width / 2 + .23;
-            col.left = math.max(col.left, w);
-            col.right = math.max(col.right, w);
-          }
+          if (h.note.lyrics.isEmpty) continue;
+          final w = lyrics.halfWidth(col, h.note) + .23;
+          col.left = math.max(col.left, w);
+          col.right = math.max(col.right, w);
         }
         if (chord.flags > 0 && chord.up && !chord.beamed) {
           col.right = math.max(col.right, 1.91 * chord.scale);
@@ -358,6 +357,8 @@ class _Book {
     for (final col in cols) {
       if (col.clefs != null) col.left += _clefWidth;
     }
+    final breaks = <int>{};
+    if (bar.freeTime) lyrics.reserve(cols, available - 2 * pad, links, breaks);
     if (cols.first.minimum + 2 * pad > available + .001 ||
         cols.any((c) => c.minimum + 2 * pad > continuation + .001)) {
       throw UnsupportedError(
@@ -371,8 +372,9 @@ class _Book {
       continuationWidth: continuation,
       pad: pad,
       naturalUnit: 4.25,
-      isBeat: (t) =>
-          !bar.freeTime && meters.every((m) => groupAt(t, ppq, m) == t),
+      isBeat: (t) => bar.freeTime
+          ? breaks.contains(t)
+          : meters.every((m) => groupAt(t, ppq, m) == t),
     ).toList();
   }
 

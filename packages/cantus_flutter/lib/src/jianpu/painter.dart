@@ -158,6 +158,7 @@ void _paintHit(
       hit.note.lyrics[hit.lyricLine]!.text,
       fonts.lyric.copyWith(color: color),
       hit.rect.width + .01,
+      align: hit._align,
     );
     return;
   }

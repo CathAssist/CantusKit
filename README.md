@@ -643,6 +643,9 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
 - `<time><senza-misura/></time>` clears the previous meter and stays in
   effect until the next time signature. Playback uses the written durations
   and tempo. A whole phrase on one note highlights as a single lyric.
+  Reciting phrases start under the attack and share a left edge across
+  verses. They use the held span, including common lyric extensions, before
+  wrapping. Short syllables remain centred on their notes.
   Both views show `Senza misura` at the change, preserve explicit beams and
   skip automatic beat grouping. Custom free-time symbols produce a
   `senza-misura-symbol` diagnostic.

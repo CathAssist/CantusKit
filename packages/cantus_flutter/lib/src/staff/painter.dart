@@ -62,6 +62,7 @@ class _Music extends MusicGlyphs {
         hit.note.lyrics[hit.lyricLine]!.text,
         active ? system._lyrics.copyWith(color: color) : system._lyrics,
         hit.rect.width + .1,
+        align: hit._align,
       );
     }
   }

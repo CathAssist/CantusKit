@@ -65,8 +65,10 @@ class StaffHit extends ScoreHit {
     super.tick, {
     this.symbol,
     super.lyricLine,
-  });
+    TextAlign align = TextAlign.center,
+  }) : _align = align;
   final StaffSymbol? symbol;
+  final TextAlign _align;
 }
 
 /// Use the same controller, timeline and playback position as the numbered

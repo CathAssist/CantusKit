@@ -86,7 +86,12 @@ class _Book {
   final changes = <(Voice, int), String>{};
   double gutter = 0;
   double get space => width - gutter;
-  double get lyricWidth => math.min(space * .62, em * 7);
+  late final lyrics = LyricSpacing(
+    score,
+    measure,
+    fonts.lyric,
+    math.min(space * .62, em * 7),
+  );
   late final patterns = measurePatterns(score, numbered: true);
   int _nextColumn = 0;
 
@@ -197,12 +202,10 @@ class _Book {
           }
           if (patterns == null) spans.read(t.note, t.details, col.index);
           if (shared != null && shared != t.note.voice) continue;
-          for (final lyric in t.note.lyrics.values) {
-            if (lyric.text.isEmpty) continue;
-            final w = measure(lyric.text, fonts.lyric, lyricWidth).width / 2;
-            left = math.max(left, w);
-            right = math.max(right, w);
-          }
+          if (t.note.lyrics.isEmpty) continue;
+          final w = lyrics.halfWidth(col, t.note);
+          left = math.max(left, w);
+          right = math.max(right, w);
         }
         stack.sort(
           (a, b) => (bar.soundingMidi(a.note) ?? 0).compareTo(
@@ -229,14 +232,17 @@ class _Book {
     if (meters.length > 1) meters.remove(null);
     // In free time prefer to wrap after a sustained tone, keeping the
     // shorter notes and final rest of the phrase together.
-    final releases = {
+    final breaks = {
       if (bar.freeTime)
         for (final n in bar.notes)
           if (_selected.contains(n.voice) && n.length >= 2 * ppq)
             n.start + n.length,
     };
+    if (bar.freeTime) {
+      lyrics.reserve(cols, space - prefix - 2 * pad, spans, breaks);
+    }
     bool isBeat(int tick) => bar.freeTime
-        ? releases.contains(tick)
+        ? breaks.contains(tick)
         : meters.every((m) => groupAt(tick, ppq, m) == tick);
 
     return splitBar(

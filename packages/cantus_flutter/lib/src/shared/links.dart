@@ -22,7 +22,21 @@ class WrittenLinks {
   final _links = <WrittenLink>[];
   final _open = <(Voice, LinkKind, Object), Anchor>{};
   final _extending = <(Voice, String), Anchor>{};
+  final _ends = <(String, String), Anchor>{};
   final _last = <Voice, Anchor>{};
+
+  /// Spacing may use the span shared by every verse, up to the first
+  /// extension endpoint. Leave the endpoint itself for the printed line.
+  Anchor? sharedExtensionEnd(ScoreNote note) {
+    Anchor? end;
+    for (final line in note.lyrics.entries) {
+      if (line.value.text.isEmpty) continue;
+      final to = _ends[(note.id, line.key)];
+      if (to == null) return null;
+      if (end == null || to.index < end.index) end = to;
+    }
+    return end;
+  }
 
   void read(ScoreNote note, NoteNotation? details, int index) {
     final voice = note.voice;
@@ -74,6 +88,7 @@ class WrittenLinks {
               ? at
               : last;
           if (end.index > start.index) {
+            _ends[(start.note.id, key.$2)] = end;
             _links.add(
               WrittenLink(LinkKind.extension, start, end, line: key.$2),
             );

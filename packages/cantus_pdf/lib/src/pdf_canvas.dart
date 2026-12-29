@@ -207,7 +207,10 @@ class _PdfCanvas implements ScoreCanvas {
           ) *
           size;
       final fit = width == 0 ? 1.0 : math.min(1.0, line.width * factor / width);
-      x += (line.width * factor - width * fit) / 2;
+      // Font substitution must preserve the common left edge of recitations.
+      if (painter.textAlign == TextAlign.center) {
+        x += (line.width * factor - width * fit) / 2;
+      }
       // Keep normal words in a single PDF text object for search and copy.
       var start = 0;
       void run(int end) {

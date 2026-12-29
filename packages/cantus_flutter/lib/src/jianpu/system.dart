@@ -131,7 +131,7 @@ class _Row {
   late final fonts = book.fonts;
   late final em = book.em;
   final notes = <_Placement>[];
-  final lyrics = LyricRows();
+  late final lyrics = LyricRows(book.lyrics, group.grid);
   late final lyricVoice = rowLyricSource(voice, book.lyricRow, book.shared);
   final levels = <_Span, int>{};
   double y = 0, top = 0, bottom = 0;
@@ -175,7 +175,6 @@ class _Row {
       lyrics.add(
         c,
         (c.tones[lyricVoice] ?? const <_Tone>[]).map((t) => t.note),
-        (text) => book.measure(text, fonts.lyric, book.lyricWidth),
       );
     }
     // Nested slurs occupy separate lanes above the entire chord stack.
@@ -267,7 +266,7 @@ class _Row {
       system._notes.add(
         JianpuHit._(
           Rect.fromCenter(
-            center: Offset(group.x[c.index]!, lyrics.heights[word.lane]!),
+            center: Offset(word.x, lyrics.heights[word.lane]!),
             width: word.size.width,
             height: word.size.height,
           ),
@@ -275,6 +274,7 @@ class _Row {
           c.measure,
           c.tick,
           lyricLine: word.lane.$1,
+          align: word.align,
         ),
       );
     }

@@ -60,9 +60,11 @@ class JianpuHit extends ScoreHit {
     super.tick, {
     this.symbol,
     super.lyricLine,
-  });
+    TextAlign align = TextAlign.center,
+  }) : _align = align;
 
   final JianpuSymbol? symbol;
+  final TextAlign _align;
 }
 
 class _Fonts {

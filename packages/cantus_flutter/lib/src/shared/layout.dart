@@ -455,49 +455,6 @@ void paintEndings(ScoreCanvas canvas, List<EndingBracket> endings) {
   return (labels, endings, endings.isEmpty ? bottom : y + h * 1.35);
 }
 
-typedef LyricLane = (String, int);
-
-/// Verse rows follow source order. Chord tones at the same tick may have
-/// different words for the same verse, so they need separate lanes.
-class LyricRows {
-  final heights = <LyricLane, double>{};
-  final words =
-      <({ScoreNote note, ScoreColumn column, LyricLane lane, Size size})>[];
-  void add(
-    ScoreColumn column,
-    Iterable<ScoreNote> notes,
-    Size Function(String) measure,
-  ) {
-    final counts = <String, int>{};
-    for (final n in notes) {
-      if (n.start != column.tick) continue;
-      for (final l in n.lyrics.entries) {
-        if (l.value.text.isEmpty) continue;
-        final size = measure(l.value.text);
-        final index = counts[l.key] ?? 0;
-        counts[l.key] = index + 1;
-        final lane = (l.key, index);
-        heights[lane] = math.max(heights[lane] ?? 0, size.height);
-        words.add((note: n, column: column, lane: lane, size: size));
-      }
-    }
-  }
-
-  double place(Iterable<String> lines, double start, double gap) {
-    var end = start;
-    for (final line in lines) {
-      for (var index = 0; ; index++) {
-        final lane = (line, index);
-        final h = heights[lane];
-        if (h == null) break;
-        heights[lane] = end + h / 2;
-        end += h + gap;
-      }
-    }
-    return end;
-  }
-}
-
 int groupAt(int tick, int ppq, TimeSignature? time) {
   if (time == null) return tick ~/ ppq * ppq;
   final unit = 4 * ppq ~/ time.beatType;
@@ -530,10 +487,11 @@ TextPainter scoreTextPainter(
   TextStyle style,
   double width, {
   bool ellipsis = false,
+  TextAlign align = TextAlign.center,
 }) => TextPainter(
   text: TextSpan(text: value, style: style),
   textDirection: TextDirection.ltr,
-  textAlign: TextAlign.center,
+  textAlign: align,
   maxLines: ellipsis ? 1 : null,
   ellipsis: ellipsis ? '…' : null,
 )..layout(maxWidth: width);
@@ -545,8 +503,15 @@ void paintScoreText(
   TextStyle style,
   double width, {
   bool ellipsis = false,
+  TextAlign align = TextAlign.center,
 }) {
-  final painter = scoreTextPainter(text, style, width, ellipsis: ellipsis);
+  final painter = scoreTextPainter(
+    text,
+    style,
+    width,
+    ellipsis: ellipsis,
+    align: align,
+  );
   canvas.drawText(painter, center - painter.size.center(Offset.zero));
   painter.dispose();
 }

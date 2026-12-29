@@ -176,7 +176,7 @@ class _Row {
   late final book = system.book;
   late final grid = system.grid;
   final drawing = _Drawing();
-  final lyrics = LyricRows();
+  late final lyrics = LyricRows(book.lyrics, grid);
   final chords = <_Chord>[];
   final byId = <String, _Chord>{};
   double high = -.6, low = 4.6;
@@ -191,7 +191,7 @@ class _Row {
       // The shared voice may enter on a column with no bottom-staff note.
       final source = col.chords[lyricVoice];
       if (source != null) {
-        lyrics.add(col, source.heads.map((h) => h.note), book.word);
+        lyrics.add(col, source.heads.map((h) => h.note));
       }
       final chord = col.chords[voice];
       if (chord == null) continue;
@@ -218,7 +218,7 @@ class _Row {
       lyrics.heights.putIfAbsent((
         l.line!,
         0,
-      ), () => book.word(l.start.note.lyrics[l.line]!.text).height);
+      ), () => book.lyrics.word(l.start.note.lyrics[l.line]!.text).height);
     }
     final bottom = lyrics.place(
       book.score.lyricLines[lyricVoice] ?? const <String>{},
@@ -372,16 +372,12 @@ class _Row {
     for (final w in lyrics.words) {
       system.hits.add(
         StaffHit._(
-          rect(
-            grid.x[w.column.index]!,
-            lyrics.heights[w.lane]!,
-            w.size.width,
-            w.size.height,
-          ),
+          rect(w.x, lyrics.heights[w.lane]!, w.size.width, w.size.height),
           w.note,
           w.column.measure,
           w.column.tick,
           lyricLine: w.lane.$1,
+          align: w.align,
         ),
       );
     }
@@ -668,16 +664,18 @@ class _Row {
   }
 
   void _extensions() {
+    late final rightEdges = {
+      for (final w in lyrics.words)
+        (w.note.id, w.lane.$1): w.x + w.size.width / 2,
+    };
     for (final link in links) {
       if (link.kind != LinkKind.extension) continue;
       final end = grid.x[link.to] ?? grid.right - .6;
-      final start = grid.x[link.from];
+      final start = rightEdges[(link.start.note.id, link.line)];
       final text = link.start.note.lyrics[link.line]!.text;
       final y = lyrics.heights[(link.line!, 0)];
       if (text.isEmpty || y == null) continue;
-      final x = start == null
-          ? system.inset
-          : start + book.word(text).width / 2 + .29;
+      final x = start == null ? system.inset : start + .29;
       if (end > x + .2) drawing.horizontal(x, end + .4, y + .7, .085);
     }
   }

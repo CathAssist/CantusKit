@@ -79,7 +79,7 @@ CI 给默认规模设置了 512 MiB 的进程峰值回归上限。本地默认�
 | `tool/package.sh macos` | macOS、Xcode | Release cantus_acceptance.app |
 | `tool/package.sh linux-aot` | Linux x64 | libapp.so 和 Flutter 资源，不含桌面启动器和设备输出 |
 
-[产物检查](../check_bundle.py)逐字节比对乐谱、字体及许可，检查字体注册。在 Android 和 Apple 包内同时验证各架构的原生资产映射和七个音频入口。脚本不会签署发行证书、上传或发布应用。[CI](../../.github/workflows/delivery.yml)为各平台分别运行检查。某个平台通过不能代替其他平台的构建结果。
+[产物检查](../check_bundle.py)逐字节比对乐谱、字体及许可，检查字体注册。在 Android 和 Apple 包内同时验证各架构的原生资产映射和七个音频入口。脚本不会签署发行证书、上传或发布应用。[CI](../../.github/workflows/delivery.yml)运行自动化测试，只构建 Web 演示。各原生平台的构建和产物检查按需在对应主机上运行。
 
 ## 真机复核
 

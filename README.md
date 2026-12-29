@@ -66,6 +66,9 @@ mounted image and writes the DMG and SHA-256 file to `build/demo-macos/`.
 
 ## Delivery checks
 
+GitHub Actions runs `tool/verify.sh` and builds only the Web demo. Pushes to
+`main` also deploy it to GitHub Pages. Run native builds locally as needed.
+
 Run `tool/verify.sh` from the repository root with Flutter, Dart and Python 3 on PATH.
 It tests the packaging tools without signing credentials, checks all four
 packages and the demo, runs the [offline Flutter host](tool/acceptance/)
@@ -475,7 +478,7 @@ dart run tool/render_advent.dart
 
 On a supported host run `dart test test/device_output.dart` to exercise
 native buffer starvation and recovery with silent samples at 44.1 and
-48 kHz. Linux CI uses an ALSA null device for this test.
+48 kHz. On Linux, you can use an ALSA null device for this test.
 Run `dart run tool/play_advent.dart --check` for a
 silent device-clock check. Use `--solo` to hear the melody or no arguments
 for all four voices. For another score, stream an export with

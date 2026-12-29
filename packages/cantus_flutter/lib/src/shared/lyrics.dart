@@ -97,12 +97,30 @@ class _Recitation {
   }
 }
 
+/// A column may contain different punctuation in different verses or voices.
+class _LyricBounds {
+  _LyricBounds(this.margin);
+  final double margin;
+  double left = 0, right = 0, half = 0;
+
+  void add(double width, [double? anchor]) {
+    final before = anchor ?? width / 2;
+    left = math.max(left, before);
+    right = math.max(right, width - before);
+    half = math.max(half, width / 2);
+  }
+}
+
+typedef _Syllable = ({Size size, double anchor});
+
 /// A reciting tone can carry a whole phrase. The first character sits under
 /// the attack, and the rest can use the duration up to the next onset.
 class LyricSpacing {
   LyricSpacing(this.score, this.measure, this.style, this.limit);
   final Score score;
   final _recitations = <ScoreColumn, Map<String, _Recitation>>{};
+  final _bounds = <ScoreColumn, _LyricBounds>{};
+  final _syllables = <String, _Syllable?>{};
   final ScoreTextMetrics measure;
   final TextStyle style;
   final double limit;
@@ -111,22 +129,95 @@ class LyricSpacing {
 
   Size word(String text) => measure(text, style, limit);
 
-  double halfWidth(ScoreColumn column, ScoreNote note) {
+  // Anchor a single sung letter, including combining marks, independently
+  // of its punctuation. Leave verse numbers and multi-letter words alone.
+  static final _singleLetter = RegExp(
+    r'^([\p{Ps}\p{Pi}]*)(\p{L}\p{M}*)[\p{Po}\p{Pe}\p{Pf}]*$',
+    unicode: true,
+  );
+
+  _Syllable? _punctuated(String text) {
+    if (text.length < 2) return null;
+    return _syllables.putIfAbsent(text, () {
+      final match = _singleLetter.firstMatch(text);
+      if (match == null || match[2] == text) return null;
+      final start = match[1]!.length;
+      final unit = measure.unit;
+      final painter = scoreTextPainter(text, style, limit * unit);
+      try {
+        final box = painter
+            .getBoxesForSelection(
+              TextSelection(
+                baseOffset: start,
+                extentOffset: start + match[2]!.length,
+              ),
+            )
+            .singleOrNull;
+        if (box == null) return null;
+        return (
+          size: painter.size / unit,
+          anchor: box.toRect().center.dx / unit,
+        );
+      } finally {
+        painter.dispose();
+      }
+    });
+  }
+
+  void include(ScoreColumn column, ScoreNote note, double margin) {
     final sustained =
         note.length >= 2 * score.ticksPerQuarter &&
         score.measures[column.measure].staffFor(note.voice).freeTime;
+    late final bounds = _bounds.putIfAbsent(column, () => _LyricBounds(margin));
     double width = 0;
     for (final line in note.lyrics.values) {
       if (line.text.isEmpty) continue;
+      if (_punctuated(line.text) case final syllable?) {
+        bounds.add(syllable.size.width, syllable.anchor);
+        continue;
+      }
       final size = sustained ? measure(line.text, style) : word(line.text);
       width = math.max(width, size.width);
     }
-    // Keep short syllables, including a trailing punctuation mark, centred.
     if (sustained && width > 2 * _em + .01) {
       (_recitations[column] ??= {})[note.id] = _Recitation(note, width);
-      return _em / 2;
+      width = _em;
     }
-    return width / 2;
+    if (width > 0) bounds.add(width);
+  }
+
+  /// A chord name can fill a column above the notes while a punctuation
+  /// mark needs space below. Use spare space in the lyric row first, capped
+  /// by the padding that will still be there if the bar wraps.
+  void fit(List<ScoreColumn> columns, double pad) {
+    if (_bounds.isEmpty) return;
+    for (final (i, col) in columns.indexed) {
+      final b = _bounds[col];
+      if (b == null) continue;
+      final half = b.half + b.margin;
+      final original = math.max(col.left, half) + math.max(col.right, half);
+      var left = math.max(col.left, b.left + b.margin);
+      var right = math.max(col.right, b.right + b.margin);
+      final extra = left + right - original;
+      if (extra > 0) {
+        double room(int index) {
+          if (index < 0 || index >= columns.length) return pad;
+          final next = columns[index];
+          // Two facing marks can each use half of an untexted column.
+          if (_bounds.containsKey(next)) return b.margin / 2;
+          return math.min(pad, next.minimum / 2);
+        }
+
+        if (b.right > b.half) {
+          right -= math.min(extra, math.min(right - col.right, room(i + 1)));
+        } else {
+          left -= math.min(extra, math.min(left - col.left, room(i - 1)));
+        }
+      }
+      col.left = left;
+      col.right = right;
+    }
+    _bounds.clear();
   }
 
   /// Share the space already reserved for dashes, other voices and symbols.
@@ -245,23 +336,30 @@ class LyricRows {
       final right = phrase?.rightEdge(grid, column.measure);
       for (final l in n.lyrics.entries) {
         if (l.value.text.isEmpty) continue;
-        final size = right == null
-            ? spacing.word(l.value.text)
-            : spacing._phrase(
-                l.value.text,
-                math.max(spacing._em, right - left - spacing._gap),
-              );
+        final syllable = spacing._punctuated(l.value.text);
+        final size =
+            syllable?.size ??
+            (right == null
+                ? spacing.word(l.value.text)
+                : spacing._phrase(
+                    l.value.text,
+                    math.max(spacing._em, right - left - spacing._gap),
+                  ));
         final index = counts[l.key] ?? 0;
         counts[l.key] = index + 1;
         final lane = (l.key, index);
         heights[lane] = math.max(heights[lane] ?? 0, size.height);
+        final anchor =
+            syllable?.anchor ?? (phrase == null ? null : spacing._em / 2);
         words.add((
           note: n,
           column: column,
           lane: lane,
           size: size,
-          x: phrase == null ? x : left + size.width / 2,
-          align: phrase == null ? TextAlign.center : TextAlign.left,
+          x: anchor == null ? x : x - anchor + size.width / 2,
+          align: phrase == null || syllable != null
+              ? TextAlign.center
+              : TextAlign.left,
         ));
       }
     }

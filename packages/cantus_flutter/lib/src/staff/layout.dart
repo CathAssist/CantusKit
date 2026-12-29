@@ -336,9 +336,7 @@ class _Book {
           col.right = math.max(col.right, half + h.shift + h.dots * .59 + .36);
           if (shared != null && shared != h.note.voice) continue;
           if (h.note.lyrics.isEmpty) continue;
-          final w = lyrics.halfWidth(col, h.note) + .23;
-          col.left = math.max(col.left, w);
-          col.right = math.max(col.right, w);
+          lyrics.include(col, h.note, .23);
         }
         if (chord.flags > 0 && chord.up && !chord.beamed) {
           col.right = math.max(col.right, 1.91 * chord.scale);
@@ -354,6 +352,7 @@ class _Book {
       firstWidth: available - 2 * pad,
       continuationWidth: continuation - 2 * pad,
     );
+    lyrics.fit(cols, pad);
     for (final col in cols) {
       if (col.clefs != null) col.left += _clefWidth;
     }

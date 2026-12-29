@@ -32,8 +32,82 @@ List<Invocation> _paint(JianpuSystem row) {
   return canvas.invocations.map((x) => x.invocation).toList();
 }
 
+class _SungLetters implements ScoreCanvas {
+  final centers = <String, double>{};
+
+  @override
+  void drawText(TextPainter painter, Offset origin) {
+    final text = painter.text!.toPlainText();
+    final index = text.indexOf('风');
+    if (index < 0) return;
+    final box = painter
+        .getBoxesForSelection(
+          TextSelection(baseOffset: index, extentOffset: index + 1),
+        )
+        .single;
+    centers[text] = origin.dx + box.toRect().center.dx;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('punctuation leaves the sung letter on its note in both views', () {
+    String verse(String a, String b) => _note(
+      'D',
+      extra:
+          '<lyric number="1"><text>$a</text></lyric>'
+          '<lyric number="2"><text>$b</text></lyric>',
+    );
+    const chord =
+        '<harmony><root><root-step>C</root-step></root>'
+        '<kind>major</kind></harmony>';
+    final score = _score(
+      chord +
+          verse('风，', '「风') +
+          verse('风。」', '风') +
+          verse('（风）', '风!') +
+          verse('清晨，', '1、清'),
+    );
+    for (final width in [166.0, 560.0]) {
+      for (final rows in <List<ScoreSystem<ScoreHit>>>[
+        JianpuLayout(score, width: width).systems,
+        StaffLayout(score, width: width).systems,
+      ]) {
+        for (final row in rows) {
+          final ink = _SungLetters();
+          if (row is StaffSystem) {
+            StaffSystemPainter(row).draw(ink);
+          } else {
+            JianpuSystemPainter(row as JianpuSystem).draw(ink);
+          }
+          final words = row.hits.where((h) => h.lyricLine != null).toList();
+          for (final (i, word) in words.indexed) {
+            final text = word.note.lyrics[word.lyricLine]!.text;
+            final note = row.hits.singleWhere(
+              (h) => h.lyricLine == null && h.note.id == word.note.id,
+            );
+            final x = text.contains('风')
+                ? ink.centers[text]!
+                : word.rect.center.dx;
+            expect(x, closeTo(note.rect.center.dx, .1), reason: text);
+            if (text == '风，') {
+              expect(row.harmonies.single.rect.center.dx, closeTo(x, .1));
+            }
+            expect(word.rect.left, greaterThanOrEqualTo(0));
+            expect(word.rect.right, lessThanOrEqualTo(width));
+            expect(row.hitTest(word.rect.center), same(word));
+            for (final other in words.skip(i + 1)) {
+              expect(word.rect.overlaps(other.rect), isFalse);
+            }
+          }
+        }
+      }
+    }
+  });
 
   test(
     'movable do preserves spelling, octave, accidental scope and cancellation',

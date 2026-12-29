@@ -179,6 +179,7 @@ class _Book {
             (stack) => stack.every((t) => t.symbol.digit == '–'),
           );
       double left = em * (held ? .26 : .35) * factor, right = left;
+      final margin = em * (.045 + (bar.freeTime ? 0 : .102 * col.weight));
       for (final stack in col.tones.values) {
         for (final t in stack) {
           final s = t.symbol;
@@ -203,9 +204,7 @@ class _Book {
           if (patterns == null) spans.read(t.note, t.details, col.index);
           if (shared != null && shared != t.note.voice) continue;
           if (t.note.lyrics.isEmpty) continue;
-          final w = lyrics.halfWidth(col, t.note);
-          left = math.max(left, w);
-          right = math.max(right, w);
+          lyrics.include(col, t.note, margin);
         }
         stack.sort(
           (a, b) => (bar.soundingMidi(a.note) ?? 0).compareTo(
@@ -213,7 +212,6 @@ class _Book {
           ),
         );
       }
-      final margin = em * (.045 + (bar.freeTime ? 0 : .102 * col.weight));
       col.left = left + margin;
       col.right = right + margin;
     }
@@ -226,6 +224,7 @@ class _Book {
         continuationWidth: space - 2 * pad,
       );
     }
+    lyrics.fit(cols, pad);
     // Oversize measures break at a beat where possible, then a shared
     // onset. A wrap inside a measure must never introduce a fake barline.
     final meters = {for (final v in voices) bar.staffFor(v).time};

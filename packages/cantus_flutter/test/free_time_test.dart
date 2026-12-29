@@ -121,12 +121,17 @@ void main() {
           closeTo(attack('hold').center.dx, .01),
         );
         expect(long.rect.right, lessThan(syllable.left));
-        for (final id in ['cadence', 'end']) {
-          expect(
-            lyric(id, '2').rect.center.dx,
-            closeTo(attack(id).center.dx, .01),
-          );
-        }
+        expect(syllable.center.dx, closeTo(attack('cadence').center.dx, .01));
+        // Only the sung character of “起。” sits under the final note.
+        final end = lyric('end', '2');
+        expect(
+          end.rect.left + syllable.width / 2,
+          closeTo(attack('end').center.dx, .01),
+        );
+        expect(
+          row.hitTest(end.rect.centerRight - const Offset(1, 0)),
+          same(end),
+        );
         final canvas = _LyricsCanvas();
         if (row is StaffSystem) {
           StaffSystemPainter(row).draw(canvas);

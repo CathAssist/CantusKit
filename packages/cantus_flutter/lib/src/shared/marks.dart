@@ -55,6 +55,7 @@ _Glyph _glyph(NoteMark mark) {
     NoteMarkKind.tremolo3 => (0xe222, 300, 558, 278),
     NoteMarkKind.staccato => (0xe4a2, 84, 84, 84),
     NoteMarkKind.accent => (0xe4a0, 339, 244, 245),
+    NoteMarkKind.tenuto => (0xe4a4, 339, 48, 48),
     NoteMarkKind.breathMark => (0xe4ce, 152, 249, 251),
     NoteMarkKind.fermata => (0xe4c0, 608, 332, 329),
     NoteMarkKind.veryShortFermata => (0xe4c2, 726, 449, 449),
@@ -78,7 +79,7 @@ _Glyph _glyph(NoteMark mark) {
 
 /// Each chord shares one stack. Repeated marks on its heads print once.
 class MarkStack {
-  static const _gap = .32;
+  static const gap = .32;
   final _marks = <NoteMark, _Glyph>{};
   double halfWidth = 0, above = 0, below = 0;
 
@@ -95,9 +96,9 @@ class MarkStack {
       _marks[mark] = g;
       halfWidth = math.max(halfWidth, g.width / 2 + .15);
       if (mark.below) {
-        below += g.height + _gap;
+        below += g.height + gap;
       } else {
-        above += g.height + _gap;
+        above += g.height + gap;
       }
     }
   }
@@ -111,8 +112,8 @@ class MarkStack {
   ) {
     _marks.forEach((mark, g) {
       final y = mark.below
-          ? lower + _gap * unit
-          : upper - (g.height + _gap) * unit;
+          ? lower + gap * unit
+          : upper - (g.height + gap) * unit;
       // Bravura tremolo glyphs are centered on their stem.
       final centered = g.code >= 0xe220 && g.code <= 0xe222;
       draw(

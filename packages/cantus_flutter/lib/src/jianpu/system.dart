@@ -167,6 +167,12 @@ class _Row {
           down: em * down,
         ));
         up += marks.above * scale;
+        // A slur endpoint sits directly over this column. Leave the same
+        // clearance above its top mark as between adjacent marks.
+        if (marks.above > 0 &&
+            links.any((l) => l.from == c.index || l.to == c.index)) {
+          up += MarkStack.gap * _markScale;
+        }
         down += marks.below * scale;
       }
       above = math.max(above, up);

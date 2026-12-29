@@ -149,6 +149,7 @@ enum NoteMarkKind {
   tremolo1,
   tremolo2,
   tremolo3,
+  tenuto,
 }
 
 typedef NoteMark = ({NoteMarkKind kind, bool below});

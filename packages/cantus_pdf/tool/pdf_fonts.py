@@ -46,7 +46,7 @@ def convert_music():
     music = TTFont(assets.parents[1] / "cantus_flutter/assets/bravura/Bravura.otf")
     # Both painters use Bravura for articulations, fermatas and ornaments.
     convert(music, [*range(0xe000, 0xe0a5), 0xe1e7, *range(0xe220, 0xe223), *range(0xe240, 0xe265),
-                    *range(0xe4a0, 0xe4a4), 0xe4ce, *range(0xe4c0, 0xe4ca), *range(0xe4e2, 0xe4ec),
+                    *range(0xe4a0, 0xe4a6), 0xe4ce, *range(0xe4c0, 0xe4ca), *range(0xe4e2, 0xe4ec),
                     *range(0xe566, 0xe569), 0xe56c, 0xe56d], "CantusMusic")
 
 

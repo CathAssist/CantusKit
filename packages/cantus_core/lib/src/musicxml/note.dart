@@ -306,6 +306,7 @@ void _readMarks(
       final kind = switch (child.name.local) {
         'staccato' => NoteMarkKind.staccato,
         'accent' => NoteMarkKind.accent,
+        'tenuto' => NoteMarkKind.tenuto,
         'breath-mark'
             when const {'', 'comma'}.contains(child.innerText.trim()) =>
           NoteMarkKind.breathMark,

@@ -25,6 +25,21 @@ CantusRenderer render(
 }
 
 void main() {
+  test('tenuto preserves timing, lyrics and the full audio signal', () {
+    final normal = render('');
+    final marked = render('<tenuto/>');
+    expect(marked.frameCount, normal.frameCount);
+    expect(marked.notes.map((n) => n.endFrame), [8000, 16000]);
+    expect(marked.controller.timeline.events.map((e) => e.lyric), [
+      'one',
+      'two',
+    ]);
+    expect(
+      marked.open().read(marked.frameCount),
+      normal.open().read(normal.frameCount),
+    );
+  });
+
   test('staccato and accent only change release and attack level', () {
     final normal = render('');
     final marked = render('<staccato/><accent/>');

@@ -727,12 +727,14 @@ MusicXML 4.0 and expects matching measure counts and actual lengths across parts
   coalescing identical text at the same tick. They do not synthesize
   articulations, pauses, tempo ramps or dynamic changes. A wedge still
   produces a diagnostic. Explicit numeric tempo changes remain discrete.
-- Visible `staccato`, `accent` and empty or comma `breath-mark` articulations
-  appear in both views and PDF. Staccato halves the sounding duration of the
+- Both views and PDF render visible `staccato`, `accent`, `tenuto` and empty
+  or comma `breath-mark` articulations. A tenuto line appears above the note
+  by default or below it for `placement="below"`. Identical marks on a chord
+  print once. Staccato halves the sounding duration of the
   released segment in `Timeline.soundingNotes`, preserving outgoing ties.
   Accent scales attack velocity by 1.25, capped at 127. Neither changes
-  `Timeline.events`, lyric boundaries or the next onset. Breath marks
-  have no audio effect.
+  `Timeline.events`, lyric boundaries or the next onset. Tenuto and breath
+  marks have no audio effect.
 
 Both numbered and staff notation, including PDF export, draw note and rest
 marks from `NoteNotation.marks`. Supported fermatas are normal (including an

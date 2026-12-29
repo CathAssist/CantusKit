@@ -47,6 +47,20 @@ void main() {
     );
   });
 
+  test('tenuto defaults above and respects placement and visibility', () {
+    final score = _score(
+      '''
+      <notations><articulations><tenuto/><tenuto placement="below"/>
+      </articulations></notations>
+      <notations print-object="no"><articulations><tenuto/></articulations></notations>''',
+    );
+    expect(score.diagnostics, isEmpty);
+    expect(score.notation['n']!.marks, [
+      (kind: NoteMarkKind.tenuto, below: false),
+      (kind: NoteMarkKind.tenuto, below: true),
+    ]);
+  });
+
   test('single tremolo is printed without guessing extra attacks', () {
     final doc = readMusicXmlDocument('''<score-partwise><part id="P">
     <measure><attributes><divisions>1</divisions></attributes>
@@ -86,6 +100,7 @@ void main() {
       ]);
       expect(s.notation['n']!.marks.map((m) => m.kind), [
         NoteMarkKind.turn,
+        NoteMarkKind.tenuto,
         NoteMarkKind.accent,
       ]);
     }
